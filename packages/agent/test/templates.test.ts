@@ -50,6 +50,23 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(security?.markdown).not.toContain("context protocol");
   });
 
+  it("renders help as an information-only command catalog", () => {
+    const help = renderCatalogCommandTemplate("assay-help", { cli: "lemma", personasDir: "./personas" });
+    expect(help?.kind).toBe("help");
+    expect(help?.description).toBe("List available Lemma commands and usage");
+    expect(help?.markdown).toContain("information-only");
+    expect(help?.markdown).toContain("`$ARGUMENTS` is an optional command selector or topic, never a target");
+    expect(help?.markdown).toContain("`/lemma:lemma-help`");
+    expect(help?.markdown).toContain("`/lemma:lemma-browser`");
+    expect(help?.markdown).toContain("`/lemma:lemma-security`");
+    expect(help?.markdown).toContain("`/lemma:lemma-status`");
+    expect(help?.markdown.match(/^- `\/lemma/gm) ?? []).toHaveLength(65);
+    expect(help?.markdown).not.toContain("lemma plan --target");
+    expect(help?.markdown).not.toContain("lemma run --target");
+    expect(help?.markdown).not.toContain("lemma browser <URL>");
+    expect(help?.markdown).not.toContain("test_plan");
+  });
+
   it("bounds security browser evidence without widening other static intents", () => {
     const security = renderCatalogCommandTemplate("assay-security", { cli: "lemma", personasDir: "./personas" });
     expect(security?.markdown).not.toMatch(/^ {3}lemma browser <URL>\s*$/m);
@@ -91,6 +108,7 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     const skill = renderLemmaSkillTemplate({ cli: "lemma", personasDir: "./personas" });
     expect(skill).toContain("name: lemma");
     expect(skill).toContain("60 Lemma commands");
+    expect(skill).toContain("`lemma-help`: informational command catalog");
     expect(skill).toContain("--no-crawl --check browser.security --check browser.links");
     expect(skill).toContain("lemma plan --target <target>");
     expect(skill).toContain("per-scenario results from `test_plan`");

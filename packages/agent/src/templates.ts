@@ -23,7 +23,7 @@ export interface RenderedCommandTemplate {
   name: string;
   description: string;
   markdown: string;
-  kind: "browser" | "demo" | "static" | "operational";
+  kind: "browser" | "demo" | "static" | "operational" | "help";
 }
 
 function frontmatter(description: string, body: string): string {
@@ -34,6 +34,50 @@ function shellArgs(args: string[]): string {
   return args
     .map((a) => (/^[A-Za-z0-9._/:=-]+$/.test(a) ? a : JSON.stringify(a)))
     .join(" ");
+}
+
+const HELP_OPERATIONAL_COMMANDS = [
+  { name: "lemma", description: "Run the host-neutral Lemma agent flow" },
+  { name: "lemma-status", description: "Show persisted Lemma status" },
+  { name: "lemma-report", description: "Print the latest Lemma report" },
+  { name: "lemma-abort", description: "Request abort for the active run" },
+  { name: "lemma-verify-evidence", description: "Verify evidence manifests and hashes" },
+] as const;
+
+function renderHelpCommandTemplate(cli: string): RenderedCommandTemplate {
+  const catalogLines = LEMMA_COMMAND_CATALOG.map((c) => `- \`/lemma:${c.name}\` — ${c.label}`).join("\n");
+  const operationalLines = HELP_OPERATIONAL_COMMANDS.map((c) => `- \`/lemma:${c.name}\` — ${c.description}`).join("\n");
+  const description = "List available Lemma commands and usage";
+  const body = [
+    "Show the available Lemma commands for: $ARGUMENTS",
+    "",
+    "## Behavior",
+    "- This is an **information-only** command. Do **not** create a test plan, run `lemma plan`, `lemma run`, `lemma browser`, or any other assessment command.",
+    "- Do **not** inspect source, open a browser, read a target URL, or run shell commands. `$ARGUMENTS` is an optional command selector or topic, never a target.",
+    "- With no arguments, print the catalog and usage examples below.",
+    "- With a selector that matches a command, print only that command's name, description, and one usage example; do not execute it.",
+    "- For an unknown selector, say the command was not found and print the full catalog. Never turn an unknown selector into an assessment goal.",
+    `- If CLI flags are requested, point to \`${cli} --help\` as the canonical reference; do not run it.`,
+    "",
+    "## Usage",
+    "```text",
+    "/lemma:lemma-browser <URL>                 # full headed browser regression",
+    "/lemma:lemma-security <URL|path>           # security assessment with bounded runtime evidence",
+    "/lemma:lemma-demo [URL]                    # static demo, or live demo when a URL is given",
+    "/lemma:lemma-status                        # inspect persisted run state",
+    "```",
+    "",
+    `## Assessment commands (${LEMMA_COMMAND_CATALOG.length})`,
+    catalogLines,
+    "",
+    `## Operational commands (${HELP_OPERATIONAL_COMMANDS.length})`,
+    operationalLines,
+    "",
+    "## Notes",
+    "- Claude Code namespaces plugin components with `lemma:`, so the full command name is `/lemma:lemma-help`.",
+    "- This command never reports findings, confidence, or evidence because it executes no assessment.",
+  ].join("\n");
+  return { name: "lemma-help", description, markdown: frontmatter(description, body), kind: "help" };
 }
 
 /**
@@ -77,6 +121,8 @@ export function renderCatalogCommandTemplate(
   const personasDir = options.personasDir ?? "<personas-dir>";
   const kind = getCatalogCommandKind(command.name);
   const intent = lemmaIntent(command.label);
+
+  if (command.label === "help") return renderHelpCommandTemplate(cli);
 
   if (kind === "browser") {
     const description = options.description ?? "Run long-running comprehensive Lemma browser regression (requires a URL)";
@@ -300,6 +346,7 @@ export function renderLemmaSkillTemplate(options: CommandTemplateOptions = {}): 
     "- All catalog commands are plan-first: run `lemma plan --target <target> --intent \"<Lemma label assessment>\" --command <label>` and show its comprehensive, intent-specific test plan before executing. The final report must contain that plan plus per-scenario results from `test_plan`.",
     "- Catalog assessments: 60 Lemma commands.",
     "  - `lemma-browser`: live browser assessment, requires `http(s)` URL.",
+    "  - `lemma-help`: informational command catalog; never runs an assessment.",
     "  - `lemma-demo`: static when no URL, live browser when URL provided.",
     "  - `lemma-security` with a URL adds bounded landing-page runtime evidence (`--no-crawl --check browser.security --check browser.links`), not a full browser regression.",
     "  - Other catalog commands: static intent-driven runs (`Lemma <label> assessment`).",

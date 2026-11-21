@@ -51,6 +51,11 @@ example:
 Use `/lemma:<command>` for all 60 catalog commands plus the five operational
 commands. Claude Code prefixes every plugin component with `lemma:`.
 
+`/lemma:lemma-help` is informational only: it prints the command catalog and
+usage examples. It does not create a test plan, inspect source, open a browser,
+or run an assessment. An optional argument selects a command or topic; an
+unknown selector prints the catalog instead of becoming an assessment goal.
+
 ## Plan-first reports
 
 Every command is plan-first. The command template makes the agent create and

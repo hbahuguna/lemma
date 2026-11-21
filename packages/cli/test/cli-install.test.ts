@@ -70,6 +70,11 @@ describe("LEM-107 install command", () => {
         "lemma browser <URL> --no-crawl --check browser.security --check browser.links",
       );
       expect(security).not.toMatch(/^ {3}lemma browser <URL>\s*$/m);
+      const help = await readFile(path.join(commandsDir, "lemma-help.md"), "utf8");
+      expect(help).toContain("information-only");
+      expect(help).toContain("`/lemma:lemma-help`");
+      expect(help).not.toContain("lemma plan --target");
+      expect(help).not.toContain("lemma browser <URL>");
       const status = await readFile(path.join(commandsDir, "lemma-status.md"), "utf8");
       expect(status).toContain("lemma status --root .lemma");
 
