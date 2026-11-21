@@ -63,9 +63,9 @@ show an intent-specific plan before execution, then execute once, then report
 the plan with per-scenario results:
 
 ```bash
-# Browser command: comprehensive browser plan, then headed crawl
+# Browser command: comprehensive browser plan, then headed desktop/tablet/mobile crawl
 lemma plan --target https://example.test --intent "Lemma browser assessment" --command browser
-lemma browser https://example.test --crawl --max-pages 80 --timeout-ms 120000
+lemma browser https://example.test --crawl --max-pages 80 --timeout-ms 120000 --mobile-pack
 
 # Security command with URL: comprehensive security plan, then bounded runtime evidence
 lemma plan --target https://example.test --intent "Lemma security assessment" --command security
@@ -74,6 +74,11 @@ lemma run --target . --no-browser --personas-dir ./personas --intent "Lemma secu
 ```
 
 `/lemma:lemma-browser <URL>` remains the full headed crawl/interaction regression.
+Its default `--mobile-pack` runs desktop (1440x900), tablet (768x1024), and
+mobile (390x844) in one invocation. The final JSON contains `viewports[]` with
+per-viewport run IDs, evidence directories, and observation counts; observations
+carry `metadata.viewport`, and `test_plan` aggregates the worst status across
+viewports. An explicit `--viewport`, `--mobile`, or `--no-mobile` override wins.
 `/lemma:lemma-security <URL>` does **not** run that regression: browser evidence is
 limited to the supplied landing page's security/link checks, and route or
 interaction coverage is an explicit gap unless `/lemma-browser` is requested

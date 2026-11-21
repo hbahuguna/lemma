@@ -1521,11 +1521,20 @@ export const browserCommand: CliCommandHandler = async (argv) => {
   const sourceRaw = getString(flags, "source", "source-dir", "sourceDir");
   const sourceDir = sourceRaw ? path.resolve(root, sourceRaw) : root;
   const runId = getString(flags, "run-id", "run");
+  const viewport = getString(flags, "viewport");
+  const mobileViewport = getString(flags, "mobile-viewport", "mobileViewport");
+  const mobilePack = getBool(flags, "mobile-pack", "mobilePack", "responsive");
+  const mobile = getBool(flags, "mobile");
+  const noMobile = getBool(flags, "no-mobile", "noMobile");
   const browserOptions: Record<string, unknown> = {
     ...(noBrowser ? { noBrowser: true } : {}),
     ...(crawl ? { crawl: true } : {}),
     ...(maxPages !== undefined ? { maxPages } : {}),
     ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+    ...(viewport ? { viewport } : {}),
+    ...(mobileViewport ? { mobileViewport } : {}),
+    ...(mobile && !noMobile ? { mobile: true } : {}),
+    ...(mobilePack && !noMobile && !viewport ? { mobilePack: true } : {}),
     sourceDir,
     ...(getBool(flags, "no-source-scan", "noSourceScan") ? { scanSource: false } : {}),
     // /lemma-browser and `lemma browser` always run in a headed/visible browser.

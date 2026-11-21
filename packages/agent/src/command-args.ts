@@ -98,7 +98,8 @@ function browserExtraArgs(text: string, url: string): string[] {
 
 /**
  * Bare `/lemma-browser <url>` defaults to a full browser assessment:
- * crawl same-origin surface and include mobile pack. Explicit flags win.
+ * crawl same-origin surface and run the desktop/tablet/mobile viewport pack.
+ * Explicit viewport flags win.
  */
 function browserDefaults(text: string, url: string): string[] {
   const extra = browserExtraArgs(text, url);
@@ -146,6 +147,9 @@ export function browserInvocation(text: string, _personasDir: string): Invocatio
     };
   }
   const extra = browserExtraArgs(trimmed, url);
+  const hasViewportChoice = extra.some((flag) =>
+    ["--viewport", "--mobile-viewport", "--mobile", "--mobile-pack", "--responsive", "--no-mobile"].includes(flag),
+  );
   return {
     args: [
       "browser",
@@ -153,6 +157,7 @@ export function browserInvocation(text: string, _personasDir: string): Invocatio
       ...(extra.includes("--no-crawl") ? [] : ["--crawl"]),
       ...(extra.includes("--max-pages") ? [] : ["--max-pages", "80"]),
       ...(extra.includes("--timeout-ms") || extra.includes("--timeout") ? [] : ["--timeout-ms", "120000"]),
+      ...(hasViewportChoice ? [] : ["--mobile-pack"]),
       ...extra,
     ],
   };

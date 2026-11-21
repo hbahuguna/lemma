@@ -60,6 +60,8 @@ describe("LEM-107 install command", () => {
       const browser = await readFile(path.join(commandsDir, "lemma-browser.md"), "utf8");
       expect(browser).toContain("Require a reachable `http(s)` URL");
       expect(browser).toContain("lemma browser <URL>");
+      expect(browser).toContain("--mobile-pack");
+      expect(browser).toContain("tablet (768x1024)");
       expect(browser).toContain("Do not substitute");
       expect(browser).not.toContain("/Users/");
       const demo = await readFile(path.join(commandsDir, "lemma-demo.md"), "utf8");

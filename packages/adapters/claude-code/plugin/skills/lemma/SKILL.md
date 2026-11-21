@@ -12,7 +12,7 @@ Use Lemma to run deterministic, evidence-backed quality/release assessments. The
 - Personas dir (configurable): `<personas-dir>`.
 - All catalog commands are plan-first: run `lemma plan --target <target> --intent "<Lemma label assessment>" --command <label>` and show its comprehensive, intent-specific test plan before executing. The final report must contain that plan plus per-scenario results from `test_plan`.
 - Catalog assessments: 60 Lemma commands.
-  - `lemma-browser`: live browser assessment, requires `http(s)` URL.
+  - `lemma-browser`: live browser assessment, requires `http(s)` URL; defaults to desktop, tablet, and mobile viewports via `--mobile-pack`.
   - `lemma-help`: informational command catalog; never runs an assessment.
   - `lemma-demo`: static when no URL, live browser when URL provided.
   - `lemma-security` with a URL adds bounded landing-page runtime evidence (`--no-crawl --check browser.security --check browser.links`), not a full browser regression.

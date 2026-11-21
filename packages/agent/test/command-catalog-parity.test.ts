@@ -125,6 +125,7 @@ describe("LEM-095 command-builder and catalog parity", () => {
       "80",
       "--timeout-ms",
       "120000",
+      "--mobile-pack",
     ]);
     expect(live.args).not.toContain("run");
     expect(live.args).not.toContain("--no-browser");
@@ -140,6 +141,7 @@ describe("LEM-095 command-builder and catalog parity", () => {
     expect(overridden.args).toContain("--headless");
     expect(overridden.args).not.toContain("--crawl");
     expect(overridden.args).not.toContain("--mobile");
+    expect(overridden.args).not.toContain("--mobile-pack");
     expect(overridden.args).not.toContain("--headed");
     expect(overridden.args[0]).toBe("browser");
 

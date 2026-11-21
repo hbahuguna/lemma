@@ -60,6 +60,34 @@ describe("LEM-084 core CLI commands", () => {
     expect(legacyBrowserRunArgs({ target: "https://example.test", crawl: true, "no-browser": true })).toBeNull();
   });
 
+  it("browser --mobile-pack forwards three viewport profiles to the core browser command", async () => {
+    await withTempDir(async (root) => {
+      const { io, stdout } = makeIo();
+      const code = await main([
+        "browser",
+        "https://example.test",
+        "--root", root,
+        "--run-id", "cli-browser-mobile-pack",
+        "--no-browser",
+        "--mobile-pack",
+      ], io);
+      expect(code).toBe(EXIT_CODES.pass);
+      const payload = asObj(parseSingleJson(stdout));
+      expect(payload.run_id).toBe("cli-browser-mobile-pack");
+      const viewports = payload.viewports as Array<Record<string, unknown>>;
+      expect(viewports.map((v) => v.label)).toEqual(["desktop", "tablet", "mobile"]);
+      expect(viewports.map((v) => v.width)).toEqual([1440, 768, 390]);
+      const observations = payload.observations as Array<Record<string, unknown>>;
+      const counts = viewports.map((v) => Number(v.observation_count ?? 0));
+      expect(counts.every((count) => count > 0)).toBe(true);
+      expect(observations).toHaveLength(counts.reduce((sum, count) => sum + count, 0));
+      expect(new Set(observations.map((o) => (o.metadata as Record<string, unknown>)?.viewport))).toEqual(
+        new Set(["desktop", "tablet", "mobile"]),
+      );
+      expect((payload.test_plan as Record<string, unknown>).summary).toBeTruthy();
+    });
+  });
+
   it("status returns no_run when no progress exists", async () => {
     await withTempDir(async (root) => {
       const { io, stdout, stderr } = makeIo();

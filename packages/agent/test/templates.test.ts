@@ -79,7 +79,11 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(usability?.markdown).not.toContain("--check browser.security");
 
     const browser = renderCatalogCommandTemplate("assay-browser", { cli: "lemma", personasDir: "./personas" });
-    expect(browser?.markdown).toContain("lemma browser <URL> --crawl --max-pages 80 --timeout-ms 120000");
+    expect(browser?.markdown).toContain(
+      "lemma browser <URL> --crawl --max-pages 80 --timeout-ms 120000 --mobile-pack",
+    );
+    expect(browser?.markdown).toContain("desktop (1440x900), tablet (768x1024), and mobile (390x844)");
+    expect(browser?.markdown).toContain("viewport matrix from `viewports[]`");
   });
 
   it("renders key operational command templates", () => {
@@ -109,6 +113,7 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(skill).toContain("name: lemma");
     expect(skill).toContain("60 Lemma commands");
     expect(skill).toContain("`lemma-help`: informational command catalog");
+    expect(skill).toContain("desktop, tablet, and mobile viewports via `--mobile-pack`");
     expect(skill).toContain("--no-crawl --check browser.security --check browser.links");
     expect(skill).toContain("lemma plan --target <target>");
     expect(skill).toContain("per-scenario results from `test_plan`");

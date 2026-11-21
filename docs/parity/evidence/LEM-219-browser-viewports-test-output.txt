@@ -1,0 +1,23 @@
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/agent/test/templates.test.ts (5 tests) 13ms
+ ✓ packages/agent/test/command-args.test.ts (6 tests) 16ms
+ ✓ packages/agent/test/command-catalog-parity.test.ts (5 tests) 28ms
+ ✓ packages/core/test/browser-command/browser-command.test.ts (3 tests) 1036ms
+   ✓ LEM-167 browser inspection command (core) > writes durable inspection evidence under .lemma/evidence/<run_id>/browser/ and scopes checks  593ms
+   ✓ LEM-167 browser inspection command (core) > mobile-pack records desktop, tablet, and mobile viewport runs in one report  327ms
+ ✓ packages/adapters/claude-code/test/claude-code-plugin.test.ts (5 tests) 1035ms
+   ✓ LEM-212 Claude Code plugin package > launches the resolved CLI with the MCP subcommand  890ms
+ ✓ packages/cli/test/cli-install.test.ts (5 tests) 1712ms
+   ✓ LEM-107 install command > installs deterministic host assets for opencode and reports JSON result  588ms
+   ✓ LEM-107 install command > supports dry-run and skip/force overwrite behavior  826ms
+ ✓ packages/cli/test/cli-commands.test.ts (7 tests) 1718ms
+   ✓ LEM-084 core CLI commands > browser --mobile-pack forwards three viewport profiles to the core browser command  581ms
+   ✓ LEM-084 core CLI commands > run emits JSON report to stdout, can write --output, and status/report/abort/prune operate on state  1035ms
+
+ Test Files  7 passed (7)
+      Tests  36 passed (36)
+   Start at  21:40:39
+   Duration  6.70s (transform 2.94s, setup 0ms, collect 18.92s, tests 5.56s, environment 3ms, prepare 4.11s)
+

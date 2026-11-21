@@ -40,6 +40,7 @@ describe("LEM-088 command argument builders", () => {
       "80",
       "--timeout-ms",
       "120000",
+      "--mobile-pack",
     ]);
     expect(invocation.args[0]).toBe("browser");
     expect(invocation.args).not.toContain("run");
@@ -62,6 +63,7 @@ describe("LEM-088 command argument builders", () => {
     expect(passthrough.args).toContain("--viewport");
     expect(passthrough.args[passthrough.args.indexOf("--viewport") + 1]).toBe("390x844");
     expect(passthrough.args).not.toContain("--no-browser");
+    expect(passthrough.args).not.toContain("--mobile-pack");
     expect(passthrough.args.filter((arg) => arg === "browser").length).toBe(1);
     expect(passthrough.args).not.toContain("--target");
     expect(passthrough.args).not.toContain("https://evil.example");
