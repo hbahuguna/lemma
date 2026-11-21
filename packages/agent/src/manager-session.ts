@@ -20,6 +20,7 @@ import type {
   AgentState,
   PendingContext,
 } from "./index.js";
+import { browserViewportOptions } from "./command-args.js";
 import { formatHelpMessage, isSlashCommand, routeSlashCommand } from "./slash-commands.js";
 
 export type ManagerMessageType = "plan" | "question" | "progress" | "summary";
@@ -624,8 +625,12 @@ export class ManagerSession {
         } as any);
         try {
           if (!target) throw new Error("Missing target URL for /lemma-browser.");
+          const routedOptions = (d as any).browser_options;
+          const options = routedOptions && typeof routedOptions === "object" && !Array.isArray(routedOptions)
+            ? routedOptions as Record<string, unknown>
+            : browserViewportOptions(String((d as any).raw ?? ""));
           const { runBrowserInspection } = await import("@lemma/core");
-          const result = await runBrowserInspection({ target, ...(checks ? { checks } : {}), root: this.options.cwd, options: { headed: true } } as any);
+          const result = await runBrowserInspection({ target, ...(checks ? { checks } : {}), root: this.options.cwd, options } as any);
           this.state.run_ids = Array.from(new Set([...(this.state.run_ids ?? []), result.run_id]));
           this.state.status = "completed";
           await emitAndRecord(this.state, this.options.sink, {

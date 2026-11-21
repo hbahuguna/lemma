@@ -80,6 +80,27 @@ describe("LEM-154 slash command router", () => {
     }
   });
 
+  it("browser slash route forwards three-viewport defaults and explicit overrides", () => {
+    const bare = routeSlashCommand("/lemma-browser https://example.test").decision as Record<string, unknown>;
+    expect(bare.kind).toBe("known");
+    expect(bare.browser_target).toBe("https://example.test");
+    expect(bare.browser_options).toMatchObject({
+      headed: true,
+      crawl: true,
+      maxPages: 80,
+      timeoutMs: 120000,
+      mobilePack: true,
+    });
+
+    const viewport = routeSlashCommand("/lemma-browser https://example.test --viewport 390x844").decision as Record<string, unknown>;
+    expect(viewport.browser_options).toMatchObject({ viewport: "390x844" });
+    expect(viewport.browser_options).not.toHaveProperty("mobilePack");
+
+    const noMobile = routeSlashCommand("/lemma-browser https://example.test --no-mobile").decision as Record<string, unknown>;
+    expect(noMobile.browser_options).not.toHaveProperty("mobilePack");
+    expect(noMobile.browser_options).not.toHaveProperty("mobile");
+  });
+
   it("returns typed unknown-command response with helpful hints and never silent/fabricated execution", () => {
     const res = routeSlashCommand("/lemma-does-not-exist --flag");
     expect(res.decision.kind).toBe("unknown");

@@ -99,6 +99,7 @@ describe("LEM-107 install command", () => {
       expect(code).toBe(EXIT_CODES.pass);
       parseSingleJson(stdout);
       const browser = await readFile(path.join(dir, ".opencode", "commands", "lemma-browser.md"), "utf8");
+      expect(browser).toContain("--mobile-pack");
       const match = browser.match(/^\s{2}(.+?) browser <URL>/m);
       expect(match).toBeTruthy();
       const cliRef = (match?.[1] ?? "").trim();

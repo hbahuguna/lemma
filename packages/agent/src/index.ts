@@ -14,7 +14,7 @@ import path from "node:path";
 
 import { atomicWriteJson, ensureDir, readJsonFile } from "@lemma/core";
 
-import { browserInvocation, demoInvocation } from "./command-args.js";
+import { browserInvocation, browserViewportOptions, demoInvocation } from "./command-args.js";
 import { formatHelpMessage, isSlashCommand, routeSlashCommand } from "./slash-commands.js";
 
 export const PACKAGE_NAME = "@lemma/agent" as const;
@@ -24,6 +24,7 @@ export {
   assayInvocation,
   lemmaInvocation,
   browserInvocation,
+  browserViewportOptions,
   demoInvocation,
   extractUrl,
   isUrl,
@@ -1035,8 +1036,12 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
       const checks = Array.isArray((d as any).browser_checks) ? (d as any).browser_checks : undefined;
       try {
         if (!target) throw new Error("Missing target URL for /lemma-browser.");
+        const routedOptions = (d as any).browser_options;
+        const options = routedOptions && typeof routedOptions === "object" && !Array.isArray(routedOptions)
+          ? routedOptions as Record<string, unknown>
+          : browserViewportOptions(String((d as any).raw ?? ""));
         const { runBrowserInspection } = await import("@lemma/core");
-        const result = await runBrowserInspection({ target, ...(checks ? { checks } : {}), root: cwd || process.cwd(), options: { headed: true } } as any);
+        const result = await runBrowserInspection({ target, ...(checks ? { checks } : {}), root: cwd || process.cwd(), options } as any);
         if (!state.runIds.includes(result.run_id)) state.runIds.push(result.run_id);
         state.runSummaries.push(`Browser inspection ${result.status}: ${result.run_id}`);
         await sendFinal(`Browser inspection ${result.status} for run ${result.run_id}.${buildExecutionSummary(state)}`);

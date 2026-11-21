@@ -4,6 +4,7 @@ import {
   SUBCOMMANDS,
   assayInvocation,
   browserInvocation,
+  browserViewportOptions,
   demoInvocation,
   extractUrl,
   isUrl,
@@ -67,6 +68,26 @@ describe("LEM-088 command argument builders", () => {
     expect(passthrough.args.filter((arg) => arg === "browser").length).toBe(1);
     expect(passthrough.args).not.toContain("--target");
     expect(passthrough.args).not.toContain("https://evil.example");
+  });
+
+  it("browserViewportOptions defaults to mobile pack and honors explicit overrides", () => {
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000")).toMatchObject({
+      headed: true,
+      crawl: true,
+      maxPages: 80,
+      timeoutMs: 120000,
+      mobilePack: true,
+    });
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000 --no-mobile")).not.toHaveProperty("mobilePack");
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000 --mobile")).toMatchObject({ mobile: true });
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000 --mobile")).not.toHaveProperty("mobilePack");
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000 --viewport 390x844")).toMatchObject({
+      viewport: "390x844",
+    });
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000 --viewport 390x844")).not.toHaveProperty("mobilePack");
+    expect(browserViewportOptions("/lemma-browser http://localhost:3000 --responsive")).toMatchObject({
+      mobilePack: true,
+    });
   });
 
   it("assayInvocation and demoInvocation follow ported semantics", () => {

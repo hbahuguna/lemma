@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { redactText, redactUnknown } from "@lemma/core";
 
+import { browserViewportOptions } from "./command-args.js";
+
 export type SlashCommandTarget = "manager" | "catalog" | "dashboard" | "unknown";
 
 export interface SlashCommandArgSpec {
@@ -266,7 +268,11 @@ export function parseHumanSlash(raw: string): { runId?: string; questions?: stri
   return { ...(runId ? { runId } : {}), ...(questions ? { questions } : {}), ...(answers ? { answers } : {}) };
 }
 
-export function parseBrowserSlash(raw: string): { url?: string; checks?: string[] } | null {
+export function parseBrowserSlash(raw: string): {
+  url?: string;
+  checks?: string[];
+  options?: Record<string, unknown>;
+} | null {
   const s = redactSafeText(String(raw || "")).trim();
   if (!s.startsWith("/")) return null;
   const [cmd, ...rest] = s.split(/\s+/);
@@ -277,7 +283,11 @@ export function parseBrowserSlash(raw: string): { url?: string; checks?: string[
   const checksM = argText.match(/(?:^|\s)--checks?\s+(?:"([^"]+)"|'([^']+)'|(\S+))/i);
   const url = urlM ? (urlM[1] || urlM[2] || urlM[3] || "").trim() || undefined : undefined;
   const checks = checksM ? (checksM[1] || checksM[2] || checksM[3] || "").split(",").map(x=>x.trim()).filter(Boolean) : undefined;
-  return { ...(url ? { url } : {}), ...(checks && checks.length ? { checks } : {}) };
+  return {
+    ...(url ? { url } : {}),
+    ...(checks && checks.length ? { checks } : {}),
+    options: browserViewportOptions(s),
+  };
 }
 
 export function parseAutoSlash(raw: string): { maxCycles?: number; resume?: boolean; runId?: string } | null {
@@ -499,6 +509,7 @@ export function routeSlashCommand(
           lemma_browser: true,
           ...(browser?.url ? { browser_target: browser.url } : {}),
           ...(browser?.checks ? { browser_checks: browser.checks } : {}),
+          ...(browser?.options ? { browser_options: browser.options } : {}),
         }
       : {}),
     ...(isHuman

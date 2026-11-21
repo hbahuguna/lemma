@@ -127,6 +127,39 @@ function browserDefaults(text: string, url: string): string[] {
   return defaults;
 }
 
+function browserFlagValue(extra: readonly string[], flag: string): string | undefined {
+  const index = extra.indexOf(flag);
+  return index >= 0 ? extra[index + 1] : undefined;
+}
+
+/**
+ * Shared browser execution options for host slash-command routes that call the
+ * core browser command directly instead of going through the CLI. Bare
+ * `/lemma-browser <url>` gets the same desktop/tablet/mobile pack as the CLI;
+ * explicit viewport flags win.
+ */
+export function browserViewportOptions(text: string): Record<string, unknown> {
+  const url = extractUrl(text) ?? "";
+  const extra = browserExtraArgs(text, url);
+  const viewport = browserFlagValue(extra, "--viewport");
+  const mobileViewport = browserFlagValue(extra, "--mobile-viewport");
+  const noMobile = extra.includes("--no-mobile");
+  const requestedMobile = extra.includes("--mobile");
+  const requestedPack = extra.includes("--mobile-pack") || extra.includes("--responsive");
+  const mobilePack = !noMobile && !viewport && !mobileViewport && (requestedPack || !requestedMobile);
+  const mobile = !noMobile && !mobilePack && !viewport && !mobileViewport && requestedMobile;
+  return {
+    headed: true,
+    crawl: !extra.includes("--no-crawl"),
+    ...(extra.includes("--max-pages") ? {} : { maxPages: 80 }),
+    ...(extra.includes("--timeout-ms") || extra.includes("--timeout") ? {} : { timeoutMs: 120_000 }),
+    ...(viewport ? { viewport } : {}),
+    ...(mobileViewport ? { mobileViewport } : {}),
+    ...(mobile ? { mobile: true } : {}),
+    ...(mobilePack ? { mobilePack: true } : {}),
+  };
+}
+
 /**
  * Build a live browser regression run. `/lemma-browser` must call the `browser`
  * subcommand: only that path executes `browser.steps`, the deterministic
