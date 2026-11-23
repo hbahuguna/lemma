@@ -1,0 +1,9 @@
+$ pnpm exec vitest run packages/core/test/replay/replay.test.ts packages/core/test/determinism/full-preset.test.ts
+ ✓ packages/core/test/determinism/full-preset.test.ts (4 tests)
+ ✓ packages/core/test/replay/replay.test.ts (3 tests)
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+
+CLI replay exit-code check (included in replay.test.ts):
+- equal report: replayCommand returns exitCode 0, ok=true
+- tampered evidence: replayCommand returns exitCode 1, ok=false, diff path evidence.manifest

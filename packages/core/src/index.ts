@@ -78,6 +78,7 @@ export * from "./specialized-review.js";
 export * from "./execution-modes.js";
 export * from "./run-size.js";
 export * from "./evidence-level.js";
+export * from "./replay.js";
 export * from "./regression-lifecycle.js";
 export * from "./command-preview.js";
 export * from "./browser-adapter.js";

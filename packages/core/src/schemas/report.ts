@@ -177,6 +177,7 @@ export const ReportV1Schema = z
     halted_reason: z.string().nullable(),
     limitations: z.array(z.string()),
     checkpoint_plan: CheckpointPlanV1Schema.optional(),
+    replay: z.record(z.unknown()).optional(),
     evidence: EvidenceRefSchema,
     started_at: IsoTimestampSchema,
     completed_at: IsoTimestampSchema,

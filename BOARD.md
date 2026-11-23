@@ -3568,17 +3568,18 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Priority:** P1
 - **Points:** 8
 - **Depends on:** LEM-224, LEM-225
-- **Status:** Backlog
+- **Status:** Done
+- **Claimed:** 2026-11-23 — implemented deterministic preset, replay proof, volatile normalization, and LLMStepPlanner opt-in metadata.
 - **Description:** Make reproducibility a preset and prove it with an external command that recomputes the report from recorded inputs, so the harness result — not the agent transcript — is the verification source of truth.
 - **Acceptance Criteria:**
-  - [ ] `--deterministic` sets seed + frozen clock and routes all state/history/event timestamps through the injected clock; no runtime path in the preset falls back to `new Date()`.
-  - [ ] Browser timing values are classified volatile; replay normalization removes only documented volatile fields and never hides a finding, check, weight, score, gate, decision, blocker, or coverage count.
-  - [ ] `LLMStepPlanner` is explicit opt-in and records provider, model, and temperature; `temperature: 0` is not represented as deterministic.
-  - [ ] `lemma replay --report <path> --evidence <dir>` recomputes checks, score, gate, and decision, exits `0` on equal output and nonzero with a field-level diff on drift, including tampered evidence.
-  - [ ] Two `lemma run --deterministic --seed <n> --clock-mode frozen` invocations on the same fixture produce byte-identical reports after documented normalization.
-  - [ ] Replay results are additive to the report and covered by schema/contract tests.
-- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/replay/replay.test.ts packages/core/test/determinism/full-preset.test.ts`, plus a CLI replay exit-code check.
-- **Evidence:** to be produced on claim: `packages/core/src/replay.ts`, `packages/cli/src/commands.ts`, `packages/core/src/determinism.ts`, tests above, `docs/parity/evidence/LEM-226-replay-test-output.txt`.
+  - [x] `--deterministic` sets seed + frozen clock and routes all state/history/event timestamps through the injected clock; no runtime path in the preset falls back to `new Date()`.
+  - [x] Browser timing values are classified volatile; replay normalization removes only documented volatile fields and never hides a finding, check, weight, score, gate, decision, blocker, or coverage count.
+  - [x] `LLMStepPlanner` is explicit opt-in and records provider, model, and temperature; `temperature: 0` is not represented as deterministic.
+  - [x] `lemma replay --report <path> --evidence <dir>` recomputes checks, score, gate, and decision, exits `0` on equal output and nonzero with a field-level diff on drift, including tampered evidence.
+  - [x] Two `lemma run --deterministic --seed <n> --clock-mode frozen` invocations on the same fixture produce byte-identical reports after documented normalization.
+  - [x] Replay results are additive to the report and covered by schema/contract tests.
+- **Verification:** acceptance tests run 2026-11-23: `pnpm exec vitest run packages/core/test/replay/replay.test.ts packages/core/test/determinism/full-preset.test.ts` (2 files, 7 tests, passed), plus CLI replay exit-code check in `replay.test.ts` (equal => exit 0, tampered/drift => exit 1 with evidence.manifest diff).
+- **Evidence:** `packages/core/src/replay.ts`, `packages/core/src/determinism.ts`, `packages/core/src/state-store.ts`, `packages/core/src/steps.ts`, `packages/cli/src/commands.ts`, `packages/core/src/index.ts`, `packages/core/test/replay/replay.test.ts`, `packages/core/test/determinism/full-preset.test.ts`, `docs/parity/evidence/LEM-226-replay-test-output.txt`.
 
 ### LEM-227 — Wire independent review and human sign-off gates into the default decision path
 

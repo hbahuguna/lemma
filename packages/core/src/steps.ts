@@ -20,6 +20,13 @@ export interface ScenarioPlan {
   target_url: string;
   /** Optional additive coverage metadata emitted by deterministic planners. */
   coverage?: Record<string, unknown>;
+  /** Additive planner metadata; LLM planners must record these explicitly. */
+  planner?: {
+    provider: string;
+    model: string;
+    temperature: number;
+    deterministic: false;
+  };
 }
 
 export interface StepResult {
@@ -226,6 +233,12 @@ export interface LLMStepPlannerOptions {
   model?: string;
   fallback?: StepPlanner;
   fetchImpl?: typeof fetch;
+  /** Explicit opt-in required. Environment key presence alone does not enable LLM planning. */
+  explicitOptIn?: boolean;
+  /** Provider label recorded in plan metadata. Defaults to "openai-compatible". */
+  provider?: string;
+  /** Temperature sent to the model; recorded in plan metadata. Default 0. */
+  temperature?: number;
 }
 
 const LLM_SYSTEM_PROMPT = `You are a software test step compiler.
@@ -262,6 +275,9 @@ export class LLMStepPlanner implements StepPlanner {
   private readonly model: string;
   private readonly fallback: StepPlanner;
   private readonly fetchImpl: typeof fetch;
+  private readonly provider: string;
+  private readonly temperature: number;
+  private readonly explicitOptIn: boolean;
 
   constructor(options: LLMStepPlannerOptions = {}) {
     this.apiKey = options.apiKey ?? process.env.ASSAY_LLM_API_KEY ?? process.env.OPENAI_API_KEY ?? process.env.GEMINI_API_KEY ?? "";
@@ -269,10 +285,13 @@ export class LLMStepPlanner implements StepPlanner {
     this.model = options.model ?? process.env.ASSAY_LLM_MODEL ?? "gpt-4o-mini";
     this.fallback = options.fallback ?? new HeuristicStepPlanner();
     this.fetchImpl = options.fetchImpl ?? fetch;
+    this.provider = options.provider ?? "openai-compatible";
+    this.temperature = typeof options.temperature === "number" ? options.temperature : 0;
+    this.explicitOptIn = options.explicitOptIn === true;
   }
 
   async plan(text: string, baseUrl = ""): Promise<ScenarioPlan> {
-    if (!this.apiKey) {
+    if (!this.explicitOptIn || !this.apiKey) {
       return this.fallback.plan(text, baseUrl);
     }
     const endpoint = `${this.baseUrl}/chat/completions`;
@@ -282,7 +301,7 @@ export class LLMStepPlanner implements StepPlanner {
         { role: "system", content: LLM_SYSTEM_PROMPT },
         { role: "user", content: `Base URL: ${baseUrl}\n\nTicket instructions / steps:\n${text}` },
       ],
-      temperature: 0,
+      temperature: this.temperature,
       response_format: { type: "json_object" },
     };
     try {
@@ -319,6 +338,12 @@ export class LLMStepPlanner implements StepPlanner {
         source: "llm",
         model: this.model,
         target_url: baseUrl,
+        planner: {
+          provider: this.provider,
+          model: this.model,
+          temperature: this.temperature,
+          deterministic: false,
+        },
       };
     } catch {
       const plan = await Promise.resolve(this.fallback.plan(text, baseUrl));
@@ -328,8 +353,7 @@ export class LLMStepPlanner implements StepPlanner {
 }
 
 export function createStepPlanner(options: LLMStepPlannerOptions = {}): StepPlanner {
-  const key = options.apiKey ?? process.env.ASSAY_LLM_API_KEY ?? process.env.OPENAI_API_KEY ?? process.env.GEMINI_API_KEY;
-  if (key) return new LLMStepPlanner(options);
+  if (options.explicitOptIn === true) return new LLMStepPlanner(options);
   return new HeuristicStepPlanner();
 }
 

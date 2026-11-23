@@ -38,6 +38,7 @@ import {
   checkOwnership,
   lintPersonas,
   loadPersonas,
+  replayReport,
   normalizeTarget,
   targetToDict,
   planChecks,
@@ -287,10 +288,11 @@ export const runCommand: CliCommandHandler = async (argv, io) => {
   const maxChecksStr = getString(flags, "max-checks");
   const maxChecks = maxChecksStr !== undefined ? toInt(maxChecksStr, "--max-checks") : 100;
   const runSize = (getString(flags, "run-size", "runSize") ?? "large") as "quick" | "medium" | "large";
+  const deterministic = getBool(flags, "deterministic");
   const seedStr = getString(flags, "seed");
-  const seed = seedStr !== undefined ? toInt(seedStr, "--seed") : undefined;
-  const clockMode = getString(flags, "clock-mode") as "real" | "frozen" | undefined;
-  const frozenClock = getString(flags, "frozen-clock");
+  const seed = seedStr !== undefined ? toInt(seedStr, "--seed") : (deterministic ? 0 : undefined);
+  const clockMode = (getString(flags, "clock-mode") as "real" | "frozen" | undefined) ?? (deterministic ? "frozen" : undefined);
+  const frozenClock = getString(flags, "frozen-clock") ?? (deterministic ? "1970-01-01T00:00:00Z" : undefined);
   const output = getString(flags, "output");
   const keepRunsStr = getString(flags, "keep-runs");
   const keepRuns = keepRunsStr !== undefined ? toInt(keepRunsStr, "--keep-runs") : undefined;
@@ -579,6 +581,47 @@ export const reportCommand: CliCommandHandler = async (argv) => {
   const root = path.resolve(getString(flags, "root") ?? ".");
   const report = await loadLatestReport(root);
   return { stdoutJson: report };
+};
+
+export const replayCommand: CliCommandHandler = async (argv) => {
+  const { flags } = parseArgs(argv);
+  const reportPathRaw = getString(flags, "report");
+  const evidenceDirRaw = getString(flags, "evidence");
+  if (!reportPathRaw) throw new CliUsageError("Missing required --report", { flag: "report" });
+  if (!evidenceDirRaw) throw new CliUsageError("Missing required --evidence", { flag: "evidence" });
+  const reportPath = path.resolve(reportPathRaw);
+  const evidenceDir = path.resolve(evidenceDirRaw);
+  const root = path.resolve(getString(flags, "root") ?? path.resolve(evidenceDir, "..", "..", ".."));
+  let report: unknown;
+  try {
+    report = JSON.parse(await fs.readFile(reportPath, "utf8"));
+  } catch (err) {
+    throw new StateError(`Failed to read replay report: ${reportPath}`, {
+      code: "invalid_state",
+      details: { path: reportPath, error: err instanceof Error ? err.message : String(err) },
+    });
+  }
+  if (!report || typeof report !== "object" || Array.isArray(report)) {
+    throw new StateError("Replay report must be a JSON object", { code: "invalid_state", details: { path: reportPath } });
+  }
+  const result = replayReport({
+    report: report as Record<string, unknown>,
+    evidenceDir,
+    root,
+  });
+  return {
+    stdoutJson: {
+      schema_version: "lemma.replay/v1",
+      ok: result.ok,
+      equal: result.equal,
+      tampered: result.tampered,
+      diffs: result.diffs,
+      recomputed: result.recomputed,
+      reported: result.reported,
+      evidence: result.evidence,
+    },
+    exitCode: result.ok ? 0 : 1,
+  };
 };
 
 export const abortCommand: CliCommandHandler = async (argv) => {
@@ -1151,10 +1194,11 @@ export const huntCommand: CliCommandHandler = async (argv) => {
   const maxSteps = maxStepsStr !== undefined ? toInt(maxStepsStr, "--max-steps") : 100;
   const wallClockMsStr = getString(flags, "wall-clock-ms");
   const wallClockBudgetMs = wallClockMsStr !== undefined ? toInt(wallClockMsStr, "--wall-clock-ms") : 300_000;
+  const deterministic = getBool(flags, "deterministic");
   const seedStr = getString(flags, "seed");
-  const seed = seedStr !== undefined ? toInt(seedStr, "--seed") : undefined;
-  const clockMode = getString(flags, "clock-mode") as "real" | "frozen" | undefined;
-  const frozenClock = getString(flags, "frozen-clock");
+  const seed = seedStr !== undefined ? toInt(seedStr, "--seed") : (deterministic ? 0 : undefined);
+  const clockMode = (getString(flags, "clock-mode") as "real" | "frozen" | undefined) ?? (deterministic ? "frozen" : undefined);
+  const frozenClock = getString(flags, "frozen-clock") ?? (deterministic ? "1970-01-01T00:00:00Z" : undefined);
   const personasDir = getString(flags, "personas-dir");
   const scenarioText = getString(flags, "scenario");
   const scenarioFile = getString(flags, "scenario-file");
@@ -1913,6 +1957,7 @@ export function coreCommandSpecs(): CliCommandSpec[] {
     { name: "upgrade", description: "Upgrade test frameworks into lemma-native intents (dry-run first, approval-gated apply).", handler: upgradeCommand },
     { name: "review", description: "Run independent evidence review for a run (owner-distinct reviewer).", handler: reviewCommand },
     { name: "report", description: "Print the latest saved report.", handler: reportCommand },
+    { name: "replay", description: "Recompute report checks/score/gate/decision from recorded artifacts and diff drift.", handler: replayCommand },
     { name: "abort", description: "Request a manual kill of the current run.", handler: abortCommand },
     { name: "prune", description: "Prune historical runs and evidence.", handler: pruneCommand },
     { name: "personas", description: "List, lint, or scaffold persona contracts.", handler: personasCommand },

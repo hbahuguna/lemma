@@ -2,6 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import { CorruptStateError, StateError } from "./errors.js";
+import { now as deterministicNowIso } from "./determinism.js";
 import {
   HISTORY_SCHEMA_VERSION,
   type History,
@@ -41,7 +42,7 @@ function asString(value: unknown): string | undefined {
 }
 
 function parseNow(now?: string | Date): Date {
-  if (now === undefined) return new Date();
+  if (now === undefined) return new Date(deterministicNowIso());
   if (now instanceof Date) return now;
   const d = new Date(now);
   if (Number.isNaN(d.getTime())) {
@@ -169,7 +170,7 @@ export class StateStore {
     await this.ensure();
     const data: Record<string, unknown> = isRecord(state) ? { ...state } : {};
     if (!data.updated_at) {
-      data.updated_at = new Date().toISOString();
+      data.updated_at = deterministicNowIso();
     }
     await atomicWriteJson(this.progressPath, data);
   }
@@ -217,7 +218,7 @@ export class StateStore {
       await this.ensure();
       const record: Record<string, unknown> = { ...event };
       if (record.timestamp === undefined || record.timestamp === null || record.timestamp === "") {
-        record.timestamp = new Date().toISOString();
+        record.timestamp = deterministicNowIso();
       }
       const line = `${JSON.stringify(record)}\n`;
       await fs.appendFile(this.eventsPath, line, "utf8");
@@ -302,7 +303,7 @@ export class StateStore {
     const entry: Record<string, unknown> = {
       run_id: runId,
       status,
-      recorded_at: new Date().toISOString(),
+      recorded_at: deterministicNowIso(),
     };
     if (decision) entry.decision = decision;
     if (score !== undefined) entry.score = score;
@@ -440,7 +441,7 @@ export class StateStore {
 
   async requestKill(reason: string): Promise<void> {
     await this.ensure();
-    await atomicWriteJson(this.killPath, { reason, requested_at: new Date().toISOString() });
+    await atomicWriteJson(this.killPath, { reason, requested_at: deterministicNowIso() });
   }
 
   async killRequest(): Promise<string | null> {
