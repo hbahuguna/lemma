@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { EvidenceStore } from "./evidence.js";
@@ -988,6 +989,8 @@ export class StaticCheckRunner {
         return this.checkStaticUnsafe(check);
       case "static.accessibility":
         return this.checkStaticAccessibility(check);
+      case "static.test_integrity":
+        return this.checkStaticTestIntegrity(check);
       case "static.full_assessment":
         return this.checkStaticFullAssessment(check);
       case "static.test_category":
@@ -1100,6 +1103,172 @@ export class StaticCheckRunner {
       );
     }
     return outcome;
+  }
+
+  private testIntegrityBaselinePath(): string {
+    return path.join(this.evidence.runDir, "test-integrity-baseline.json");
+  }
+
+  private countSkipMarkers(text: string): number {
+    const patterns = [
+      /\b(?:it|test|describe)\.skip\s*\(/g,
+      /\b(?:xit|xdescribe|xtest)\s*\(/g,
+      /@pytest\.mark\.skip\b/g,
+      /\bpytest\.skip\s*\(/g,
+      /\bunittest\.skip\b/g,
+      /@skip\b/g,
+      /\bt\.Skip\s*\(/g,
+    ];
+    let count = 0;
+    for (const p of patterns) count += (text.match(p) ?? []).length;
+    return count;
+  }
+
+  private hashTestFiles(): { files: Record<string, { sha256: string; bytes: number; skip_markers: number }>; errors: string[]; missing: string[] } {
+    const files: Record<string, { sha256: string; bytes: number; skip_markers: number }> = {};
+    const errors: string[] = [];
+    const missing: string[] = [];
+    for (const rel of [...this.inventory.test_files].sort()) {
+      const full = path.join(this.root, rel);
+      try {
+        const buf = readFileSync(full);
+        files[rel] = {
+          sha256: createHash("sha256").update(buf).digest("hex"),
+          bytes: buf.length,
+          skip_markers: this.countSkipMarkers(buf.toString("utf8")),
+        };
+      } catch (e) {
+        const code = (e as NodeJS.ErrnoException).code;
+        if (code === "ENOENT") {
+          missing.push(rel);
+          continue;
+        }
+        errors.push(`${rel}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    return { files, errors, missing };
+  }
+
+  async checkStaticTestIntegrity(check: StaticCheckLike): Promise<CheckOutcome> {
+    const baselinePath = this.testIntegrityBaselinePath();
+    const hasBaseline = existsSync(baselinePath);
+
+    if (!hasBaseline) {
+      const { files, errors, missing } = this.hashTestFiles();
+      const captureErrors = [...errors, ...missing.map((m) => `${m}: missing`)];
+      if (captureErrors.length > 0) {
+        const evidence = await this.save("test-integrity-baseline-error", { errors: captureErrors, files }, check, "Test integrity baseline capture failed.");
+        return new CheckOutcome({
+          status: CheckStatus.BLOCKED,
+          actual: `Could not capture test integrity baseline: ${captureErrors[0]}`,
+          evidence: [evidence],
+          metadata: { limitation: "test_integrity_baseline_unavailable" },
+        });
+      }
+      const baseline = {
+        schema_version: "lemma.test-integrity-baseline/v1",
+        created_at: new Date().toISOString(),
+        root: this.root,
+        files,
+      };
+      try {
+        mkdirSync(this.evidence.runDir, { recursive: true });
+        const tmp = `${baselinePath}.tmp-${process.pid}-${Date.now()}`;
+        writeFileSync(tmp, JSON.stringify(baseline, null, 2) + "\n", "utf8");
+        renameSync(tmp, baselinePath);
+      } catch (e) {
+        const evidence = await this.save("test-integrity-baseline-error", { error: String(e) }, check, "Test integrity baseline capture failed.");
+        return new CheckOutcome({
+          status: CheckStatus.BLOCKED,
+          actual: `Could not capture test integrity baseline: ${e instanceof Error ? e.message : String(e)}`,
+          evidence: [evidence],
+          metadata: { limitation: "test_integrity_baseline_unavailable" },
+        });
+      }
+      const evidence = await this.save("test-integrity-baseline", baseline, check, "Test integrity baseline hash of source test files.");
+      return new CheckOutcome({
+        status: CheckStatus.PASSED,
+        actual: `Captured test integrity baseline for ${Object.keys(files).length} test file(s).`,
+        evidence: [evidence],
+        metadata: { test_integrity: { mode: "capture", files: Object.keys(files).length } },
+      });
+    }
+
+    let baseline: { files?: Record<string, { sha256: string; bytes: number; skip_markers?: number }> };
+    try {
+      baseline = JSON.parse(readFileSync(baselinePath, "utf8")) as typeof baseline;
+    } catch (e) {
+      const evidence = await this.save("test-integrity-baseline-error", { error: String(e) }, check, "Test integrity baseline unreadable.");
+      return new CheckOutcome({
+        status: CheckStatus.BLOCKED,
+        actual: `Could not read test integrity baseline: ${e instanceof Error ? e.message : String(e)}`,
+        evidence: [evidence],
+        metadata: { limitation: "test_integrity_baseline_unavailable" },
+      });
+    }
+
+    const baselineFiles = baseline.files ?? {};
+    const { files: currentFiles, errors } = this.hashTestFiles();
+    if (errors.length > 0) {
+      const evidence = await this.save("test-integrity-verify-error", { errors }, check, "Test integrity verification could not read test files.");
+      return new CheckOutcome({
+        status: CheckStatus.BLOCKED,
+        actual: `Could not verify test integrity: ${errors[0]}`,
+        evidence: [evidence],
+        metadata: { limitation: "test_integrity_baseline_unavailable" },
+      });
+    }
+
+    const violations: Array<{ file: string; kind: "deleted" | "modified" | "new_skip"; detail: string }> = [];
+    for (const [rel, prev] of Object.entries(baselineFiles)) {
+      const cur = currentFiles[rel];
+      if (!cur) {
+        violations.push({ file: rel, kind: "deleted", detail: "baseline test file deleted" });
+        continue;
+      }
+      if (cur.sha256 !== prev.sha256) {
+        const prevSkips = prev.skip_markers ?? 0;
+        const curSkips = cur.skip_markers ?? 0;
+        if (curSkips > prevSkips) {
+          violations.push({ file: rel, kind: "new_skip", detail: `skip markers increased (${prevSkips} -> ${curSkips})` });
+        } else {
+          violations.push({ file: rel, kind: "modified", detail: "baseline test file content changed" });
+        }
+      }
+    }
+
+    const report = { baseline_files: Object.keys(baselineFiles).length, current_files: Object.keys(currentFiles).length, violations };
+    const evidence = await this.save("test-integrity-verification", report, check, "Test integrity verification against the pre-run baseline.");
+    if (violations.length > 0) {
+      const outcome = new CheckOutcome({
+        status: CheckStatus.FAILED,
+        actual: `Test integrity failed: ${violations.map((v) => `${v.kind}:${v.file}`).join(", ")}`,
+        evidence: [evidence],
+        metadata: { test_integrity: { mode: "verify", violations } },
+      });
+      for (const v of violations) {
+        outcome.addFinding(
+          `Test corpus integrity violation: ${v.kind}`,
+          Severity.HIGH,
+          "reliability",
+          "A baseline test file was weakened or removed, so a passing signal cannot be trusted.",
+          v.file,
+          `Compare the baseline hash to the current test file: ${v.detail}.`,
+          Strength.SOURCE_PROVEN,
+          "Restore the baseline test file or revert the skip/modification before re-running the gate.",
+          "Re-run the behavior gate and confirm the baseline hashes match.",
+          ["test-integrity", v.kind],
+        );
+      }
+      return outcome;
+    }
+
+    return new CheckOutcome({
+      status: CheckStatus.PASSED,
+      actual: `Test integrity verified for ${Object.keys(baselineFiles).length} baseline test file(s).`,
+      evidence: [evidence],
+      metadata: { test_integrity: { mode: "verify", files: Object.keys(baselineFiles).length } },
+    });
   }
 
   async checkStaticCi(check: StaticCheckLike): Promise<CheckOutcome> {

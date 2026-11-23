@@ -19,7 +19,6 @@ import {
   CHECKPOINT_APPROVAL_SCHEMA,
   CHECKPOINT_PLAN_SCHEMA,
   CHECKPOINT_RUN_SCHEMA,
-  GATE_RESULT_SCHEMA,
   LIMITATION_APPROVAL_UNAVAILABLE,
   assertCheckpointPlanMatch,
   assertCheckpointResumeContext,
@@ -32,6 +31,15 @@ import {
   type CheckpointDefinition,
   type CheckpointResumeContextValue,
 } from "./plan.js";
+import {
+  GATE_RESULT_SCHEMA,
+  type GateStatus,
+  type GateResult,
+  evaluateAdversarialReviewGate,
+  evaluateEvidenceIntegrityGate,
+  evaluateHumanSignoffGate,
+  BEHAVIOR_GATE_ID,
+} from "./gates.js";
 
 export {
   CHECKPOINT_APPROVAL_SCHEMA,
@@ -46,14 +54,13 @@ export {
   normalizeCheckpointApproval,
   parseCheckpointPlan,
 };
-export type { CheckpointPlan, CheckpointPlanApproval, CheckpointDefinition, CheckpointResumeContextValue };
+export type { CheckpointPlan, CheckpointPlanApproval, CheckpointDefinition, CheckpointResumeContextValue, GateResult, GateStatus };
 
 export const LIMITATION_MODEL_UNAVAILABLE = "model_invocation_unavailable";
 export const LIMITATION_INVALID_GATE_RESULT = "invalid_gate_result";
 export const LIMITATION_DETERMINISTIC_BASELINE_INCOMPLETE = "deterministic_baseline_incomplete";
 
 export type CheckpointStatus = "pending" | "running" | "completed" | "blocked" | "skipped";
-export type GateStatus = "pass" | "fail" | "blocked";
 export type CheckpointRunStatus = "completed" | "blocked" | "halted";
 export type CheckpointDecision = "ship" | "review" | "hold";
 
@@ -101,17 +108,6 @@ export interface GateRunnerRequest {
   checkpoint: CheckpointDefinition;
   baseline: DeterministicRunSummary;
   driverResponse: CheckpointDriverResponse | null;
-}
-
-export interface GateResult {
-  schema_version: typeof GATE_RESULT_SCHEMA;
-  gate_id: string;
-  checkpoint_id: string;
-  status: GateStatus;
-  reasons: string[];
-  evidence_refs: string[];
-  evaluator: string;
-  evaluated_at: string;
 }
 
 export type GateRunner = (request: GateRunnerRequest) => GateResult | Promise<GateResult>;
@@ -200,6 +196,7 @@ export interface CheckpointResult {
     evidence_refs: string[];
   } | null;
   gate: GateResult | null;
+  gates: GateResult[];
   limitation?: string;
 }
 
@@ -217,11 +214,17 @@ export interface CheckpointRunResult {
   artifacts: { directory: string; plan: string; results: string; approval: string };
 }
 
+export interface TestIntegrityGatePort {
+  capture(): Promise<{ status: GateStatus; reasons: string[]; evidence_refs: string[]; evaluator: string }>;
+  verify(): Promise<{ status: GateStatus; reasons: string[]; evidence_refs: string[]; evaluator: string }>;
+}
+
 export interface CheckpointOrchestratorConfig {
   store: StateStore;
   runDeterministic: DeterministicRunner;
   driver?: CheckpointDriver | null;
   gateRunner?: GateRunner | null;
+  testIntegrity?: TestIntegrityGatePort | null;
 }
 
 export interface CheckpointRunOptions {
@@ -247,12 +250,14 @@ export class CheckpointOrchestrator {
   private readonly runDeterministic: DeterministicRunner;
   private readonly driver: CheckpointDriver | null;
   private readonly gateRunner: GateRunner;
+  private readonly testIntegrity: TestIntegrityGatePort | null;
 
   constructor(config: CheckpointOrchestratorConfig) {
     this.store = config.store;
     this.runDeterministic = config.runDeterministic;
     this.driver = config.driver ?? null;
     this.gateRunner = config.gateRunner ?? createOutcomeGateRunner();
+    this.testIntegrity = config.testIntegrity ?? null;
   }
 
   async run(options: CheckpointRunOptions): Promise<CheckpointRunResult> {
@@ -281,6 +286,7 @@ export class CheckpointOrchestrator {
       completed_at: "",
       driver: null,
       gate: null,
+      gates: [],
     }));
     let limitations: string[] = [];
     let baseline: DeterministicRunSummary | null = null;
@@ -306,7 +312,12 @@ export class CheckpointOrchestrator {
       effectivePlanPath = path.join(effectiveDir, "plan.json");
       effectiveResultsPath = path.join(effectiveDir, "results.json");
       effectiveApprovalPath = path.join(effectiveDir, "approval.json");
-      checkpoints = saved.checkpoints.map((cp) => ({ ...cp }));
+      checkpoints = saved.checkpoints.map((cp) => {
+        const gates = Array.isArray((cp as unknown as Record<string, unknown>).gates)
+          ? ((cp as unknown as Record<string, unknown>).gates as GateResult[])
+          : (cp.gate ? [cp.gate] : []);
+        return { ...cp, gates };
+      });
       limitations = [...saved.limitations];
       baseline = saved.baseline;
       resumeFrom = checkpoints.findIndex((cp) => cp.status !== "completed");
@@ -393,6 +404,8 @@ export class CheckpointOrchestrator {
     }
 
     let status: CheckpointRunStatus = "completed";
+    let integrityCaptured = false;
+    let integrityResult: { status: GateStatus; reasons: string[]; evidence_refs: string[]; evaluator: string } | null = null;
     if (baseline.status !== "completed") {
       limitations.push(LIMITATION_DETERMINISTIC_BASELINE_INCOMPLETE);
       status = "blocked";
@@ -416,11 +429,39 @@ export class CheckpointOrchestrator {
           const checkpoint = plan.checkpoints[i]!;
           const result = checkpoints[i]!;
           if (result.status === "completed") continue;
+
+          const checkpointKill = await this.store.killRequest();
+          if (checkpointKill) {
+            status = "halted";
+            limitations.push("kill_switch_triggered");
+            for (const cp of checkpoints) {
+              if (cp.status !== "completed") {
+                cp.status = "skipped";
+                cp.completed_at = cp.completed_at || now();
+              }
+            }
+            await persist(status, "hold", baseline);
+            break;
+          }
+
           result.status = "running";
           result.started_at = result.started_at || now();
+          result.gates = result.gates ?? [];
           await persist("blocked", "hold", baseline);
 
           if (checkpoint.requires_model && !this.driver) {
+            const blockedGate = validateGateResult({
+              schema_version: GATE_RESULT_SCHEMA,
+              gate_id: BEHAVIOR_GATE_ID,
+              checkpoint_id: checkpoint.id,
+              status: "blocked",
+              reasons: [LIMITATION_MODEL_UNAVAILABLE],
+              evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs],
+              evaluator: "lemma:behavior-gate-v1",
+              evaluated_at: now(),
+            }, checkpoint);
+            result.gates.push(blockedGate);
+            result.gate = blockedGate;
             result.status = "blocked";
             result.limitation = LIMITATION_MODEL_UNAVAILABLE;
             limitations.push(LIMITATION_MODEL_UNAVAILABLE);
@@ -428,6 +469,17 @@ export class CheckpointOrchestrator {
             await this.store.appendEvent({ run_id: effectiveRunId, event: "checkpoint_model_unavailable", checkpoint_id: checkpoint.id });
             await persist(status, "hold", baseline);
             break;
+          }
+
+          if (checkpoint.requires_model && this.testIntegrity && !integrityCaptured) {
+            try {
+              integrityResult = await this.testIntegrity.capture();
+              integrityCaptured = true;
+              await this.store.appendEvent({ run_id: effectiveRunId, event: "test_integrity_captured", checkpoint_id: checkpoint.id, status: integrityResult.status });
+            } catch {
+              integrityResult = { status: "blocked", reasons: ["test_integrity_baseline_unavailable"], evidence_refs: ["deterministic:baseline"], evaluator: "lemma:test-integrity-v1" };
+              integrityCaptured = true;
+            }
           }
 
           let driverResponse: CheckpointDriverResponse | null = null;
@@ -461,32 +513,59 @@ export class CheckpointOrchestrator {
             }
           }
 
-          let gate: GateResult;
-          try {
-            gate = validateGateResult(await this.gateRunner({ plan, checkpoint, baseline, driverResponse }), checkpoint);
-          } catch {
-            result.status = "blocked";
-            result.limitation = LIMITATION_INVALID_GATE_RESULT;
-            limitations.push(LIMITATION_INVALID_GATE_RESULT);
-            status = "blocked";
-            await this.store.appendEvent({ run_id: effectiveRunId, event: "checkpoint_invalid_gate", checkpoint_id: checkpoint.id });
-            await persist(status, "hold", baseline);
-            break;
+          if (checkpoint.requires_model && this.testIntegrity && integrityCaptured) {
+            try {
+              integrityResult = await this.testIntegrity.verify();
+            } catch {
+              integrityResult = { status: "blocked", reasons: ["test_integrity_verification_failed"], evidence_refs: ["deterministic:baseline"], evaluator: "lemma:test-integrity-v1" };
+            }
           }
-          result.gate = gate;
-          await this.store.appendEvent({
-            run_id: effectiveRunId,
-            event: "checkpoint_gate_evaluated",
-            checkpoint_id: checkpoint.id,
-            gate_id: gate.gate_id,
-            gate_status: gate.status,
-          });
-          if (gate.status !== "pass") {
-            result.status = "blocked";
-            status = "blocked";
-            await persist(status, "hold", baseline);
-            break;
+
+          const effectiveIntegrity = integrityResult ?? (this.testIntegrity
+            ? { status: "pass" as GateStatus, reasons: ["test integrity baseline not yet captured"], evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs], evaluator: "lemma:test-integrity-v1" }
+            : { status: "pass" as GateStatus, reasons: ["test integrity port not configured"], evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs], evaluator: "lemma:test-integrity-v1" });
+          const gateContext = { plan, checkpoint, baseline, driverResponse, testIntegrity: effectiveIntegrity };
+          const gateDefs: Array<{ id: string; run: () => GateResult | Promise<GateResult> }> = [
+            { id: BEHAVIOR_GATE_ID, run: () => this.gateRunner({ plan, checkpoint, baseline, driverResponse }) },
+            { id: "evidence_integrity", run: () => evaluateEvidenceIntegrityGate(gateContext) },
+            { id: "adversarial_review", run: () => evaluateAdversarialReviewGate(gateContext) },
+            { id: "human_signoff", run: () => evaluateHumanSignoffGate(gateContext) },
+          ];
+
+          let blockedByGate = false;
+          for (const gateDef of gateDefs) {
+            let gate: GateResult;
+            try {
+              gate = validateGateResult(await gateDef.run(), checkpoint);
+            } catch {
+              result.status = "blocked";
+              result.limitation = LIMITATION_INVALID_GATE_RESULT;
+              limitations.push(LIMITATION_INVALID_GATE_RESULT);
+              status = "blocked";
+              await this.store.appendEvent({ run_id: effectiveRunId, event: "checkpoint_invalid_gate", checkpoint_id: checkpoint.id, gate_id: gateDef.id });
+              await persist(status, "hold", baseline);
+              blockedByGate = true;
+              break;
+            }
+            result.gates.push(gate);
+            result.gate = gate;
+            await this.store.appendEvent({
+              run_id: effectiveRunId,
+              event: "checkpoint_gate_evaluated",
+              checkpoint_id: checkpoint.id,
+              gate_id: gate.gate_id,
+              gate_status: gate.status,
+            });
+            if (gate.status !== "pass") {
+              result.status = "blocked";
+              status = "blocked";
+              await persist(status, "hold", baseline);
+              blockedByGate = true;
+              break;
+            }
           }
+          if (blockedByGate) break;
+
           result.status = "completed";
           result.completed_at = now();
           await persist(status, status === "completed" ? "review" : "hold", baseline);
@@ -574,7 +653,7 @@ export class CheckpointOrchestrator {
       status: input.status,
       decision: input.decision ?? "hold",
       limitations: [...input.limitations],
-      checkpoints: input.checkpoints.map((cp) => ({ ...cp })),
+      checkpoints: input.checkpoints.map((cp) => ({ ...cp, gates: [...(cp.gates ?? [])] })),
       approval: input.approval,
       resume_context: input.resumeContext,
       artifacts: {

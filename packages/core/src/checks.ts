@@ -1011,6 +1011,18 @@ export const CHECK_CATALOG: readonly CheckDefinition[] = [
     persona: "",
   },
   {
+    id: "static.test_integrity",
+    title: "Test corpus integrity is preserved across agent-mutating steps",
+    domain: "reliability",
+    kind: "static",
+    intent: "Prevent a model or mutation from weakening the test corpus to manufacture a passing signal.",
+    expected:
+      "A pre-run baseline hash of source test files exists and no baseline test file is deleted, modified, or newly skipped during the gated step.",
+    base_weight: 2.0,
+    requires: "source",
+    persona: "",
+  },
+  {
     id: "static.ci",
     title: "Continuous integration runs the test signal",
     domain: "reliability",

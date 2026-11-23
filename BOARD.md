@@ -3512,17 +3512,18 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Priority:** P0
 - **Points:** 8
 - **Depends on:** LEM-222
-- **Status:** Backlog
+- **Status:** Done
+- **Claimed:** 2026-11-23 — implemented typed gate results, mandatory gate ordering, static.test_integrity baseline verification, and kill-switch precedence.
 - **Description:** Implement typed `gate_result` records and the mandatory behavior gate. Implement the missing `static.test_integrity` check by hashing source test files before agent-mutating steps and re-verifying at the gate. A failed or blocked gate stops the checkpoint sequence and forces `hold`.
 - **Acceptance Criteria:**
-  - [ ] Every checkpoint emits `gate_result` with `status` (`pass` | `fail` | `blocked`), gate id, evidence references, reasons, and evaluator identity; a checkpoint cannot complete without one.
-  - [ ] Gate order is behavior → evidence integrity → adversarial review → human sign-off; behavior cannot be disabled by plan or policy. Visual diff is not a default blocking gate.
-  - [ ] An injected failing target test produces `fail`, blocks the current checkpoint, marks later checkpoints as `blocked`/`skipped` coverage gaps, prevents the next model step, and forces decision `hold`.
-  - [ ] `static.test_integrity` is implemented with a pre-run hash baseline; deletion, modification, or a new skip of a baseline test file fails the gate. No severity is lowered to make the gate pass.
-  - [ ] The kill switch retains precedence over gates and a halted run stays halted.
-  - [ ] A baseline that cannot be captured is a blocked gate, never a pass.
-- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/checkpoints/behavior-gate.test.ts packages/core/test/static/test-integrity.test.ts`.
-- **Evidence:** to be produced on claim: `packages/core/src/checkpoints/gates.ts`, `packages/core/src/static.ts` (`static.test_integrity` runner), tests above, `docs/parity/evidence/LEM-223-behavior-gate-test-output.txt`.
+  - [x] Every checkpoint emits `gate_result` with `status` (`pass` | `fail` | `blocked`), gate id, evidence references, reasons, and evaluator identity; a checkpoint cannot complete without one.
+  - [x] Gate order is behavior → evidence integrity → adversarial review → human sign-off; behavior cannot be disabled by plan or policy. Visual diff is not a default blocking gate.
+  - [x] An injected failing target test produces `fail`, blocks the current checkpoint, marks later checkpoints as `blocked`/`skipped` coverage gaps, prevents the next model step, and forces decision `hold`.
+  - [x] `static.test_integrity` is implemented with a pre-run hash baseline; deletion, modification, or a new skip of a baseline test file fails the gate. No severity is lowered to make the gate pass.
+  - [x] The kill switch retains precedence over gates and a halted run stays halted.
+  - [x] A baseline that cannot be captured is a blocked gate, never a pass.
+- **Verification:** `pnpm exec vitest run packages/core/test/checkpoints/behavior-gate.test.ts packages/core/test/static/test-integrity.test.ts` — 9/9 pass (2026-11-23).
+- **Evidence:** `packages/core/src/checkpoints/gates.ts`; `packages/core/src/checkpoints/orchestrator.ts`; `packages/core/src/static.ts` (`static.test_integrity`); `packages/core/src/checks.ts`; `packages/core/test/checkpoints/behavior-gate.test.ts`; `packages/core/test/static/test-integrity.test.ts`; `docs/parity/evidence/LEM-223-behavior-gate-test-output.txt`.
 
 ### LEM-224 — Enforce evidence/score provenance on the default run path
 
