@@ -305,14 +305,22 @@ export function recordCheckOutcome(
     check.metadata = { ...normalized.metadata };
     check.status = normalized.status;
 
-    if (normalized.status === CheckStatus.SKIPPED) {
-      check.skip_reason = stringValue(normalized.metadata.limitation) || normalized.actual;
-    }
-    if (normalized.status === CheckStatus.ERROR) {
-      options.log?.(`WARNING: ${check.id} errored: ${normalized.actual}`);
+    // Default path invariant: a passing check cannot carry findings.
+    if (check.status === CheckStatus.PASSED && normalized.findings.length > 0) {
+      check.status = CheckStatus.FAILED;
+      check.actual = `${normalized.actual || "Check passed"} [rejected: PASSED check reported findings]`;
+      check.metadata = { ...check.metadata, contract_violation: "passed_with_findings" };
+      options.log?.(`WARNING: ${check.id} reported findings while PASSED; rejecting as FAILED.`);
     }
 
-    if (normalized.findings.length > 0 || normalized.status === CheckStatus.FAILED || normalized.status === CheckStatus.ERROR) {
+    if (check.status === CheckStatus.SKIPPED) {
+      check.skip_reason = stringValue(normalized.metadata.limitation) || check.actual;
+    }
+    if (check.status === CheckStatus.ERROR) {
+      options.log?.(`WARNING: ${check.id} errored: ${check.actual}`);
+    }
+
+    if (normalized.findings.length > 0 || check.status === CheckStatus.FAILED || check.status === CheckStatus.ERROR) {
       const recorded = recordCheckFindings(
         state,
         check,

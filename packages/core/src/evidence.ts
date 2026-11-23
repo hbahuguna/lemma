@@ -1,5 +1,5 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -80,6 +80,10 @@ export async function sha256File(filePath: string): Promise<string> {
   return sha256Bytes(data);
 }
 
+export function sha256FileSync(filePath: string): string {
+  return sha256Bytes(readFileSync(filePath));
+}
+
 function guessContentType(filePath: string): string {
   const ext = path.extname(filePath).toLowerCase();
   switch (ext) {
@@ -130,23 +134,6 @@ function canonicalManifestPayload(manifest: Record<string, unknown>): string {
   return JSON.stringify(payload);
 }
 
-function normalizeSigningKey(runId: string, signingKey?: Uint8Array | Buffer | string): Buffer {
-  if (signingKey === undefined) {
-    return createHash("sha256").update(`quality-harness-evidence:${runId}`, "utf8").digest();
-  }
-  if (typeof signingKey === "string") {
-    try {
-      // if it's an existing file path, use its contents; otherwise treat as key material
-      const stat = requireSafeSyncRead(signingKey);
-      if (stat !== null) return stat;
-    } catch {
-      // fall through to treat as string key
-    }
-    return Buffer.from(signingKey, "utf8");
-  }
-  return Buffer.from(signingKey);
-}
-
 function requireSafeSyncRead(filePath: string): Buffer | null {
   try {
     if (existsSync(filePath) && statSync(filePath).isFile()) {
@@ -156,6 +143,49 @@ function requireSafeSyncRead(filePath: string): Buffer | null {
     return null;
   }
   return null;
+}
+
+function resolveSigningMaterial(signingKey: Uint8Array | Buffer | string): Buffer {
+  if (typeof signingKey === "string") {
+    const stat = requireSafeSyncRead(signingKey);
+    if (stat !== null) return stat;
+    if (signingKey.length === 0) {
+      throw new StateError("Evidence signing key reference is empty", { code: "evidence_provenance" });
+    }
+    return Buffer.from(signingKey, "utf8");
+  }
+  return Buffer.from(signingKey);
+}
+
+function harnessEvidenceKeyPath(root: string, dirName: string): string {
+  return path.join(root, dirName, "evidence.key");
+}
+
+function normalizeSigningKey(root: string, dirName: string, signingKey?: Uint8Array | Buffer | string): Buffer {
+  if (signingKey !== undefined) return resolveSigningMaterial(signingKey);
+
+  const envRef = process.env.LEMMA_EVIDENCE_SIGNING_KEY;
+  if (typeof envRef === "string" && envRef.length > 0) {
+    return resolveSigningMaterial(envRef);
+  }
+
+  const keyPath = harnessEvidenceKeyPath(root, dirName);
+  const existing = requireSafeSyncRead(keyPath);
+  if (existing !== null && existing.length > 0) return existing;
+
+  // Harness-held key: generated once and persisted. Never derived solely from run ID.
+  try {
+    mkdirSync(path.dirname(keyPath), { recursive: true });
+    const key = randomBytes(32);
+    writeFileSync(keyPath, key, { mode: 0o600 });
+    try { chmodSync(keyPath, 0o600); } catch { /* best effort */ }
+    return key;
+  } catch (e) {
+    throw new StateError(
+      `Evidence signing key unavailable; fail-closed provenance requires a harness-held key or injected secret reference: ${e instanceof Error ? e.message : String(e)}`,
+      { code: "evidence_provenance" },
+    );
+  }
 }
 
 export class EvidenceStore {
@@ -177,7 +207,7 @@ export class EvidenceStore {
     const dirName = options?.stateDirName ?? ".lemma";
     this.runDir = path.join(this.root, dirName, "evidence", runId);
     this.manifestPath = path.join(this.runDir, "manifest.json");
-    this.signingKey = normalizeSigningKey(runId, options?.signingKey);
+    this.signingKey = normalizeSigningKey(this.root, dirName, options?.signingKey);
   }
 
   async init(): Promise<void> {
@@ -528,28 +558,7 @@ export class EvidenceStore {
     return manifest;
   }
 
-  async verify(): Promise<EvidenceVerification> {
-    let manifest: Record<string, unknown> = {};
-    let signatureValid = false;
-    let signatureError = "";
-    if (await fs
-      .access(this.manifestPath)
-      .then(() => true)
-      .catch(() => false)) {
-      try {
-        const raw = await fs.readFile(this.manifestPath, "utf8");
-        manifest = JSON.parse(raw) as Record<string, unknown>;
-        signatureValid = this.verifySignature(manifest);
-        if (!signatureValid) {
-          signatureError = "manifest signature is missing or invalid";
-        }
-      } catch (err) {
-        signatureError = `manifest is unreadable: ${err instanceof Error ? err.message : String(err)}`;
-      }
-    } else {
-      signatureError = "manifest is missing";
-    }
-
+  private verifyFromManifest(manifest: Record<string, unknown>, signatureValid: boolean, signatureError: string, readHash: (absPath: string) => string, exists: (absPath: string) => boolean): EvidenceVerification {
     const entriesRaw = manifest.evidence;
     const entries: EvidenceEntry[] = Array.isArray(entriesRaw)
       ? entriesRaw.filter((e): e is EvidenceEntry => !!e && typeof e === "object" && typeof (e as { path?: unknown }).path === "string")
@@ -571,24 +580,15 @@ export class EvidenceStore {
         affected.push({ path: relPath, check_id: entry.check_id ?? "", reason: "missing" });
         continue;
       }
-      const exists = await fs
-        .access(absPath)
-        .then(() => true)
-        .catch(() => false);
-      if (!exists) {
+      if (!exists(absPath)) {
         missing.push(relPath);
         affected.push({ path: relPath, check_id: entry.check_id ?? "", reason: "missing" });
         continue;
       }
       checked += 1;
-      const actual = await sha256File(absPath);
+      const actual = readHash(absPath);
       if (actual !== entry.sha256) {
-        mismatches.push({
-          path: relPath,
-          check_id: entry.check_id ?? "",
-          expected: entry.sha256,
-          actual,
-        });
+        mismatches.push({ path: relPath, check_id: entry.check_id ?? "", expected: entry.sha256, actual });
         affected.push({ path: relPath, check_id: entry.check_id ?? "", reason: "hash_mismatch" });
       }
     }
@@ -610,11 +610,47 @@ export class EvidenceStore {
       affected,
       alert: {
         level: tampered ? "error" : "ok",
-        message: tampered
-          ? `Evidence tampering detected: ${affected.length} affected artifact(s).`
-          : "Evidence verification passed.",
+        message: tampered ? `Evidence tampering detected: ${affected.length} affected artifact(s).` : "Evidence verification passed.",
       },
     };
+  }
+
+  async verify(): Promise<EvidenceVerification> {
+    let manifest: Record<string, unknown> = {};
+    let signatureValid = false;
+    let signatureError = "";
+    if (await fs.access(this.manifestPath).then(() => true).catch(() => false)) {
+      try {
+        const raw = await fs.readFile(this.manifestPath, "utf8");
+        manifest = JSON.parse(raw) as Record<string, unknown>;
+        signatureValid = this.verifySignature(manifest);
+        if (!signatureValid) signatureError = "manifest signature is missing or invalid";
+      } catch (err) {
+        signatureError = `manifest is unreadable: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    } else {
+      signatureError = "manifest is missing";
+    }
+    return this.verifyFromManifest(manifest, signatureValid, signatureError, (p) => sha256Bytes(readFileSync(p)), (p) => existsSync(p));
+  }
+
+  verifySync(): EvidenceVerification {
+    let manifest: Record<string, unknown> = {};
+    let signatureValid = false;
+    let signatureError = "";
+    if (existsSync(this.manifestPath)) {
+      try {
+        const raw = readFileSync(this.manifestPath, "utf8");
+        manifest = JSON.parse(raw) as Record<string, unknown>;
+        signatureValid = this.verifySignature(manifest);
+        if (!signatureValid) signatureError = "manifest signature is missing or invalid";
+      } catch (err) {
+        signatureError = `manifest is unreadable: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    } else {
+      signatureError = "manifest is missing";
+    }
+    return this.verifyFromManifest(manifest, signatureValid, signatureError, sha256FileSync, (p) => existsSync(p));
   }
 }
 

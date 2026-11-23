@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { applyEvidenceLevelsToFindings } from "./evidence-level.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { now } from "./determinism.js";
+import { EvidenceStore } from "./evidence.js";
+import { applyEvidenceLevelsToFindings } from "./evidence-level.js";
+import { ProvenanceError } from "./errors.js";
 import {
   CheckStatus,
   Severity,
@@ -12,6 +14,7 @@ import {
   type Finding,
   type RunStateDomain,
 } from "./models.js";
+import { scoreConfidence } from "./scoring.js";
 import { buildTestPlan, finalizeTestPlan, type TestPlan } from "./test-plan.js";
 import type { Workflow } from "./workflows.js";
 
@@ -172,11 +175,19 @@ function resolveTestPlan(state: RunStateDomain): TestPlan {
   });
 }
 
+export interface BuildReportOptions {
+  root?: string;
+  signingKey?: Uint8Array | Buffer | string;
+  stateDirName?: string;
+  verifyProvenance?: boolean;
+}
+
 export function buildReport(
   state: RunStateDomain,
   workflow: Pick<Workflow, "id" | "name" | "version" | "phases">,
   evidenceSummary: Record<string, unknown>,
   generatedAt?: string,
+  buildOptions: BuildReportOptions = {},
 ): Record<string, unknown> {
   const findingsRaw = sortFindings(state.findings);
   const findings = applyEvidenceLevelsToFindings(findingsRaw as any[]) as typeof findingsRaw;
@@ -248,7 +259,7 @@ export function buildReport(
     metadata: { ...(check.metadata ?? {}) },
   }));
 
-  const decision = decisionForState(state);
+  let decision = decisionForState(state);
   const limitations = [...(state.confidence?.limitations ?? [])];
   for (const check of state.checks) {
     const note = check.metadata?.limitation;
@@ -278,7 +289,7 @@ export function buildReport(
     severityCounts[finding.severity] = (severityCounts[finding.severity] ?? 0) + 1;
   }
 
-  const confidence = state.confidence;
+  let confidence = state.confidence;
   const executionMode = (state as any).mode ?? (state.options as any)?.execution_mode ?? "test";
   const runSize = (state as any).run_size ?? (state.options as any)?.run_size ?? "medium";
   const perspectivesCount = (state as any).perspectives_count ?? (state.options as any)?.perspectives_count ?? ({quick:2,medium:4,large:6} as any)[runSize] ?? 4;
@@ -290,6 +301,97 @@ export function buildReport(
     ?? (options as unknown as Record<string, unknown> | undefined)?.checkpoint_plan
     ?? ((state.options ?? {}) as Record<string, unknown>).checkpoint_plan
     ?? null;
+  const shouldVerifyProvenance = buildOptions.verifyProvenance ?? (buildOptions.root != null);
+  const provenanceProof: Record<string, unknown> = {
+    checked: false,
+    manifest_verified: false,
+    score_recomputed: false,
+    score_match: null,
+    failures: [] as string[],
+  };
+  if (shouldVerifyProvenance) {
+    const halted = state.status === "halted" || state.kill_switch?.triggered === true;
+    const killReason = state.kill_switch?.reason ?? "";
+    const recomputed = scoreConfidence(state.checks, state.findings, {
+      halted,
+      ...(killReason ? { killReason } : {}),
+    });
+    provenanceProof.score_recomputed = true;
+    const currentScore = typeof confidence?.score === "number" ? confidence.score : null;
+    const scoreMatch =
+      currentScore !== null &&
+      Math.abs(Number(recomputed.score) - Number(currentScore)) < 0.0001 &&
+      String(recomputed.band) === String(confidence?.band) &&
+      String((recomputed.gate as any)?.status ?? "") === String((confidence?.gate as any)?.status ?? "");
+    provenanceProof.score_match = scoreMatch;
+    provenanceProof.recomputed = { score: recomputed.score, band: recomputed.band, gate: recomputed.gate };
+    provenanceProof.reported = { score: confidence?.score, band: confidence?.band, gate: confidence?.gate };
+
+    let manifestVerification: Record<string, unknown> | null = null;
+    let manifestOk = false;
+    const root = buildOptions.root ? path.resolve(buildOptions.root) : (() => {
+      const evDir = typeof state.evidence_dir === "string" ? state.evidence_dir : "";
+      if (!evDir) return "";
+      const absEv = path.isAbsolute(evDir) ? evDir : path.resolve(process.cwd(), evDir);
+      // .lemma/evidence/<run_id> -> root
+      return path.resolve(absEv, "..", "..", "..");
+    })();
+    if (root) {
+      try {
+        const store = new EvidenceStore(root, String(state.run_id || ""), {
+          ...(buildOptions.stateDirName ? { stateDirName: buildOptions.stateDirName } : {}),
+          ...(buildOptions.signingKey !== undefined ? { signingKey: buildOptions.signingKey } : {}),
+        });
+        const v = store.verifySync();
+        manifestVerification = v as unknown as Record<string, unknown>;
+        manifestOk = v.tampered !== true && v.signature_valid === true;
+        provenanceProof.checked = true;
+        provenanceProof.manifest_verified = manifestOk;
+        provenanceProof.manifest = {
+          signature_valid: v.signature_valid,
+          signature_error: v.signature_error,
+          tampered: v.tampered,
+          checked: v.checked,
+          missing: v.missing,
+          mismatches: v.mismatches,
+          affected: v.affected,
+        };
+      } catch (e) {
+        provenanceProof.checked = true;
+        provenanceProof.manifest_verified = false;
+        provenanceProof.manifest_error = e instanceof Error ? e.message : String(e);
+        (provenanceProof.failures as string[]).push("manifest_verification_error");
+      }
+    } else {
+      provenanceProof.checked = true;
+      provenanceProof.manifest_verified = false;
+      (provenanceProof.failures as string[]).push("manifest_root_unavailable");
+    }
+
+    if (!manifestOk) (provenanceProof.failures as string[]).push("manifest_verification_failed");
+    if (!scoreMatch) (provenanceProof.failures as string[]).push("score_recomputation_mismatch");
+
+    if ((provenanceProof.failures as string[]).length > 0) {
+      const failure = `Provenance verification failed: ${(provenanceProof.failures as string[]).join(", ")}`;
+      if (!limitations.includes(failure)) limitations.push(failure);
+      decision = { decision: "hold", rationale: failure };
+      confidence = {
+        ...recomputed,
+        score: 0,
+        band: "none",
+        gate: { status: "fail", reasons: [...((recomputed.gate as any)?.reasons ?? []), failure], policy: (recomputed.gate as any)?.policy ?? "advisory-v1" },
+        limitations: [...(recomputed.limitations ?? []), failure],
+      } as any;
+      provenanceProof.hold = true;
+      provenanceProof.error = { type: "ProvenanceError", code: "provenance_error", message: failure };
+    } else {
+      provenanceProof.hold = false;
+      // Keep recomputed confidence as the authoritative value on the default path.
+      confidence = recomputed as any;
+      decision = decisionForState({ ...(state as any), status: state.status, confidence: recomputed } as any);
+    }
+  }
+
   return {
     schema_version: REPORT_SCHEMA,
     generated_at: generatedAt ?? now(),
@@ -305,6 +407,7 @@ export function buildReport(
       seed: state.seed ?? null,
       clock_mode: state.clock_mode ?? "real",
       entropy: state.seed != null ? "seeded" : "uuid4",
+      proof: provenanceProof,
     },
     status: state.status,
     workflow: {

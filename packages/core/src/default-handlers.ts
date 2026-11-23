@@ -1,9 +1,10 @@
 import path from "node:path";
-import { statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
-import { EvidenceStore } from "./evidence.js";
+import { EvidenceStore, sha256Bytes } from "./evidence.js";
 import { planChecks } from "./checks.js";
 import { normalizeTarget, CheckStatus, type Check, type Finding, type RunStateDomain } from "./models.js";
+import { recordCheckOutcome } from "./outcomes.js";
 import { checkOwnership, loadPersonas, type Persona } from "./personas.js";
 import { analyzeRisk } from "./risk.js";
 import { buildTestPlan } from "./test-plan.js";
@@ -154,7 +155,49 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
       evidence = new EvidenceStore(ctx.store.root, ctx.state.run_id);
       await evidence.init();
       const runner = new StaticCheckRunner(root, inventory, evidence);
-      const findings: Finding[] = Array.isArray((ctx.state as any).findings) ? (ctx.state as any).findings : [];
+      if (!Array.isArray((ctx.state as any).findings)) (ctx.state as any).findings = [];
+      if (!Array.isArray((ctx.state as any).blockers)) (ctx.state as any).blockers = [];
+      if (!Array.isArray((ctx.state as any).invalid_findings)) (ctx.state as any).invalid_findings = [];
+      if (!(ctx.state as any).contract_failures || typeof (ctx.state as any).contract_failures !== "object") (ctx.state as any).contract_failures = {};
+      if (!(ctx.state as any).contract_failure_streaks || typeof (ctx.state as any).contract_failure_streaks !== "object") (ctx.state as any).contract_failure_streaks = {};
+      if (!Array.isArray((ctx.state as any).degraded_personas)) (ctx.state as any).degraded_personas = [];
+      const personaById = new Map(personas.map((p) => [p.id, p]));
+      const evidenceRunPrefix = path.relative(evidence.root, evidence.runDir).split(path.sep).join("/") + "/";
+      const validateEvidencePath = (p: string): { ok: true } | { ok: false; error: string } => {
+        const rel = String(p ?? "").replace(/\\/g, "/");
+        if (!rel || rel.startsWith("/") || rel.split("/").includes("..")) {
+          return { ok: false, error: `invalid evidence path: ${rel}` };
+        }
+        if (!rel.startsWith(evidenceRunPrefix)) {
+          return { ok: false, error: `evidence path outside run evidence dir: ${rel}` };
+        }
+        const abs = path.join(evidence.root, rel.split("/").join(path.sep));
+        const resolvedAbs = path.resolve(abs);
+        const resolvedRoot = path.resolve(evidence.root);
+        const relFromRoot = path.relative(resolvedRoot, resolvedAbs);
+        if (relFromRoot.startsWith("..") || path.isAbsolute(relFromRoot)) {
+          return { ok: false, error: `evidence path escapes root: ${rel}` };
+        }
+        if (!existsSync(resolvedAbs)) {
+          return { ok: false, error: `evidence path missing: ${rel}` };
+        }
+        const expected = evidence.getEntries().find((e) => e.path === rel)?.sha256;
+        if (!expected) {
+          return { ok: false, error: `evidence path not in manifest: ${rel}` };
+        }
+        const actual = sha256Bytes(readFileSync(resolvedAbs));
+        if (actual !== expected) {
+          return { ok: false, error: `evidence sha256 mismatch: ${rel}` };
+        }
+        return { ok: true };
+      };
+      const record = (check: any, outcome: any) => {
+        const persona = personaById.get(String(check.persona ?? "")) ?? null;
+        recordCheckOutcome(ctx.state as any, check as any, outcome as any, persona as any, {
+          log: (m) => process.stderr.write(String(m) + "\n"),
+          validateEvidencePath,
+        });
+      };
       const target = ctx.state.target as any;
       const noBrowser = options.noBrowser ?? (ctx.options as any).noBrowser ?? target?.kind !== "url";
 
@@ -178,27 +221,21 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
               onOutcome: async (check: any, outcome: any) => {
                 const c = byId.get(check.id);
                 if (!c) return;
-                c.status = outcome.status ?? CheckStatus.ERROR;
-                c.actual = outcome.actual ?? c.actual;
-                if (Array.isArray(outcome.findings)) {
-                  c.finding_ids = outcome.findings.map((f: any) => f?.id).filter(Boolean);
-                  for (const f of outcome.findings) findings.push(f);
-                }
+                record(c, outcome);
               },
             } as any);
           } catch (e) {
             const reason = e instanceof Error ? e.message : String(e);
             for (const i of browserIndexes) {
               const c = ctx.state.checks[i] as any;
-              c.status = CheckStatus.BLOCKED;
-              c.actual = `Browser checks could not be executed: ${reason}`;
+              record(c, { status: CheckStatus.BLOCKED, actual: `Browser checks could not be executed: ${reason}`, evidence: [], findings: [], metadata: { limitation: reason } });
             }
           }
         } else {
           for (const i of browserIndexes) {
             const c = ctx.state.checks[i] as any;
-            c.status = CheckStatus.BLOCKED;
-            c.actual = noBrowser ? "Browser checks disabled (--no-browser)." : "Browser checks require a URL target.";
+            const reason = noBrowser ? "Browser checks disabled (--no-browser)." : "Browser checks require a URL target.";
+            record(c, { status: CheckStatus.BLOCKED, actual: reason, evidence: [], findings: [], metadata: { limitation: reason } });
           }
         }
       }
@@ -217,24 +254,16 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
         try {
           if (String(check.id).startsWith("static.")) {
             const outcome = await runner.run(check as any);
-            check.status = outcome.status ?? CheckStatus.ERROR;
-            check.actual = outcome.actual;
-            check.finding_ids = Array.isArray((outcome as any).findings) ? (outcome as any).findings.map((f: any) => f?.id).filter(Boolean) : [];
-            if (Array.isArray((outcome as any).findings)) {
-              for (const f of (outcome as any).findings) findings.push(f);
-            }
+            record(check, outcome);
           } else {
-            check.status = CheckStatus.SKIPPED;
-            check.actual = "No execution handler available for this check type in default handlers.";
+            record(check, { status: CheckStatus.SKIPPED, actual: "No execution handler available for this check type in default handlers.", evidence: [], findings: [], metadata: {} });
           }
         } catch (e) {
-          check.status = CheckStatus.ERROR;
-          check.actual = e instanceof Error ? e.message : String(e);
+          record(check, { status: CheckStatus.ERROR, actual: e instanceof Error ? e.message : String(e), evidence: [], findings: [], metadata: {} });
         }
         ctx.state.checks[i] = check;
       }
 
-      (ctx.state as any).findings = findings;
       ctx.phase.details = {
         executed: ctx.state.checks.filter((c: any) => c.status === "passed" || c.status === "failed").length,
         blocked: ctx.state.checks.filter((c: any) => c.status === "blocked").length,

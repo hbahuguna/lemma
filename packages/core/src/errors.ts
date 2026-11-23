@@ -28,6 +28,7 @@ export type ErrorCode =
   | "kill_switch_halt"
   | "operator_interrupt"
   | "model_invocation_unavailable"
+  | "provenance_error"
   | "run_error";
 
 export interface ErrorPayload {
@@ -86,6 +87,14 @@ export class ModelInvocationUnavailableError extends HarnessError {
   constructor(message = "Model invocation unavailable", details?: Record<string, unknown>) {
     super(message, { code: "model_invocation_unavailable", ...(details ? { details } : {}) });
     this.name = "ModelInvocationUnavailableError";
+  }
+}
+
+/** Evidence or score provenance verification failed; the report cannot be trusted. */
+export class ProvenanceError extends HarnessError {
+  constructor(message = "Provenance verification failed", details?: Record<string, unknown>) {
+    super(message, { code: "provenance_error", ...(details ? { details } : {}) });
+    this.name = "ProvenanceError";
   }
 }
 

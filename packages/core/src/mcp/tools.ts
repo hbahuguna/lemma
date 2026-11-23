@@ -76,7 +76,7 @@ async function loadReportForState(root: string, state: RunStateDomain): Promise<
   const evSummary = evidence.summary();
   const summary: Record<string, unknown> = manifest && isRecord(manifest.summary) ? manifest.summary : (evSummary as unknown as Record<string, unknown>);
   const generatedAt = manifest && typeof manifest.generated_at === "string" ? manifest.generated_at : undefined;
-  return buildReport(state, RELEASE_CONFIDENCE, summary, generatedAt);
+  return buildReport(state, RELEASE_CONFIDENCE, summary, generatedAt, { root });
 }
 
 async function loadLatestState(root: string): Promise<RunStateDomain | null> {

@@ -1,0 +1,8 @@
+$ pnpm exec vitest run packages/core/test/evidence/provenance.test.ts packages/core/test/findings/quarantine-default-path.test.ts packages/core/test/report/score-recomputation.test.ts
+
+ ✓ packages/core/test/findings/quarantine-default-path.test.ts (4 tests) 272ms
+ ✓ packages/core/test/evidence/provenance.test.ts (3 tests) 419ms
+ ✓ packages/core/test/report/score-recomputation.test.ts (4 tests) 432ms
+
+ Test Files  3 passed (3)
+      Tests  11 passed (11)

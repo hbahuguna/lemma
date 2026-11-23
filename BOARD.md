@@ -3531,16 +3531,17 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Priority:** P0
 - **Points:** 5
 - **Depends on:** LEM-223
-- **Status:** Backlog
+- **Status:** Done
+- **Claimed:** 2026-11-23 — implemented fail-closed evidence provenance, quarantine/default-handler recording, harness-held signing key, and buildReport verification+score recomputation. Acceptance test: `pnpm exec vitest run packages/core/test/evidence/provenance.test.ts packages/core/test/findings/quarantine-default-path.test.ts packages/core/test/report/score-recomputation.test.ts`.
 - **Description:** Make the invariants already enforced by the plugin library apply to the default `lemma run` path: evidence path validation, quarantine, no evidence-less findings, harness-held signing key, pre-report evidence verification, and score recomputation.
 - **Acceptance Criteria:**
-  - [ ] Every finding evidence path must exist, be contained under `.lemma/evidence/<run_id>/`, and match a manifest SHA-256; invalid drafts go to `invalid_findings`/quarantine and never raise confidence.
-  - [ ] Default execution handlers route outcomes through the shared recording functions so contract failures and degraded-persona accounting apply to `lemma run`; a `PASSED` check with findings is rejected.
-  - [ ] The default evidence HMAC key is not derived solely from the run ID; verification is fail-closed with a harness-held key or injected secret reference.
-  - [ ] `buildReport()` verifies the manifest and recomputes `scoreConfidence()` from reported checks/findings before emitting; mismatch forces `hold` with a typed provenance failure.
-  - [ ] An additive `determinism.proof` field records verification results; old `lemma.report/v1` consumers remain valid and `pnpm test:parity` still exits 0.
-- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/evidence/provenance.test.ts packages/core/test/findings/quarantine-default-path.test.ts packages/core/test/report/score-recomputation.test.ts`.
-- **Evidence:** to be produced on claim: `packages/core/src/default-handlers.ts`, `packages/core/src/evidence.ts`, `packages/core/src/findings.ts`, `packages/core/src/report.ts`, tests above, `docs/parity/evidence/LEM-224-provenance-test-output.txt`.
+  - [x] Every finding evidence path must exist, be contained under `.lemma/evidence/<run_id>/`, and match a manifest SHA-256; invalid drafts go to `invalid_findings`/quarantine and never raise confidence.
+  - [x] Default execution handlers route outcomes through the shared recording functions so contract failures and degraded-persona accounting apply to `lemma run`; a `PASSED` check with findings is rejected.
+  - [x] The default evidence HMAC key is not derived solely from the run ID; verification is fail-closed with a harness-held key or injected secret reference.
+  - [x] `buildReport()` verifies the manifest and recomputes `scoreConfidence()` from reported checks/findings before emitting; mismatch forces `hold` with a typed provenance failure.
+  - [x] An additive `determinism.proof` field records verification results; old `lemma.report/v1` consumers remain valid and `pnpm test:parity` still exits 0.
+- **Verification:** acceptance test run 2026-11-23: `pnpm exec vitest run packages/core/test/evidence/provenance.test.ts packages/core/test/findings/quarantine-default-path.test.ts packages/core/test/report/score-recomputation.test.ts` (3 files, 11 tests, all passed).
+- **Evidence:** `packages/core/src/default-handlers.ts`, `packages/core/src/evidence.ts`, `packages/core/src/findings.ts`, `packages/core/src/outcomes.ts`, `packages/core/src/report.ts`, `packages/core/src/errors.ts`, `packages/core/src/mcp/tools.ts`, `packages/cli/src/commands.ts`, `packages/core/test/evidence/provenance.test.ts`, `packages/core/test/findings/quarantine-default-path.test.ts`, `packages/core/test/report/score-recomputation.test.ts`, `docs/parity/evidence/LEM-224-provenance-test-output.txt`.
 
 ### LEM-225 — Enforce model bounds in code and record model-unavailable limitations
 

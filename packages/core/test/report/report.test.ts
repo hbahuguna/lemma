@@ -199,7 +199,8 @@ describe("LEM-020 report builder and schema validation", () => {
     });
     expect(Array.isArray((report.test_plan as { scenarios?: unknown[] }).scenarios)).toBe(true);
     expect(report.generated_at).toBe("2026-01-01T00:10:00Z");
-    expect(report.determinism).toEqual({ seed: 7, clock_mode: "injected", entropy: "seeded" });
+    expect(report.determinism).toMatchObject({ seed: 7, clock_mode: "injected", entropy: "seeded" });
+    expect((report.determinism as any).proof).toBeTruthy();
     expect(report.workflow).toEqual({ id: "software", name: "Software", version: "1.0", phases: ["risk_analysis", "test_planning", "execution", "evidence_collection", "confidence_scoring"] });
     expect(report.policy).toEqual({ id: "advisory-v1", version: "1.0" });
     expect(report.decision).toEqual({ decision: "review", rationale: "Evidence is useful but incomplete or accompanied by high-severity findings; review before shipping." });

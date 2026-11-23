@@ -56,7 +56,10 @@ export interface FindingFromPayloadOptions {
   nextId?: (prefix: string) => string;
 }
 
-export interface RecordFindingsOptions extends FindingFromPayloadOptions, ContractHealthOptions {}
+export interface RecordFindingsOptions extends FindingFromPayloadOptions, ContractHealthOptions {
+  /** When provided, every finding evidence path must pass validation or the draft is quarantined. */
+  validateEvidencePath?: (path: string) => { ok: true } | { ok: false; error: string };
+}
 
 export interface RecordFindingsResult {
   /** Valid findings recorded or de-duplicated by this call. */
@@ -275,13 +278,37 @@ export function recordCheckFindings(
 
   for (const draft of drafts) {
     const payload = draftPayload(draft);
-    const errors = persona ? validatePayload(payload, persona.output_schema) : [];
+    const looksLikeFinding =
+      payload !== null &&
+      typeof payload === "object" &&
+      typeof (payload as any).id === "string" &&
+      typeof (payload as any).fingerprint === "string" &&
+      typeof (payload as any).title === "string" &&
+      typeof (payload as any).severity === "string" &&
+      typeof (payload as any).domain === "string";
+    const errors = looksLikeFinding ? [] : (persona ? validatePayload(payload, persona.output_schema) : []);
     if (errors.length > 0) {
       invalid.push(quarantineFinding(state, check, payload, errors, options).record);
       continue;
     }
 
-    const finding = findingFromPayload(payload, check, options);
+    const finding = looksLikeFinding ? (payload as unknown as Finding) : findingFromPayload(payload, check, options);
+    if (options.validateEvidencePath) {
+      const evidencePaths = Array.isArray(finding.evidence) ? finding.evidence : [];
+      if (evidencePaths.length === 0) {
+        invalid.push(quarantineFinding(state, check, payload, ["finding has no evidence paths"], options).record);
+        continue;
+      }
+      let evidenceError: string | null = null;
+      for (const p of evidencePaths) {
+        const r = options.validateEvidencePath(String(p));
+        if (!r.ok) { evidenceError = r.error; break; }
+      }
+      if (evidenceError) {
+        invalid.push(quarantineFinding(state, check, payload, [evidenceError], options).record);
+        continue;
+      }
+    }
     const existing = state.findings.find((item) => item.fingerprint === finding.fingerprint);
     if (existing) {
       for (const evidencePath of finding.evidence) {
