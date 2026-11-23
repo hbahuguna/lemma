@@ -14,7 +14,8 @@ import path from "node:path";
 
 import { atomicWriteJson, ensureDir, readJsonFile } from "@lemma/core";
 
-import { browserInvocation, browserViewportOptions, demoInvocation } from "./command-args.js";
+import { browserInvocation, browserViewportOptions, demoInvocation, rejectForbiddenModelCommandArgs, FORBIDDEN_MODEL_COMMAND_FLAGS, findForbiddenModelCommandFlags } from "./command-args.js";
+import { validateDecisionBounds } from "./decision-schema.js";
 import { formatHelpMessage, isSlashCommand, routeSlashCommand } from "./slash-commands.js";
 
 export const PACKAGE_NAME = "@lemma/agent" as const;
@@ -164,6 +165,12 @@ export interface AgentOptions {
   userInput?: string;
   /** Enable interactive in-session context wait when requestUserInput is available. */
   interactive?: boolean;
+  /** When false, the model loop must not be invoked; deterministic run only. */
+  modelInvoke?: boolean;
+  /** Adapter SDK stop flag: stop agent loop after deterministic run. */
+  stopAgentLoopAfterDeterministicRun?: boolean;
+  /** Isolated worktree path/flag. False/unset means isolation unavailable. */
+  isolatedWorktree?: boolean | string;
 }
 
 export interface AgentState {
@@ -179,6 +186,8 @@ export interface AgentState {
   contextLog?: string[];
   sessionID?: string;
   runIds?: string[];
+  /** Explicit limitations recorded by the agent loop; never a pass. */
+  limitations?: string[];
 }
 
 export interface PersistedAgentState extends AgentState {
@@ -260,36 +269,41 @@ export function commandToArgs(command: string, personasDir = "personas"): Harnes
   const trimmed = command.trim();
   if (!trimmed) return { args: [], error: "Empty command" };
 
+  // Single source of truth: reject model-proposed forbidden flags from raw command tokens.
+  const rawTokens = trimmed.split(/\s+/).filter(Boolean);
+  const rawRejection = rejectForbiddenModelCommandArgs(rawTokens);
+  if (!rawRejection.ok) return { args: [], error: rawRejection.error };
+
+  let built: HarnessInvocation;
   if (trimmed === "lemma-browser" || trimmed.startsWith("lemma-browser ")) {
-    return browserInvocation(trimmed.slice("lemma-browser".length).trim(), personasDir);
-  }
-  if (trimmed === "assay-browser" || trimmed.startsWith("assay-browser ")) {
-    return browserInvocation(trimmed.slice("assay-browser".length).trim(), personasDir);
-  }
-  if (trimmed === "lemma-demo" || trimmed.startsWith("lemma-demo ")) {
-    return demoInvocation(trimmed.slice("lemma-demo".length).trim(), personasDir);
-  }
-  if (trimmed === "assay-demo" || trimmed.startsWith("assay-demo ")) {
-    return demoInvocation(trimmed.slice("assay-demo".length).trim(), personasDir);
-  }
-  if (trimmed === "assay" || trimmed.startsWith("assay ")) {
+    built = browserInvocation(trimmed.slice("lemma-browser".length).trim(), personasDir);
+  } else if (trimmed === "assay-browser" || trimmed.startsWith("assay-browser ")) {
+    built = browserInvocation(trimmed.slice("assay-browser".length).trim(), personasDir);
+  } else if (trimmed === "lemma-demo" || trimmed.startsWith("lemma-demo ")) {
+    built = demoInvocation(trimmed.slice("lemma-demo".length).trim(), personasDir);
+  } else if (trimmed === "assay-demo" || trimmed.startsWith("assay-demo ")) {
+    built = demoInvocation(trimmed.slice("assay-demo".length).trim(), personasDir);
+  } else if (trimmed === "assay" || trimmed.startsWith("assay ")) {
     const rest = trimmed === "assay" ? "" : trimmed.slice("assay ".length).trim();
     const tokens = rest.split(/\s+/).filter(Boolean);
-    if (tokens.length === 0) return { args: ["run", "--target", ".", "--no-browser", "--personas-dir", personasDir] };
-    const first = tokens[0] ?? "";
-    if (first === "--version" || first === "-v") return { args: ["--version"] };
-    if (first === "help" || first === "--help" || first === "-h") return { args: ["--help"] };
-    // passthrough known subcommands as tokenized
-    if (/^(run|status|report|abort|personas|verify-evidence|auth|quota|ledger|signup|billing|calibrate|sarif|junit|sign-report|verify-report|prune)$/.test(first)) {
-      return { args: tokens };
+    if (tokens.length === 0) built = { args: ["run", "--target", ".", "--no-browser", "--personas-dir", personasDir] };
+    else {
+      const first = tokens[0] ?? "";
+      if (first === "--version" || first === "-v") built = { args: ["--version"] };
+      else if (first === "help" || first === "--help" || first === "-h") built = { args: ["--help"] };
+      else if (/^(run|status|report|abort|personas|verify-evidence|auth|quota|ledger|signup|billing|calibrate|sarif|junit|sign-report|verify-report|prune)$/.test(first)) {
+        built = { args: tokens };
+      } else {
+        const urlMatch = /https?:\/\/[^\s"'`<>]+/i.exec(rest);
+        const url = urlMatch ? urlMatch[0].replace(/[),.;:!?]+$/g, "") : null;
+        if (url) built = { args: ["run", "--target", url, "--personas-dir", personasDir, "--intent", rest] };
+        else built = { args: ["run", "--target", ".", "--no-browser", "--personas-dir", personasDir, "--intent", rest] };
+      }
     }
-    const urlMatch = /https?:\/\/[^\s"'`<>]+/i.exec(rest);
-    const url = urlMatch ? urlMatch[0].replace(/[),.;:!?]+$/g, "") : null;
-    if (url) return { args: ["run", "--target", url, "--personas-dir", personasDir, "--intent", rest] };
-    return { args: ["run", "--target", ".", "--no-browser", "--personas-dir", personasDir, "--intent", rest] };
+  } else {
+    built = { args: trimmed.split(/\s+/).filter(Boolean) };
   }
-
-  return { args: trimmed.split(/\s+/).filter(Boolean) };
+  return built;
 }
 
 export function commandSignature(args: string[], env?: Record<string, string | undefined>): string {
@@ -894,6 +908,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     pending: null,
     contextLog: [],
     runIds: [],
+    limitations: [],
     ...(options.sessionID ? { sessionID: options.sessionID } : {}),
     initialArgs,
     initialDone: false,
@@ -903,8 +918,18 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
   if (!Array.isArray(state.runIds)) state.runIds = [];
   if (!Array.isArray(state.runSummaries)) state.runSummaries = [];
   if (!Array.isArray(state.contextLog)) state.contextLog = [];
+  if (!Array.isArray(state.limitations)) state.limitations = [];
 
   const executed = new Set<string>(state.executedCommands);
+  const recordLimitation = async (limitation: string): Promise<void> => {
+    const msg = String(limitation);
+    if (!state.limitations) state.limitations = [];
+    if (!state.limitations.includes(msg)) state.limitations.push(msg);
+    await maybePersist(cwd, state);
+  };
+  if (options.isolatedWorktree !== true && typeof options.isolatedWorktree !== "string") {
+    await recordLimitation("isolated_worktree_unavailable: behavior-gate integrity baseline is mandatory (LEM-223)");
+  }
 
   // LEM-154: honor slash-command routing decisions in the agent loop (no fabricated execution)
   const slashGoal = String(options.goal || "").trim();
@@ -1252,6 +1277,14 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     await maybePersist(cwd, state);
   }
 
+  const stopAfterDeterministic = options.modelInvoke === false || options.stopAgentLoopAfterDeterministicRun === true;
+  if (stopAfterDeterministic) {
+    await recordLimitation("model_invocation_unavailable");
+    await sendFinal(`Agent stopped after deterministic run.${buildExecutionSummary(state)}`);
+    await maybePersist(cwd, state);
+    return state;
+  }
+
   while (state.step < maxIterations) {
     if (state.pending) {
       const continued = await requestContextAndMaybeWait(state, options.goal, deps, options);
@@ -1263,15 +1296,39 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     let llmText = "";
     try {
       llmText = await deps.askLlm(prompt);
-    } catch {
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
       await log("LLM call failed; stopping.");
+      await recordLimitation(`llm_failure: ${msg}`);
       state.step += 1;
       await maybePersist(cwd, state);
       break;
     }
+    const rawMatch = llmText.match(/\{[\s\S]*\}/);
+    let rawObj: Record<string, unknown> | null = null;
+    if (rawMatch) {
+      try { rawObj = JSON.parse(rawMatch[0]) as Record<string, unknown>; } catch { rawObj = null; }
+    }
+    if (rawObj) {
+      const bounds = validateDecisionBounds(rawObj, executed);
+      if (!bounds.ok) {
+        const reason = bounds.errors.join(", ");
+        if (bounds.errors.includes("repeated_command")) {
+          await log(`Skipping duplicate command (already executed): ${String(rawObj.command ?? "")}`);
+          state.runSummaries.push(`NOTE: duplicate skipped: ${redactTranscriptText(String(rawObj.command ?? ""))}`);
+        } else {
+          await log(`Rejected decision: ${reason}`);
+        }
+        await recordLimitation(`decision_bounds_violation: ${reason}`);
+        state.step += 1;
+        await maybePersist(cwd, state);
+        continue;
+      }
+    }
     const decision = parseDecision(llmText);
     if (decision.type === "invalid") {
       await log("Could not parse LLM decision; stopping.");
+      await recordLimitation("unparsable_decision");
       state.step += 1;
       await maybePersist(cwd, state);
       break;
@@ -1326,6 +1383,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     const cmd = decision.command.trim();
     if (!cmd) {
       await log("Empty command; stopping.");
+      await recordLimitation("empty_command");
       state.step += 1;
       await maybePersist(cwd, state);
       break;
@@ -1339,8 +1397,10 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     }
     const invocation = commandToArgs(cmd, personasDir);
     if (invocation.error) {
-      await log(redactTranscriptText(invocation.error));
-      state.runSummaries.push(`NOTE: command error: ${redactTranscriptText(cmd)}: ${redactTranscriptText(invocation.error)}`);
+      const errMsg = redactTranscriptText(invocation.error);
+      await log(errMsg);
+      await recordLimitation(errMsg);
+      state.runSummaries.push(`NOTE: rejected command: ${redactTranscriptText(cmd)}: ${errMsg}`);
       state.step += 1;
       await maybePersist(cwd, state);
       continue;
@@ -1374,6 +1434,12 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
   return state;
 }
 
+export {
+  FORBIDDEN_MODEL_COMMAND_FLAGS,
+  findForbiddenModelCommandFlags,
+  rejectForbiddenModelCommandArgs,
+  validateDecisionBounds,
+};
 export {
   ManagerSession,
   loadManagerSessionState,

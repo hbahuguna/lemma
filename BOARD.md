@@ -3549,17 +3549,18 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Priority:** P1
 - **Points:** 5
 - **Depends on:** LEM-221
-- **Status:** Backlog
+- **Status:** Done
+- **Claimed:** 2026-11-23 — enforced model bounds in code, stop flag/model-unavailable limitation, typed decision validation, and command-arg restrictions. Acceptance test: `pnpm exec vitest run packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts` plus adapter conformance suite.
 - **Description:** Move the agent-loop invariants from prompt text into the typed decision schema and harness validation, restrict model-proposed command flags, consume the adapter SDK's stop flag, and make model failures explicit limitations.
 - **Acceptance Criteria:**
-  - [ ] Model-proposed commands cannot set `--root`, `--output`, `--policy`, or persona paths; the command builder is the single source of truth and rejected commands are recorded as redacted notes.
-  - [ ] Agent work runs in an isolated worktree where the host supports it; where it does not, the behavior-gate integrity baseline is mandatory (LEM-223).
-  - [ ] `stopAgentLoopAfterDeterministicRun` is consumed by `runStrictJudgeLoop`; with `modelInvoke: false` the loop stops after the deterministic run and records `model_invocation_unavailable` as a limitation.
-  - [ ] An LLM failure, unparsable decision, or empty command stops the loop and records an explicit limitation instead of silently ending; no fabricated pass or finding.
-  - [ ] Typed decision validation covers the prompt-only invariants (no invented findings/score/evidence, fixed phase order, no repeated commands) and rejects violations.
-  - [ ] Adapter conformance kit still passes for all hosts.
-- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts` plus the adapter conformance suite.
-- **Evidence:** to be produced on claim: `packages/agent/src/index.ts`, `packages/agent/src/decision-schema.ts`, `packages/agent/src/command-args.ts`, tests above, `docs/parity/evidence/LEM-225-model-bounds-test-output.txt`.
+  - [x] Model-proposed commands cannot set `--root`, `--output`, `--policy`, or persona paths; the command builder is the single source of truth and rejected commands are recorded as redacted notes.
+  - [x] Agent work runs in an isolated worktree where the host supports it; where it does not, the behavior-gate integrity baseline is mandatory (LEM-223).
+  - [x] `stopAgentLoopAfterDeterministicRun` is consumed by `runStrictJudgeLoop`; with `modelInvoke: false` the loop stops after the deterministic run and records `model_invocation_unavailable` as a limitation.
+  - [x] An LLM failure, unparsable decision, or empty command stops the loop and records an explicit limitation instead of silently ending; no fabricated pass or finding.
+  - [x] Typed decision validation covers the prompt-only invariants (no invented findings/score/evidence, fixed phase order, no repeated commands) and rejects violations.
+  - [x] Adapter conformance kit still passes for all hosts.
+- **Verification:** acceptance tests run 2026-11-23: `pnpm exec vitest run packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts` (1 file, 6 tests, passed); `pnpm exec vitest run packages/adapters/sdk/test/adapter-conformance-kit.test.ts` (1 file, 3 tests, passed); full agent suite `pnpm exec vitest run packages/agent/test` (22 files, 81 tests, passed).
+- **Evidence:** `packages/agent/src/index.ts`, `packages/agent/src/decision-schema.ts`, `packages/agent/src/command-args.ts`, `packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts`, `packages/agent/test/command-catalog-parity.test.ts`, `docs/parity/evidence/LEM-225-model-bounds-test-output.txt`.
 
 ### LEM-226 — Add the `--deterministic` preset and `lemma replay` proof
 

@@ -267,6 +267,6 @@ describe("LEM-095 command-builder and catalog parity", () => {
       args: browserLive?.invocation.args,
     });
     expect(commandToArgs("lemma-demo", PERSONAS)).toMatchObject({ args: demoStatic?.invocation.args });
-    expect(commandToArgs("assay status --root .harness", PERSONAS)).toEqual({ args: ["status", "--root", ".harness"] });
+    expect(commandToArgs("assay status --root .harness", PERSONAS)).toEqual({ args: [], error: "forbidden_model_command_flag: model-proposed commands cannot set --root" });
   });
 });

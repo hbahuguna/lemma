@@ -262,4 +262,35 @@ export function lemmaInvocation(text: string, personasDir: string): Invocation {
 
 
 /** @deprecated Use lemmaInvocation. */
+export const FORBIDDEN_MODEL_COMMAND_FLAGS = new Set([
+  "--root",
+  "--output",
+  "--policy",
+  "--personas-dir",
+  "--persona",
+  "--personas",
+]);
+
+export function findForbiddenModelCommandFlags(args: readonly string[]): string[] {
+  const hits: string[] = [];
+  for (const arg of args) {
+    const token = String(arg || "");
+    const name = token.startsWith("--") ? token.split("=", 1)[0] : token;
+    if (FORBIDDEN_MODEL_COMMAND_FLAGS.has(name)) hits.push(name);
+  }
+  return [...new Set(hits)];
+}
+
+export function rejectForbiddenModelCommandArgs(args: readonly string[]): { ok: true; args: string[] } | { ok: false; error: string; flags: string[] } {
+  const flags = findForbiddenModelCommandFlags(args);
+  if (flags.length > 0) {
+    return {
+      ok: false,
+      flags,
+      error: `forbidden_model_command_flag: model-proposed commands cannot set ${flags.join(", ")}`,
+    };
+  }
+  return { ok: true, args: [...args] };
+}
+
 export { lemmaInvocation as assayInvocation };

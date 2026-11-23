@@ -1,0 +1,9 @@
+$ pnpm exec vitest run packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts
+ ✓ packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts (6 tests)
+
+$ pnpm exec vitest run packages/adapters/sdk/test/adapter-conformance-kit.test.ts
+ ✓ packages/adapters/sdk/test/adapter-conformance-kit.test.ts (3 tests)
+
+$ pnpm exec vitest run packages/agent/test
+ Test Files  22 passed (22)
+      Tests  81 passed (81)
