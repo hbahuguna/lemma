@@ -7,8 +7,12 @@ import { fileURLToPath } from "node:url";
 
 import {
   EXIT_CODES,
+  CHECKPOINT_PLAN_SCHEMA,
+  CHECKPOINT_RUN_SCHEMA,
+  CheckpointOrchestrator,
   EvidenceStore,
   Orchestrator,
+  deriveCheckpointPlan,
   createDefaultPhaseHandlers,
   runMore,
   runAutoLoop,
@@ -30,10 +34,12 @@ import {
   buildReport,
   buildSarif,
   buildTestPlan,
+  decisionForState,
   checkOwnership,
   lintPersonas,
   loadPersonas,
   normalizeTarget,
+  targetToDict,
   planChecks,
   analyzeRisk,
   SourceInspector,
@@ -361,6 +367,70 @@ export const runCommand: CliCommandHandler = async (argv, io) => {
   else if (state.status === RunStatus.FAILED) exitCode = EXIT_CODES.harnessError;
 
   return { exitCode, stdoutJson: report };
+};
+
+/**
+ * LEM-221: checkpoint entry point. `--plan-only` is pure plan derivation;
+ * a full run always executes a deterministic `lemma run` before any model step.
+ */
+export const orchestrateCommand: CliCommandHandler = async (argv, io) => {
+  const { flags } = parseArgs(argv);
+  const intent = getString(flags, "intent", "i") ?? "Assess release readiness of the target.";
+  const targetRaw = getString(flags, "target", "t") ?? ".";
+  const root = path.resolve(getString(flags, "root") ?? ".");
+  const target = normalizeTarget(normalizeCliTarget(targetRaw));
+  const resolved = targetToDict(target).resolved;
+  const targetLabel = typeof resolved === "string" && resolved ? resolved : (target.raw || ".");
+  const plan = deriveCheckpointPlan({ intent, target: targetLabel });
+  const approve = getBool(flags, "approve", "approve-plan", "yes");
+  const approvedBy = getString(flags, "approved-by", "approvedBy") ?? "cli";
+  const resume = getBool(flags, "resume");
+  const runId = getString(flags, "run-id", "runId");
+  const approval = approve
+    ? { approved: true as const, approved_by: approvedBy, approved_at: new Date().toISOString() }
+    : null;
+
+  if (getBool(flags, "plan-only")) {
+    io.stderr(`[lemma] derived ${plan.checkpoints.length} checkpoints\n`);
+    return {
+      stdoutJson: {
+        ok: true,
+        schema_version: CHECKPOINT_PLAN_SCHEMA,
+        command: "orchestrate",
+        mode: "plan",
+        plan,
+        checkpoint_plan: plan,
+        checkpoints: plan.checkpoints.map((c) => c.id),
+      },
+    };
+  }
+
+  const runResult = await runCommand([...argv.filter((a) => a !== "--plan-only" && a !== "--approve" && a !== "--approve-plan" && a !== "--resume" && !a.startsWith("--approved-by") && !a.startsWith("--run-id")), "--quiet"], io);
+  const store = new StateStore(root);
+  const state = (await store.loadProgress<unknown>()) as RunStateDomain;
+  const orchestrator = new CheckpointOrchestrator({
+    store,
+    runDeterministic: () => Promise.resolve({
+      run_id: state.run_id,
+      status: state.status,
+      decision: decisionForState(state).decision,
+      findings: Array.isArray(state.findings) ? state.findings.length : 0,
+      blockers: Array.isArray(state.blockers) ? state.blockers.length : 0,
+      evidence_refs: state.evidence_dir ? [state.evidence_dir] : [],
+    }),
+  });
+  const result = await orchestrator.run({ intent, target, runId: runId ?? state.run_id, plan, approval, resume });
+  return {
+    exitCode: result.decision === "hold" ? EXIT_CODES.policyThresholdFailed : runResult.exitCode ?? EXIT_CODES.pass,
+    stdoutJson: {
+      ok: true,
+      schema_version: CHECKPOINT_RUN_SCHEMA,
+      command: "orchestrate",
+      mode: "run",
+      checkpoint_plan: result.plan,
+      ...result,
+    },
+  };
 };
 
 /**
@@ -1825,6 +1895,7 @@ export const doctorCommand: CliCommandHandler = async (argv) => {
 export function coreCommandSpecs(): CliCommandSpec[] {
   return [
     { name: "run", description: "Run the release-confidence workflow.", handler: runCommand },
+    { name: "orchestrate", description: "Run or plan the core-owned checkpoint workflow (--plan-only for the approved plan).", handler: orchestrateCommand },
     { name: "plan", description: "Create the deterministic intent-specific test plan without executing checks.", handler: planCommand },
     { name: "mcp", description: "Serve Lemma MCP tools over stdio JSON-RPC.", handler: mcpCommand },
     { name: "status", description: "Print persisted run state or history.", handler: statusCommand },

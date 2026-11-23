@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/checkpoints/checkpoint-plan.test.ts (6 tests) 698ms
+   ✓ LEM-222 checkpoint plan and resume > resumes at the exact checkpoint and rejects mismatches with typed errors  343ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:11:06
+   Duration  3.63s (transform 1.15s, setup 0ms, collect 1.57s, tests 698ms, environment 0ms, prepare 466ms)
+

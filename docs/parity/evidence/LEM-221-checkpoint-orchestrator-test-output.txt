@@ -1,0 +1,17 @@
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts (3 tests) 840ms
+   ✓ LEM-221 agent checkpoint driver > lets the core orchestrator drive the agent after the deterministic baseline  828ms
+ ✓ packages/cli/test/cli-shell.test.ts (7 tests) 29ms
+ ✓ packages/core/test/checkpoints/orchestrator.test.ts (8 tests) 2564ms
+   ✓ LEM-221 core-owned checkpoint orchestrator > runs the deterministic harness before any model step  595ms
+   ✓ LEM-221 core-owned checkpoint orchestrator > records a typed limitation and holds when no model port is installed  580ms
+   ✓ LEM-221 core-owned checkpoint orchestrator > never requests checkpoint N+1 before gate N passes  325ms
+   ✓ LEM-221 core-owned checkpoint orchestrator > is stable across repeated seeded runs with the same plan  678ms
+
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  14:13:36
+   Duration  4.76s (transform 1.44s, setup 0ms, collect 5.20s, tests 3.43s, environment 2ms, prepare 1.11s)
+

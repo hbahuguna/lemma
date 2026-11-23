@@ -252,8 +252,10 @@ describe("LEM-020 report builder and schema validation", () => {
     ((retyped as { confidence: Record<string, unknown> }).confidence).score = "high";
     expect(isValidReport(retyped)).toBe(false);
 
-    const schema = reportSchema() as { properties?: { schema_version?: { enum?: string[] } } };
+    const schema = reportSchema() as Record<string, any>;
     expect(schema).toBeTruthy();
-    expect(schema.properties?.schema_version?.enum).toContain(REPORT_SCHEMA);
+    const root = schema.$ref && schema.definitions?.ReportV1 ? schema.definitions.ReportV1 : schema;
+    const versionEnum = root.properties?.schema_version?.enum ?? root.properties?.schema_version?.anyOf?.flatMap((v: any) => v.const ? [v.const] : v.enum ?? []) ?? [];
+    expect(versionEnum).toContain(REPORT_SCHEMA);
   });
 });

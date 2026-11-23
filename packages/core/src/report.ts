@@ -286,6 +286,10 @@ export function buildReport(
   const promotedRegressions = readPromotedRegressionsSync(state);
   const commandPreview = (options as any).command_preview ?? (state as any).command_preview ?? null;
   const liveChecklist = (options as any).live_checklist ?? (state as any).live_checklist ?? null;
+  const checkpointPlan = (state as unknown as Record<string, unknown>).checkpoint_plan
+    ?? (options as unknown as Record<string, unknown> | undefined)?.checkpoint_plan
+    ?? ((state.options ?? {}) as Record<string, unknown>).checkpoint_plan
+    ?? null;
   return {
     schema_version: REPORT_SCHEMA,
     generated_at: generatedAt ?? now(),
@@ -350,6 +354,7 @@ export function buildReport(
     kill_switch: { ...state.kill_switch },
     halted_reason: state.halted_reason ? state.halted_reason : null,
     limitations,
+    ...(checkpointPlan && typeof checkpointPlan === "object" ? { checkpoint_plan: checkpointPlan } : {}),
     regressions: {
       promoted: promotedRegressions,
       promoted_count: promotedRegressions.length,
@@ -405,21 +410,57 @@ function jsonTypeOk(value: unknown, expected: unknown): boolean {
   return true;
 }
 
+function resolveSchemaRef(schema: Record<string, unknown>, root: Record<string, unknown>): Record<string, unknown> {
+  const ref = schema.$ref;
+  if (typeof ref !== "string") return schema;
+  if (ref === "#") return root;
+  if (ref.startsWith("#/")) {
+    const parts = ref.slice(2).split("/").map((p) => p.replace(/~1/g, "/").replace(/~0/g, "~"));
+    let current: unknown = root;
+    for (const part of parts) {
+      if (!current || typeof current !== "object" || Array.isArray(current)) return schema;
+      current = (current as Record<string, unknown>)[part];
+    }
+    if (current && typeof current === "object" && !Array.isArray(current)) {
+      const resolved = current as Record<string, unknown>;
+      const { $ref: _r, ...rest } = schema;
+      return resolveSchemaRef({ ...resolved, ...rest }, root);
+    }
+  }
+  return schema;
+}
+
 export function validateReport(report: unknown, schema?: Record<string, unknown>): string[] {
-  const s = schema ?? reportSchema();
+  const root = schema ?? reportSchema();
   const errors: string[] = [];
 
   const visit = (instance: unknown, subschema: Record<string, unknown>, pth: string): void => {
-    if (Object.prototype.hasOwnProperty.call(subschema, "const") && instance !== subschema.const) {
-      errors.push(`${pth || "<root>"}: expected constant ${String(subschema.const)}`);
+    const s = resolveSchemaRef(subschema, root);
+    if (Object.prototype.hasOwnProperty.call(s, "const") && instance !== s.const) {
+      errors.push(`${pth || "<root>"}: expected constant ${String(s.const)}`);
     }
-    if (Object.prototype.hasOwnProperty.call(subschema, "enum")) {
-      const allowed = subschema.enum;
+    if (Object.prototype.hasOwnProperty.call(s, "enum")) {
+      const allowed = s.enum;
       if (Array.isArray(allowed) && !allowed.includes(instance)) {
         errors.push(`${pth || "<root>"}: expected one of ${JSON.stringify(allowed)}`);
       }
     }
-    const expectedType = subschema.type;
+    const anyOf = s.anyOf;
+    if (Array.isArray(anyOf)) {
+      const ok = anyOf.some((opt) => {
+        if (!opt || typeof opt !== "object") return false;
+        const optSchema = opt as Record<string, unknown>;
+        return validateReport(instance, { ...root, ...optSchema }).length === 0;
+      });
+      if (!ok) errors.push(`${pth || "<root>"}: did not match anyOf`);
+    }
+    const allOf = s.allOf;
+    if (Array.isArray(allOf)) {
+      for (const opt of allOf) {
+        if (opt && typeof opt === "object") visit(instance, opt as Record<string, unknown>, pth);
+      }
+    }
+    const expectedType = s.type;
     if (expectedType !== undefined && !jsonTypeOk(instance, expectedType)) {
       const typeDesc = Array.isArray(expectedType) ? expectedType.join("|") : typeof expectedType === "string" ? expectedType : JSON.stringify(expectedType);
       errors.push(`${pth || "<root>"}: expected type ${typeDesc}, got ${instance === null ? "null" : Array.isArray(instance) ? "array" : typeof instance}`);
@@ -427,27 +468,30 @@ export function validateReport(report: unknown, schema?: Record<string, unknown>
     }
     if (typeof instance === "object" && instance !== null && !Array.isArray(instance)) {
       const obj = instance as Record<string, unknown>;
-      const required = subschema.required;
+      const required = s.required;
       if (Array.isArray(required)) {
         for (const field of required) {
           if (!(String(field) in obj)) errors.push(`${pth || "<root>"}: missing required field ${String(field)}`);
         }
       }
-      const properties = (subschema.properties && typeof subschema.properties === "object" ? subschema.properties : {}) as Record<string, unknown>;
+      const properties = (s.properties && typeof s.properties === "object" ? s.properties : {}) as Record<string, unknown>;
       for (const [field, value] of Object.entries(obj)) {
         const propSchema = properties[field];
         if (propSchema && typeof propSchema === "object") {
           visit(value, propSchema as Record<string, unknown>, pth ? `${pth}/${field}` : field);
         }
       }
-    } else if (Array.isArray(instance) && subschema.items && typeof subschema.items === "object") {
-      for (let i = 0; i < instance.length; i++) {
-        visit(instance[i], subschema.items as Record<string, unknown>, `${pth}[${i}]`);
+    } else if (Array.isArray(instance)) {
+      const items = s.items;
+      if (items && typeof items === "object" && !Array.isArray(items)) {
+        for (let i = 0; i < instance.length; i++) {
+          visit(instance[i], items as Record<string, unknown>, `${pth}[${i}]`);
+        }
       }
     }
   };
 
-  visit(report, s, "");
+  visit(report, root, "");
   return errors;
 }
 

@@ -5,11 +5,20 @@
   "description": "Host-neutral conversational manager message emitted during a lemma assessment session.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["type", "text", "generated_at"],
+  "required": [
+    "type",
+    "text",
+    "generated_at"
+  ],
   "properties": {
     "type": {
       "type": "string",
-      "enum": ["plan", "question", "progress", "summary"]
+      "enum": [
+        "plan",
+        "question",
+        "progress",
+        "summary"
+      ]
     },
     "text": {
       "type": "string",
@@ -25,7 +34,9 @@
     },
     "run_ids": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "details": {
       "type": "object",

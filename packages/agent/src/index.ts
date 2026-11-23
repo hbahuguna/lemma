@@ -31,6 +31,9 @@ export {
 } from "./command-args.js";
 export type { Invocation } from "./command-args.js";
 
+export { createAgentCheckpointDriver } from "./checkpoint-driver.js";
+export type { AgentCheckpointDriverOptions } from "./checkpoint-driver.js";
+
 export {
   ASSAY_COMMAND_CATALOG,
   LEMMA_COMMAND_CATALOG,

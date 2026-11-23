@@ -27,6 +27,7 @@ export type ErrorCode =
   | "pro_unavailable"
   | "kill_switch_halt"
   | "operator_interrupt"
+  | "model_invocation_unavailable"
   | "run_error";
 
 export interface ErrorPayload {
@@ -79,6 +80,14 @@ const opts = (base: HarnessOpts): HarnessOpts => {
   if (base.exitCode !== undefined) o.exitCode = base.exitCode;
   return o;
 };
+
+/** The checkpoint orchestrator cannot obtain a model decision. Never a pass. */
+export class ModelInvocationUnavailableError extends HarnessError {
+  constructor(message = "Model invocation unavailable", details?: Record<string, unknown>) {
+    super(message, { code: "model_invocation_unavailable", ...(details ? { details } : {}) });
+    this.name = "ModelInvocationUnavailableError";
+  }
+}
 
 export class WorkflowError extends HarnessError {
   constructor(message: string, options?: { code?: ErrorCode; details?: Record<string, unknown> }) {

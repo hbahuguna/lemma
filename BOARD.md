@@ -546,6 +546,21 @@ land first.
 | LEM-218 | Make `/lemma-help` an informational command catalog | P1 | 2 | LEM-217 | Done |
 | LEM-219 | Run desktop, tablet, and mobile viewports in `/lemma-browser` | P1 | 3 | LEM-218 | Done |
 | LEM-220 | Make OpenCode `/lemma-browser` use the three-viewport defaults | P0 | 2 | LEM-219 | Done |
+
+### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
+
+**Outcome:** Lemma owns the workflow around the agent: an approved checkpoint plan, hard gates between checkpoints, fail-closed evidence/score provenance, code-enforced model bounds, and a replayable determinism proof. Governed by `docs/adr/0007-checkpoint-orchestration-and-hard-gates.md` (Draft). This epic is a **proposed post-parity extension** to the parity-only board mode; no card may be claimed until ADR 0007 is Accepted and the operator signs off in the Decision Log. It does not change the assay oracle, the fixed five-phase order, or any existing report field.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-221 | Invert control: core-owned checkpoint orchestrator with injected model port | P1 | 8 | LEM-015, LEM-083, LEM-086 | In Progress |
+| LEM-222 | Add the versioned, approvable checkpoint plan and checkpoint-granular resume | P1 | 5 | LEM-221 | Backlog |
+| LEM-223 | Add the mandatory behavior gate and test-corpus integrity check | P0 | 8 | LEM-222 | Backlog |
+| LEM-224 | Enforce evidence/score provenance on the default run path | P0 | 5 | LEM-223 | Backlog |
+| LEM-225 | Enforce model bounds in code and record model-unavailable limitations | P1 | 5 | LEM-221 | Backlog |
+| LEM-226 | Add the `--deterministic` preset and `lemma replay` proof | P1 | 8 | LEM-224, LEM-225 | Backlog |
+| LEM-227 | Wire independent review and human sign-off gates into the default decision path | P2 | 5 | LEM-223, LEM-226 | Backlog |
+
 ---
 
 ## Ready / Sprint 0 — Foundation
@@ -3454,6 +3469,131 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   `packages/pro/test/expert-review/expert-review.test.ts`,
   `docs/parity/evidence/LEM-206-expert-review-test-output.txt`
 
+### LEM-221 — Invert control: core-owned checkpoint orchestrator with injected model port
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P1
+- **Points:** 8
+- **Depends on:** LEM-015, LEM-083, LEM-086
+- **Status:** Done
+- **Claimed:** 2026-11-23 — operator authorized ADR 0007(a); implemented core-owned checkpoint orchestrator with injected ports, agent driver, CLI entry point, and tests.
+- **Description:** Add a `CheckpointOrchestrator` under `packages/core/src/checkpoints/` that owns the checkpoint sequence and calls an injected `CheckpointDriver`, `GateRunner`, `StateStore`, and `EvidenceStore`. `@lemma/agent` supplies the LLM-backed driver; adapters only register commands, render reports, and collect input. Add a `lemma orchestrate` CLI entry point. `lemma run` and the fixed five-phase order stay unchanged.
+- **Acceptance Criteria:**
+  - [x] `packages/core/src/checkpoints/orchestrator.ts` owns checkpoint ordering and progression; core imports no host SDK, LLM client, or network client (dependency-direction test + checkpoint import test pass).
+  - [x] `lemma orchestrate --plan-only` prints one JSON object to stdout with ordered checkpoint ids; progress/warnings go to stderr; the JSON-only stdout test covers the new entry point.
+  - [x] A deterministic `lemma run` is always executed before any model step; with no driver installed the run records a typed model-unavailable limitation and never fabricates a pass.
+  - [x] A fake-host/fake-driver test proves checkpoint `N+1` is never requested before gate `N` returns `pass`.
+  - [x] Repeated runs with the same plan, seed, and frozen clock produce identical checkpoint ids and order.
+  - [x] `pnpm parity:check` still exits 0; no existing report field changes.
+- **Verification:** `pnpm exec vitest run packages/core/test/checkpoints/orchestrator.test.ts packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts packages/cli/test/cli-shell.test.ts` (3 files, 18 tests, pass) — `docs/parity/evidence/LEM-221-checkpoint-orchestrator-test-output.txt`; `pnpm parity:check` (pass, 281 assets). Scoped eslint for touched files passes. Full `pnpm test` has pre-existing unrelated failures in this checkout (58 failed / 844 passed / 2 skipped on 2026-11-23), not caused by this change.
+- **Evidence:** `packages/core/src/checkpoints/orchestrator.ts`, `packages/agent/src/checkpoint-driver.ts`, `packages/core/src/errors.ts`, `packages/core/src/index.ts`, `packages/agent/src/index.ts`, `packages/cli/src/commands.ts`, `packages/core/test/checkpoints/orchestrator.test.ts`, `packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts`, `packages/cli/test/cli-shell.test.ts`, `docs/parity/evidence/LEM-221-checkpoint-orchestrator-test-output.txt`.
+
+### LEM-222 — Add the versioned, approvable checkpoint plan and checkpoint-granular resume
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-221
+- **Status:** Done
+- **Claimed:** 2026-11-23 — implemented zod-first checkpoint plan, approval gate, checkpoint-granular resume, additive report attachment.
+- **Description:** Define `lemma.checkpoint-plan/v1` as a zod-first schema with a generated JSON Schema. Derive an ordered plan from intent in the deterministic Test Planning phase, persist it atomically, require explicit approval before execution, and make resume continue at the exact checkpoint.
+- **Acceptance Criteria:**
+  - [x] Plan entries carry stable id/order, intent, owner persona/check ids, allowed commands, gate spec, budget, retry policy, `requires_signoff`, and in/out-of-scope notes; schema rejects drift and allows additive optional fields.
+  - [x] The plan is written atomically to `.lemma/checkpoints/<run_id>/plan.json` and attached additively to the report (`checkpoint_plan`).
+  - [x] No checkpoint executes before approval is recorded; missing approval UI records `approval_ui_unavailable` as a limitation and blocks execution instead of silently approving.
+  - [x] Crash/resume continues at the exact checkpoint and rejects a plan, seed, clock mode, run size, execution mode, or registry fingerprint mismatch with a typed error.
+  - [x] Halted runs are never resumed through the checkpoint path.
+- **Verification:** `pnpm exec vitest run packages/core/test/checkpoints/checkpoint-plan.test.ts` — 6/6 pass (2026-11-23).
+- **Evidence:** `packages/core/src/checkpoints/plan.ts`; `packages/core/src/checkpoints/orchestrator.ts`; `packages/core/src/schemas/checkpoints.ts`; `schemas/checkpoints/checkpoint-plan.v1.schema.json`; `packages/core/test/checkpoints/checkpoint-plan.test.ts`; LEM-221 regression: `pnpm exec vitest run packages/core/test/checkpoints/orchestrator.test.ts packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts packages/cli/test/cli-shell.test.ts` (18/18 pass).
+
+### LEM-223 — Add the mandatory behavior gate and test-corpus integrity check
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P0
+- **Points:** 8
+- **Depends on:** LEM-222
+- **Status:** Backlog
+- **Description:** Implement typed `gate_result` records and the mandatory behavior gate. Implement the missing `static.test_integrity` check by hashing source test files before agent-mutating steps and re-verifying at the gate. A failed or blocked gate stops the checkpoint sequence and forces `hold`.
+- **Acceptance Criteria:**
+  - [ ] Every checkpoint emits `gate_result` with `status` (`pass` | `fail` | `blocked`), gate id, evidence references, reasons, and evaluator identity; a checkpoint cannot complete without one.
+  - [ ] Gate order is behavior → evidence integrity → adversarial review → human sign-off; behavior cannot be disabled by plan or policy. Visual diff is not a default blocking gate.
+  - [ ] An injected failing target test produces `fail`, blocks the current checkpoint, marks later checkpoints as `blocked`/`skipped` coverage gaps, prevents the next model step, and forces decision `hold`.
+  - [ ] `static.test_integrity` is implemented with a pre-run hash baseline; deletion, modification, or a new skip of a baseline test file fails the gate. No severity is lowered to make the gate pass.
+  - [ ] The kill switch retains precedence over gates and a halted run stays halted.
+  - [ ] A baseline that cannot be captured is a blocked gate, never a pass.
+- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/checkpoints/behavior-gate.test.ts packages/core/test/static/test-integrity.test.ts`.
+- **Evidence:** to be produced on claim: `packages/core/src/checkpoints/gates.ts`, `packages/core/src/static.ts` (`static.test_integrity` runner), tests above, `docs/parity/evidence/LEM-223-behavior-gate-test-output.txt`.
+
+### LEM-224 — Enforce evidence/score provenance on the default run path
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P0
+- **Points:** 5
+- **Depends on:** LEM-223
+- **Status:** Backlog
+- **Description:** Make the invariants already enforced by the plugin library apply to the default `lemma run` path: evidence path validation, quarantine, no evidence-less findings, harness-held signing key, pre-report evidence verification, and score recomputation.
+- **Acceptance Criteria:**
+  - [ ] Every finding evidence path must exist, be contained under `.lemma/evidence/<run_id>/`, and match a manifest SHA-256; invalid drafts go to `invalid_findings`/quarantine and never raise confidence.
+  - [ ] Default execution handlers route outcomes through the shared recording functions so contract failures and degraded-persona accounting apply to `lemma run`; a `PASSED` check with findings is rejected.
+  - [ ] The default evidence HMAC key is not derived solely from the run ID; verification is fail-closed with a harness-held key or injected secret reference.
+  - [ ] `buildReport()` verifies the manifest and recomputes `scoreConfidence()` from reported checks/findings before emitting; mismatch forces `hold` with a typed provenance failure.
+  - [ ] An additive `determinism.proof` field records verification results; old `lemma.report/v1` consumers remain valid and `pnpm test:parity` still exits 0.
+- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/evidence/provenance.test.ts packages/core/test/findings/quarantine-default-path.test.ts packages/core/test/report/score-recomputation.test.ts`.
+- **Evidence:** to be produced on claim: `packages/core/src/default-handlers.ts`, `packages/core/src/evidence.ts`, `packages/core/src/findings.ts`, `packages/core/src/report.ts`, tests above, `docs/parity/evidence/LEM-224-provenance-test-output.txt`.
+
+### LEM-225 — Enforce model bounds in code and record model-unavailable limitations
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-221
+- **Status:** Backlog
+- **Description:** Move the agent-loop invariants from prompt text into the typed decision schema and harness validation, restrict model-proposed command flags, consume the adapter SDK's stop flag, and make model failures explicit limitations.
+- **Acceptance Criteria:**
+  - [ ] Model-proposed commands cannot set `--root`, `--output`, `--policy`, or persona paths; the command builder is the single source of truth and rejected commands are recorded as redacted notes.
+  - [ ] Agent work runs in an isolated worktree where the host supports it; where it does not, the behavior-gate integrity baseline is mandatory (LEM-223).
+  - [ ] `stopAgentLoopAfterDeterministicRun` is consumed by `runStrictJudgeLoop`; with `modelInvoke: false` the loop stops after the deterministic run and records `model_invocation_unavailable` as a limitation.
+  - [ ] An LLM failure, unparsable decision, or empty command stops the loop and records an explicit limitation instead of silently ending; no fabricated pass or finding.
+  - [ ] Typed decision validation covers the prompt-only invariants (no invented findings/score/evidence, fixed phase order, no repeated commands) and rejects violations.
+  - [ ] Adapter conformance kit still passes for all hosts.
+- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts` plus the adapter conformance suite.
+- **Evidence:** to be produced on claim: `packages/agent/src/index.ts`, `packages/agent/src/decision-schema.ts`, `packages/agent/src/command-args.ts`, tests above, `docs/parity/evidence/LEM-225-model-bounds-test-output.txt`.
+
+### LEM-226 — Add the `--deterministic` preset and `lemma replay` proof
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P1
+- **Points:** 8
+- **Depends on:** LEM-224, LEM-225
+- **Status:** Backlog
+- **Description:** Make reproducibility a preset and prove it with an external command that recomputes the report from recorded inputs, so the harness result — not the agent transcript — is the verification source of truth.
+- **Acceptance Criteria:**
+  - [ ] `--deterministic` sets seed + frozen clock and routes all state/history/event timestamps through the injected clock; no runtime path in the preset falls back to `new Date()`.
+  - [ ] Browser timing values are classified volatile; replay normalization removes only documented volatile fields and never hides a finding, check, weight, score, gate, decision, blocker, or coverage count.
+  - [ ] `LLMStepPlanner` is explicit opt-in and records provider, model, and temperature; `temperature: 0` is not represented as deterministic.
+  - [ ] `lemma replay --report <path> --evidence <dir>` recomputes checks, score, gate, and decision, exits `0` on equal output and nonzero with a field-level diff on drift, including tampered evidence.
+  - [ ] Two `lemma run --deterministic --seed <n> --clock-mode frozen` invocations on the same fixture produce byte-identical reports after documented normalization.
+  - [ ] Replay results are additive to the report and covered by schema/contract tests.
+- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/replay/replay.test.ts packages/core/test/determinism/full-preset.test.ts`, plus a CLI replay exit-code check.
+- **Evidence:** to be produced on claim: `packages/core/src/replay.ts`, `packages/cli/src/commands.ts`, `packages/core/src/determinism.ts`, tests above, `docs/parity/evidence/LEM-226-replay-test-output.txt`.
+
+### LEM-227 — Wire independent review and human sign-off gates into the default decision path
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P2
+- **Points:** 5
+- **Depends on:** LEM-223, LEM-226
+- **Status:** Backlog
+- **Description:** Connect the existing `review.ts`, `specialized-review.ts`, `human-context.ts`, and `release-decision.ts` contracts to the checkpoint gate runner so review and sign-off are real blocking gates when configured, without changing deterministic scoring.
+- **Acceptance Criteria:**
+  - [ ] Two distinct named reviewer identities are required for the adversarial review gate; self-review or a missing identity is a blocked gate, never a pass.
+  - [ ] Material unanswered human questions or missing required sign-off block the checkpoint and force `hold`/`MORE EVIDENCE`; the host question-UI degradation records a limitation, not an implicit approval.
+  - [ ] Reviewer notes and sign-off are additive report fields (`reviews`, `review_notes`, `reviewer_signoff`); they never override `decisionForState`, lower severity, or raise the score.
+  - [ ] `lemma run` remains valid without review/sign-off enabled; enabling a gate cannot fabricate a pass or change the score formula.
+  - [ ] Review and sign-off artifacts are redacted, hashed, and attributable; contract tests cover missing, contested, and approved cases.
+- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/release-decision/signoff-gates.test.ts packages/core/test/review/reviewer-distinctness.test.ts`.
+- **Evidence:** to be produced on claim: `packages/core/src/review.ts`, `packages/core/src/release-decision.ts`, `packages/core/src/report.ts`, tests above, `docs/parity/evidence/LEM-227-signoff-gates-test-output.txt`.
+
 ---
 
 ## Blockers
@@ -3503,6 +3643,9 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL27 | 2026-11-21 | `/lemma-help` is an information-only catalog command rendered from the shared `@lemma/agent` templates; it never plans, inspects a target, opens a browser, or runs an assessment. | The generic static-command template treated `help` as an assessment intent, so a no-target invocation produced a test plan, held run, and browser probes instead of the command list. Help is metadata, not evidence; treating its arguments as a target violates the capability-honesty and bounded-behavior invariants. | Revisit only if help must invoke a host-native help surface; the response must remain non-executing and catalog-backed. |
 | DL28 | 2026-11-21 | `/lemma-browser` defaults to `--mobile-pack`: desktop (1440x900), tablet (768x1024), and mobile (390x844) run as one headed crawl with per-viewport evidence and one aggregated `test_plan`; explicit viewport flags win. | The CLI previously dropped every viewport flag, so the plugin's headed crawl exercised only the desktop viewport. Responsive coverage is part of the browser regression contract; a desktop-only pass silently overstates layout coverage. | Revisit only if a host cannot support multiple Chrome emulation profiles; any downgrade must be recorded as a coverage gap, never a pass. |
 | DL29 | 2026-11-21 | Host slash-command routes that call `runBrowserInspection` directly use the same shared `browserViewportOptions` helper as the CLI-facing templates: bare `/lemma-browser` gets mobile-pack defaults, and explicit viewport flags are parsed once and forwarded. | LEM-219 fixed the CLI/template path, but OpenCode's `/lemma-browser` is routed by `routeSlashCommand` into manager-session/agent-loop and passed only `{ headed: true }`, so it still ran desktop-only. A second flag parser or host-specific default would drift from the shared contract, so the options helper is the single source of truth for both direct-runtime paths. | Revisit only if a host route can invoke the CLI directly for browser intent; any direct-runtime path must keep using the shared helper or the same tested defaults. |
+| DL30 | 2026-11-23 | **Accepted 2026-11-23:** lemma's checkpoint orchestrator owns the workflow and the agent becomes an injected, bounded tool; E25 (LEM-221–LEM-227) is additive, post-parity scope and no card may be claimed until ADR 0007 is Accepted with operator sign-off. | Today adapters register commands/prompts and the host agent calls `lemma run`; `runStrictJudgeLoop` is invoked only by manager-session/tests. That inverts the Roast/Helix pattern. A core-owned orchestrator with injected driver/gate/state/evidence ports keeps core host-neutral and preserves the fixed five phases while adding hard gates. | Ratify or reject via ADR 0007; if rejected, keep LEM-221–LEM-227 in Backlog and record the reason here. |
+| DL31 | 2026-11-23 | **Accepted 2026-11-23:** gate priority is behavior → evidence integrity → review → human sign-off; the behavior gate and test-corpus integrity are mandatory in the free core, visual diff is not a default blocking gate, and review/sign-off annotate and downgrade only. | Independent Helix analysis found only the automated test gate statistically improved quality. Leading with AI reviewers or visual diff would add overhead without improving the release signal, and any review gate that could raise a score would violate the no-fabricated-pass invariant. | Revisit if a labeled corpus shows another gate materially changes outcomes; any change needs a new ADR, not a severity tweak. |
+| DL32 | 2026-11-23 | **Accepted 2026-11-23:** evidence/score provenance becomes fail-closed on the default run path (validated hashed paths, default-path quarantine, harness-held signing key, pre-report manifest verification and score recomputation), with a `--deterministic` preset and `lemma replay` as the external proof. | Library-only provenance checks leave `lemma run` able to report evidence-less findings and a copied score; an HMAC key derived from the run ID is not a secret. Replay makes the deterministic harness result, not the agent transcript, the verification source of truth. Report additions are additive and parity with assay is unchanged. | Revisit normalization rules only with documented volatile-field evidence; never normalize away a finding, gate, decision, blocker, or coverage count. |
 
 ## Done
 

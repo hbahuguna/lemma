@@ -5,6 +5,7 @@ import { EXIT_CODES, HarnessError, PolicyThresholdError } from "@lemma/core";
 import {
   CLI_NAME,
   CLI_VERSION,
+  coreCommandSpecs,
   createCommandRegistry,
   dispatch,
   main,
@@ -125,5 +126,30 @@ describe("LEM-083 CLI shell, JSON-only stdout, and exit codes", () => {
     // default registry now includes implemented core commands (LEM-084)
     const { io, stdout } = makeIo();
     void io; void stdout;
+  });
+
+  it("registers orchestrate and emits a deterministic plan with JSON-only stdout", async () => {
+    const registry = createCommandRegistry(coreCommandSpecs());
+    expect(registry.has("orchestrate")).toBe(true);
+
+    const { io, stdout, stderr } = makeIo();
+    const code = await dispatch(
+      ["orchestrate", "--plan-only", "--target", ".", "--intent", "verify login"],
+      registry,
+      io,
+    );
+    expect(code).toBe(EXIT_CODES.pass);
+    expect(stderr.join("")).toContain("[lemma] derived");
+    const payload = parseSingleJson(stdout) as {
+      ok: boolean;
+      mode: string;
+      plan: { schema_version: string; checkpoints: Array<{ id: string; order: number; gate_id: string }> };
+      checkpoints: string[];
+    };
+    expect(payload.ok).toBe(true);
+    expect(payload.mode).toBe("plan");
+    expect(payload.plan.schema_version).toBe("lemma.checkpoint-plan/v1");
+    expect(payload.checkpoints).toEqual(["baseline", "investigate", "verify"]);
+    expect(payload.plan.checkpoints.every((c) => c.gate_id === "behavior")).toBe(true);
   });
 });

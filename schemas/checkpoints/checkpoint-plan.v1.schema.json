@@ -1,0 +1,239 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/checkpoints/checkpoint-plan.v1.schema.json",
+  "title": "Lemma checkpoint plan v1",
+  "$ref": "#/definitions/CheckpointPlanV1",
+  "definitions": {
+    "CheckpointPlanV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.checkpoint-plan/v1"
+        },
+        "plan_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "intent": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "intent": {
+                "type": "string"
+              },
+              "gate_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "requires_model": {
+                "type": "boolean"
+              },
+              "owner_persona_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "owner_check_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "allowed_commands": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "gate_spec": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "behavior",
+                      "evidence_integrity",
+                      "adversarial_review",
+                      "human_signoff",
+                      "custom"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "required"
+                ],
+                "additionalProperties": true
+              },
+              "budget": {
+                "type": "object",
+                "properties": {
+                  "max_commands": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "max_minutes": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": true
+              },
+              "retry_policy": {
+                "type": "object",
+                "properties": {
+                  "max_attempts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "on": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "fail",
+                        "blocked",
+                        "error"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "max_attempts",
+                  "on"
+                ],
+                "additionalProperties": true
+              },
+              "requires_signoff": {
+                "type": "boolean"
+              },
+              "scope": {
+                "type": "object",
+                "properties": {
+                  "in_scope": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "out_of_scope": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "notes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "in_scope",
+                  "out_of_scope",
+                  "notes"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "required": [
+              "id",
+              "order",
+              "title",
+              "intent",
+              "gate_id",
+              "requires_model",
+              "owner_persona_ids",
+              "owner_check_ids",
+              "allowed_commands",
+              "gate_spec",
+              "budget",
+              "retry_policy",
+              "requires_signoff",
+              "scope"
+            ],
+            "additionalProperties": true
+          },
+          "minItems": 1
+        },
+        "approval": {
+          "type": "object",
+          "properties": {
+            "approved": {
+              "type": "boolean",
+              "const": true
+            },
+            "approved_by": {
+              "type": "string",
+              "minLength": 1
+            },
+            "approved_at": {
+              "type": "string",
+              "minLength": 1
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "approved",
+            "approved_by",
+            "approved_at"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "schema_version",
+        "plan_id",
+        "intent",
+        "target",
+        "checkpoints"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

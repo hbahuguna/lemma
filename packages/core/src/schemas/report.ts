@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IsoTimestampSchema, JsonObjectSchema } from "./common.js";
+import { CheckpointPlanV1Schema } from "./checkpoints.js";
 
 export const LEMMA_REPORT_SCHEMA_VERSION = "lemma.report/v1" as const;
 export const ASSAY_REPORT_SCHEMA_VERSION = "quality-harness.report/v1" as const;
@@ -175,6 +176,7 @@ export const ReportV1Schema = z
     kill_switch: KillSwitchSchema,
     halted_reason: z.string().nullable(),
     limitations: z.array(z.string()),
+    checkpoint_plan: CheckpointPlanV1Schema.optional(),
     evidence: EvidenceRefSchema,
     started_at: IsoTimestampSchema,
     completed_at: IsoTimestampSchema,
