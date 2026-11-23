@@ -180,6 +180,9 @@ export interface BuildReportOptions {
   signingKey?: Uint8Array | Buffer | string;
   stateDirName?: string;
   verifyProvenance?: boolean;
+  reviews?: unknown[];
+  review_notes?: unknown[];
+  reviewer_signoff?: Record<string, unknown> | null;
 }
 
 export function buildReport(
@@ -301,6 +304,27 @@ export function buildReport(
     ?? (options as unknown as Record<string, unknown> | undefined)?.checkpoint_plan
     ?? ((state.options ?? {}) as Record<string, unknown>).checkpoint_plan
     ?? null;
+  const reviews = Array.isArray((state as any).reviews)
+    ? (state as any).reviews
+    : Array.isArray((options as any).reviews)
+      ? (options as any).reviews
+      : Array.isArray((buildOptions as any).reviews)
+        ? (buildOptions as any).reviews
+        : [];
+  const reviewNotes = Array.isArray((state as any).review_notes)
+    ? (state as any).review_notes
+    : Array.isArray((options as any).review_notes)
+      ? (options as any).review_notes
+      : Array.isArray((buildOptions as any).review_notes)
+        ? (buildOptions as any).review_notes
+        : [];
+  const reviewerSignoff = ((state as any).reviewer_signoff && typeof (state as any).reviewer_signoff === "object")
+    ? (state as any).reviewer_signoff
+    : ((options as any).reviewer_signoff && typeof (options as any).reviewer_signoff === "object")
+      ? (options as any).reviewer_signoff
+      : ((buildOptions as any).reviewer_signoff && typeof (buildOptions as any).reviewer_signoff === "object")
+        ? (buildOptions as any).reviewer_signoff
+        : null;
   const shouldVerifyProvenance = buildOptions.verifyProvenance ?? (buildOptions.root != null);
   const provenanceProof: Record<string, unknown> = {
     checked: false,
@@ -458,6 +482,9 @@ export function buildReport(
     halted_reason: state.halted_reason ? state.halted_reason : null,
     limitations,
     ...(checkpointPlan && typeof checkpointPlan === "object" ? { checkpoint_plan: checkpointPlan } : {}),
+    ...(reviews.length > 0 ? { reviews } : {}),
+    ...(reviewNotes.length > 0 ? { review_notes: reviewNotes } : {}),
+    ...(reviewerSignoff ? { reviewer_signoff: reviewerSignoff } : {}),
     regressions: {
       promoted: promotedRegressions,
       promoted_count: promotedRegressions.length,

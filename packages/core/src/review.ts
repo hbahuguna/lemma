@@ -175,6 +175,7 @@ export async function runReview(params: RunReviewParams): Promise<ReviewReport> 
   }
 
   await evidence.finalize({ workflow: "review", run_id: params.runId, review_id: reviewId, generated_at: undefined });
-  validateReportShape(report);
-  return report;
+  const redactedReport = redactUnknown(report) as ReviewReport;
+  validateReportShape(redactedReport);
+  return redactedReport;
 }

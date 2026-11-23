@@ -1,0 +1,11 @@
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/release-decision/signoff-gates.test.ts (4 tests) 19ms
+ ✓ packages/core/test/review/reviewer-distinctness.test.ts (5 tests) 134ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  17:49:15
+   Duration  2.01s (transform 810ms, setup 0ms, collect 2.17s, tests 152ms, environment 0ms, prepare 414ms)
+

@@ -35,6 +35,8 @@ import {
   GATE_RESULT_SCHEMA,
   type GateStatus,
   type GateResult,
+  type ReviewGateInput,
+  type HumanSignoffGateInput,
   evaluateAdversarialReviewGate,
   evaluateEvidenceIntegrityGate,
   evaluateHumanSignoffGate,
@@ -54,7 +56,13 @@ export {
   normalizeCheckpointApproval,
   parseCheckpointPlan,
 };
-export type { CheckpointPlan, CheckpointPlanApproval, CheckpointDefinition, CheckpointResumeContextValue, GateResult, GateStatus };
+export {
+  evaluateAdversarialReviewGate,
+  evaluateEvidenceIntegrityGate,
+  evaluateHumanSignoffGate,
+  makeGateResult,
+} from "./gates.js";
+export type { CheckpointPlan, CheckpointPlanApproval, CheckpointDefinition, CheckpointResumeContextValue, GateResult, GateStatus, ReviewGateInput, HumanSignoffGateInput };
 
 export const LIMITATION_MODEL_UNAVAILABLE = "model_invocation_unavailable";
 export const LIMITATION_INVALID_GATE_RESULT = "invalid_gate_result";
@@ -225,6 +233,10 @@ export interface CheckpointOrchestratorConfig {
   driver?: CheckpointDriver | null;
   gateRunner?: GateRunner | null;
   testIntegrity?: TestIntegrityGatePort | null;
+  /** Optional adversarial review gate input. Disabled by default. */
+  reviewGate?: ReviewGateInput | null;
+  /** Optional human sign-off gate input. Disabled by default. */
+  humanSignoffGate?: HumanSignoffGateInput | null;
 }
 
 export interface CheckpointRunOptions {
@@ -251,6 +263,8 @@ export class CheckpointOrchestrator {
   private readonly driver: CheckpointDriver | null;
   private readonly gateRunner: GateRunner;
   private readonly testIntegrity: TestIntegrityGatePort | null;
+  private readonly reviewGate: ReviewGateInput | null;
+  private readonly humanSignoffGate: HumanSignoffGateInput | null;
 
   constructor(config: CheckpointOrchestratorConfig) {
     this.store = config.store;
@@ -258,6 +272,8 @@ export class CheckpointOrchestrator {
     this.driver = config.driver ?? null;
     this.gateRunner = config.gateRunner ?? createOutcomeGateRunner();
     this.testIntegrity = config.testIntegrity ?? null;
+    this.reviewGate = config.reviewGate ?? null;
+    this.humanSignoffGate = config.humanSignoffGate ?? null;
   }
 
   async run(options: CheckpointRunOptions): Promise<CheckpointRunResult> {
@@ -524,7 +540,15 @@ export class CheckpointOrchestrator {
           const effectiveIntegrity = integrityResult ?? (this.testIntegrity
             ? { status: "pass" as GateStatus, reasons: ["test integrity baseline not yet captured"], evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs], evaluator: "lemma:test-integrity-v1" }
             : { status: "pass" as GateStatus, reasons: ["test integrity port not configured"], evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs], evaluator: "lemma:test-integrity-v1" });
-          const gateContext = { plan, checkpoint, baseline, driverResponse, testIntegrity: effectiveIntegrity };
+          const gateContext = {
+            plan,
+            checkpoint,
+            baseline,
+            driverResponse,
+            testIntegrity: effectiveIntegrity,
+            ...(this.reviewGate ? { review: this.reviewGate } : {}),
+            ...(this.humanSignoffGate ? { humanSignoff: this.humanSignoffGate } : {}),
+          };
           const gateDefs: Array<{ id: string; run: () => GateResult | Promise<GateResult> }> = [
             { id: BEHAVIOR_GATE_ID, run: () => this.gateRunner({ plan, checkpoint, baseline, driverResponse }) },
             { id: "evidence_integrity", run: () => evaluateEvidenceIntegrityGate(gateContext) },

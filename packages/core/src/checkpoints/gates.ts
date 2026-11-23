@@ -47,12 +47,40 @@ export const DEFAULT_GATE_ORDER = [
 
 export type DefaultGateId = (typeof DEFAULT_GATE_ORDER)[number];
 
+export interface ReviewGateInput {
+  /** Whether adversarial review gate is enabled for this checkpoint/run. */
+  enabled: boolean;
+  /** Reviewer identities that have submitted reviews. */
+  reviewerIdentities: string[];
+  /** Originating check/finding owner identities (self-review forbidden). */
+  ownerIdentities: string[];
+  /** Additive review records (redacted/attributable). */
+  reviews?: unknown[];
+}
+
+export interface HumanSignoffGateInput {
+  /** Whether human sign-off gate is enabled for this checkpoint/run. */
+  enabled: boolean;
+  /** Explicit sign-off granted. */
+  signedOff: boolean;
+  /** Reviewer/sign-off identities. */
+  signoffIdentities?: string[];
+  /** Material unanswered HUM-* question IDs. */
+  unansweredMaterialQuestionIds: string[];
+  /** Host question UI unavailable/degraded; recorded as limitation, never implicit approval. */
+  questionUiUnavailable?: boolean;
+  /** Additive sign-off artifact refs. */
+  evidenceRefs?: string[];
+}
+
 export interface GateEvaluationContext {
   plan: GatePlanLike;
   checkpoint: GateCheckpointLike;
   baseline: GateBaselineLike;
   driverResponse: { summary: string; commands: string[]; decision: "continue" | "done"; evidence_refs: string[] } | null;
   testIntegrity?: { status: GateStatus; reasons: string[]; evidence_refs: string[]; evaluator: string };
+  review?: ReviewGateInput;
+  humanSignoff?: HumanSignoffGateInput;
 }
 
 export function isKnownGateId(id: string): id is DefaultGateId {
@@ -122,36 +150,70 @@ export function evaluateEvidenceIntegrityGate(ctx: GateEvaluationContext): GateR
 }
 
 export function evaluateAdversarialReviewGate(ctx: GateEvaluationContext): GateResult {
-  // Advisory/non-blocking by default until a real adversarial review is attached.
-  // The gate is present in order but defaults to pass with recorded limitation semantics
-  // handled by the orchestrator; it must not invent findings.
+  const review = ctx.review;
+  const enabled = review?.enabled === true;
+  if (!enabled) {
+    return makeGateResult({
+      gate_id: ADVERSARIAL_REVIEW_GATE_ID,
+      checkpoint_id: ctx.checkpoint.id,
+      status: "pass",
+      reasons: ["adversarial review gate not enabled; gate recorded as non-blocking default"],
+      evidence_refs: ["deterministic:baseline", ...ctx.baseline.evidence_refs],
+      evaluator: "lemma:adversarial-review-gate-v1",
+    });
+  }
+
+  const identities = [...new Set((review?.reviewerIdentities ?? []).map((v) => String(v).trim()).filter(Boolean))];
+  const owners = new Set((review?.ownerIdentities ?? []).map((v) => String(v).trim()).filter(Boolean));
+  const reasons: string[] = [];
+  if (identities.length < 2) {
+    reasons.push("adversarial review requires two distinct named reviewer identities");
+  }
+  for (const id of identities) {
+    if (owners.has(id)) reasons.push(`self-review is not allowed: reviewer '${id}' matches originating owner`);
+  }
+  if (new Set(identities).size !== identities.length) {
+    reasons.push("reviewer identities must be distinct");
+  }
+  const status: GateStatus = reasons.length > 0 ? "blocked" : "pass";
+  const evidenceRefs = ["deterministic:baseline", ...ctx.baseline.evidence_refs, ...identities.map((id) => `reviewer:${id}`)];
   return makeGateResult({
     gate_id: ADVERSARIAL_REVIEW_GATE_ID,
     checkpoint_id: ctx.checkpoint.id,
-    status: "pass",
-    reasons: ["no adversarial review attached; gate recorded as non-blocking default"],
-    evidence_refs: ["deterministic:baseline", ...ctx.baseline.evidence_refs],
+    status,
+    reasons: reasons.length > 0 ? reasons : ["two distinct named reviewer identities recorded"],
+    evidence_refs: evidenceRefs.length > 0 ? evidenceRefs : ["deterministic:baseline"],
     evaluator: "lemma:adversarial-review-gate-v1",
   });
 }
 
 export function evaluateHumanSignoffGate(ctx: GateEvaluationContext): GateResult {
-  if (ctx.checkpoint.requires_signoff) {
+  const signoff = ctx.humanSignoff;
+  const enabled = signoff?.enabled === true || ctx.checkpoint.requires_signoff === true;
+  if (!enabled) {
     return makeGateResult({
       gate_id: HUMAN_SIGNOFF_GATE_ID,
       checkpoint_id: ctx.checkpoint.id,
-      status: "blocked",
-      reasons: ["human sign-off required but not recorded"],
-      evidence_refs: ["deterministic:baseline"],
+      status: "pass",
+      reasons: ["human sign-off gate not enabled; gate recorded as non-blocking default"],
+      evidence_refs: ["deterministic:baseline", ...ctx.baseline.evidence_refs],
       evaluator: "lemma:human-signoff-gate-v1",
     });
   }
+
+  const reasons: string[] = [];
+  const unanswered = [...new Set((signoff?.unansweredMaterialQuestionIds ?? []).map((v) => String(v).trim()).filter(Boolean))];
+  if (unanswered.length > 0) reasons.push(`material unanswered human questions: ${unanswered.join(", ")}`);
+  if (signoff?.questionUiUnavailable) reasons.push("host question UI unavailable; limitation recorded, not implicit approval");
+  if (signoff?.signedOff !== true) reasons.push("missing required human sign-off");
+  const status: GateStatus = reasons.length > 0 ? "blocked" : "pass";
+  const evidenceRefs = ["deterministic:baseline", ...ctx.baseline.evidence_refs, ...(signoff?.evidenceRefs ?? [])];
   return makeGateResult({
     gate_id: HUMAN_SIGNOFF_GATE_ID,
     checkpoint_id: ctx.checkpoint.id,
-    status: "pass",
-    reasons: ["human sign-off not required for this checkpoint"],
-    evidence_refs: ["deterministic:baseline"],
+    status,
+    reasons: reasons.length > 0 ? reasons : ["human sign-off recorded and no material unanswered questions"],
+    evidence_refs: evidenceRefs.length > 0 ? evidenceRefs : ["deterministic:baseline"],
     evaluator: "lemma:human-signoff-gate-v1",
   });
 }

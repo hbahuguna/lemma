@@ -559,7 +559,7 @@ land first.
 | LEM-224 | Enforce evidence/score provenance on the default run path | P0 | 5 | LEM-223 | Backlog |
 | LEM-225 | Enforce model bounds in code and record model-unavailable limitations | P1 | 5 | LEM-221 | Backlog |
 | LEM-226 | Add the `--deterministic` preset and `lemma replay` proof | P1 | 8 | LEM-224, LEM-225 | Backlog |
-| LEM-227 | Wire independent review and human sign-off gates into the default decision path | P2 | 5 | LEM-223, LEM-226 | Backlog |
+| LEM-227 | Wire independent review and human sign-off gates into the default decision path | P2 | 5 | LEM-223, LEM-226 | Done |
 
 ---
 
@@ -3587,16 +3587,17 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Priority:** P2
 - **Points:** 5
 - **Depends on:** LEM-223, LEM-226
-- **Status:** Backlog
+- **Status:** Done
+- **Claimed:** 2026-11-23 — wired independent review and human sign-off gates into checkpoint gate runner and additive report fields. Acceptance test: `pnpm exec vitest run packages/core/test/release-decision/signoff-gates.test.ts packages/core/test/review/reviewer-distinctness.test.ts`.
 - **Description:** Connect the existing `review.ts`, `specialized-review.ts`, `human-context.ts`, and `release-decision.ts` contracts to the checkpoint gate runner so review and sign-off are real blocking gates when configured, without changing deterministic scoring.
 - **Acceptance Criteria:**
-  - [ ] Two distinct named reviewer identities are required for the adversarial review gate; self-review or a missing identity is a blocked gate, never a pass.
-  - [ ] Material unanswered human questions or missing required sign-off block the checkpoint and force `hold`/`MORE EVIDENCE`; the host question-UI degradation records a limitation, not an implicit approval.
-  - [ ] Reviewer notes and sign-off are additive report fields (`reviews`, `review_notes`, `reviewer_signoff`); they never override `decisionForState`, lower severity, or raise the score.
-  - [ ] `lemma run` remains valid without review/sign-off enabled; enabling a gate cannot fabricate a pass or change the score formula.
-  - [ ] Review and sign-off artifacts are redacted, hashed, and attributable; contract tests cover missing, contested, and approved cases.
-- **Verification:** acceptance test to run when claimed: `pnpm exec vitest run packages/core/test/release-decision/signoff-gates.test.ts packages/core/test/review/reviewer-distinctness.test.ts`.
-- **Evidence:** to be produced on claim: `packages/core/src/review.ts`, `packages/core/src/release-decision.ts`, `packages/core/src/report.ts`, tests above, `docs/parity/evidence/LEM-227-signoff-gates-test-output.txt`.
+  - [x] Two distinct named reviewer identities are required for the adversarial review gate; self-review or a missing identity is a blocked gate, never a pass.
+  - [x] Material unanswered human questions or missing required sign-off block the checkpoint and force `hold`/`MORE EVIDENCE`; the host question-UI degradation records a limitation, not an implicit approval.
+  - [x] Reviewer notes and sign-off are additive report fields (`reviews`, `review_notes`, `reviewer_signoff`); they never override `decisionForState`, lower severity, or raise the score.
+  - [x] `lemma run` remains valid without review/sign-off enabled; enabling a gate cannot fabricate a pass or change the score formula.
+  - [x] Review and sign-off artifacts are redacted, hashed, and attributable; contract tests cover missing, contested, and approved cases.
+- **Verification:** `pnpm exec vitest run packages/core/test/release-decision/signoff-gates.test.ts packages/core/test/review/reviewer-distinctness.test.ts` (9 passed).
+- **Evidence:** `packages/core/src/checkpoints/gates.ts`, `packages/core/src/checkpoints/orchestrator.ts`, `packages/core/src/report.ts`, `packages/core/src/review.ts`, `packages/core/src/release-decision.ts`, `packages/core/src/schemas/report.ts`, `packages/core/test/review/reviewer-distinctness.test.ts`, `packages/core/test/release-decision/signoff-gates.test.ts`, `docs/parity/evidence/LEM-227-signoff-gates-test-output.txt`.
 
 ---
 
