@@ -22,12 +22,13 @@ function assertNoLeak(message: string, leakedValue: string): void {
 }
 
 describe("LEM-008 redaction engine and synthetic corpus", () => {
-  it("covers at least 25 synthetic credential shapes plus Jira and storage state cases", () => {
+  it("covers at least 35 synthetic credential shapes plus Jira, storage state, and Test Memory cases", () => {
     expect(Array.isArray(corpus.entries)).toBe(true);
-    expect(corpus.entries.length).toBeGreaterThanOrEqual(25);
+    expect(corpus.entries.length).toBeGreaterThanOrEqual(35);
     const categories = new Set(corpus.entries.map((e) => e.category ?? "credential"));
     expect(categories.has("jira")).toBe(true);
     expect(categories.has("storage_state")).toBe(true);
+    expect(categories.has("test_memory")).toBe(true);
 
     for (const entry of corpus.entries) {
       expect(typeof entry.id).toBe("string");

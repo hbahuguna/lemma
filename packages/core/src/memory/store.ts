@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 
-import { MemoryValidationError } from "../errors.js";
+import { MemoryScopeError, MemoryValidationError } from "../errors.js";
 import {
   TEST_MEMORY_SCHEMA_VERSION,
   TestMemoryEntryV1Schema,
@@ -11,6 +11,11 @@ import {
   type TestMemoryRecordV1,
 } from "../schemas/memory.js";
 import { atomicWriteFile, withFileLock, type AtomicWriteOptions } from "../state.js";
+import {
+  redactMemoryEntryInput,
+  validateMemoryScope,
+  type MemoryScopeContext,
+} from "./policy.js";
 
 export const MEMORY_LOG_RELATIVE_PATH = ".lemma/memory/entries.ndjson";
 
@@ -31,6 +36,8 @@ export interface MemoryVerification {
 export interface MemoryStoreOptions {
   /** Injected clock. Tests pass a deterministic provider. */
   clock?: () => string;
+  /** Active run context. When supplied, every entry must match it. */
+  scope?: MemoryScopeContext;
   /** Crash-injection hook passed to the shared atomic-write primitive. */
   renameFn?: (oldPath: string, newPath: string) => Promise<void>;
 }
@@ -70,12 +77,14 @@ export class TestMemoryStore {
   readonly root: string;
   readonly logPath: string;
   private readonly clock: () => string;
+  private readonly scope: MemoryScopeContext | undefined;
   private readonly renameFn: ((oldPath: string, newPath: string) => Promise<void>) | undefined;
 
   constructor(root: string, options: MemoryStoreOptions = {}) {
     this.root = root;
     this.logPath = path.join(root, MEMORY_LOG_RELATIVE_PATH);
     this.clock = options.clock ?? (() => new Date().toISOString());
+    this.scope = options.scope;
     this.renameFn = options.renameFn;
   }
 
@@ -91,8 +100,9 @@ export class TestMemoryStore {
       }
 
       const createdAt = input.created_at ?? this.clock();
+      const redacted = redactMemoryEntryInput(input);
       const candidate = {
-        ...input,
+        ...redacted,
         schema_version: TEST_MEMORY_SCHEMA_VERSION,
         created_at: createdAt,
       };
@@ -103,6 +113,13 @@ export class TestMemoryStore {
         });
       }
       const entry = parsedEntry.data;
+
+      if (this.scope) {
+        const mismatches = validateMemoryScope(entry.scope, this.scope);
+        if (mismatches.length > 0) {
+          throw new MemoryScopeError(mismatches, { path: this.logPath });
+        }
+      }
 
       if (existing.records.some((record) => record.entry.id === entry.id)) {
         throw new MemoryValidationError("Duplicate Test Memory entry id", {
@@ -198,6 +215,9 @@ export class TestMemoryStore {
       const record = parsed.data;
       if (computeMemoryEntryHash(record.entry) !== record.entry_hash) {
         issues.push({ line: lineNumber, path: "entry_hash", message: "Entry hash mismatch" });
+      }
+      if (this.scope && validateMemoryScope(record.entry.scope, this.scope).length > 0) {
+        issues.push({ line: lineNumber, path: "entry.scope", message: "Scope does not match run context" });
       }
       if (seenIds.has(record.entry.id)) {
         issues.push({ line: lineNumber, path: "entry.id", message: "Duplicate entry id" });

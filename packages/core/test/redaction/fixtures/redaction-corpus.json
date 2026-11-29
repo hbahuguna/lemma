@@ -31,6 +31,12 @@
     { "id": "jira-bearer", "value": "Authorization: Bearer AtlassianFakePAT.notarealjiravalue123456", "category": "jira" },
     { "id": "jira-cookie", "value": "atlassian.xsrf.token=not-a-real-xsrf-token-12345; cloud.session.token=not-a-real-cloud-session", "category": "jira" },
     { "id": "storage-state-cookie", "value": "{\"name\":\"session\",\"value\":\"not-a-real-storage-state-cookie-value\",\"domain\":\"app.example.com\"}", "category": "storage_state" },
-    { "id": "storage-state-localstorage", "value": "{\"name\":\"auth_token\",\"value\":\"not-a-real-localstorage-token-abcdef123456\"}", "category": "storage_state" }
+    { "id": "storage-state-localstorage", "value": "{\"name\":\"auth_token\",\"value\":\"not-a-real-localstorage-token-abcdef123456\"}", "category": "storage_state" },
+    { "id": "memory-password", "value": "password = \"FakeMemoryPassword123!\"", "category": "test_memory" },
+    { "id": "memory-cookie", "value": "Cookie: sessionid=fake-memory-cookie-1234567890; Path=/", "category": "test_memory" },
+    { "id": "memory-authorization", "value": "Authorization: Bearer fake-memory-bearer-token-1234567890", "category": "test_memory" },
+    { "id": "memory-private-key", "value": "-----BEGIN RSA PRIVATE KEY-----\nFAKE-MEMORY-KEY-MATERIAL\n-----END RSA PRIVATE KEY-----", "category": "test_memory" },
+    { "id": "memory-provider-token", "value": "sk-fakeprovidertoken1234567890abcdefghij", "category": "test_memory" },
+    { "id": "memory-api-key", "value": "api_key = \"fake-memory-api-key-1234567890\"", "category": "test_memory" }
   ]
 }

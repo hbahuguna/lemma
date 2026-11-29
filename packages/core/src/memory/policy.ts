@@ -1,0 +1,86 @@
+import type { z } from "zod";
+
+import { redactText, redactUnknown, sanitizeUrl } from "../redaction.js";
+import type {
+  MemoryRefV1Schema,
+  MemoryScopeV1Schema,
+  TestMemoryEntryInput,
+} from "../schemas/memory.js";
+
+export interface MemoryScopeContext {
+  root_hash: string;
+  target: string;
+  build_sha: string | null;
+  viewport: string | null;
+  persona: string | null;
+}
+
+export const MEMORY_SCOPE_FIELDS = [
+  "root_hash",
+  "target",
+  "build_sha",
+  "viewport",
+  "persona",
+] as const;
+
+function redactNullable(value: string | null): string | null {
+  return value === null ? null : redactText(value);
+}
+
+type MemoryScopeInput = z.input<typeof MemoryScopeV1Schema>;
+
+/** Normalize a scope through the LEM-008 engine before comparing or persisting. */
+export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
+  return {
+    root_hash: redactText(scope.root_hash),
+    target: redactText(sanitizeUrl(scope.target)),
+    build_sha: redactNullable(scope.build_sha),
+    viewport: redactNullable(scope.viewport),
+    persona: redactNullable(scope.persona),
+  };
+}
+
+function redactRef(ref: z.input<typeof MemoryRefV1Schema>): z.input<typeof MemoryRefV1Schema> {
+  return { ...ref, path: redactText(ref.path) };
+}
+
+function redactMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(metadata)) out[key] = redactUnknown(value, key);
+  return out;
+}
+
+/**
+ * Apply the shared LEM-008 engine to every free-text field before hashing,
+ * validation, or persistence. Identifiers and hashes are redacted defensively
+ * but their shape is preserved; arbitrary metadata goes through `redactUnknown`.
+ */
+export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryEntryInput {
+  const result: TestMemoryEntryInput = {
+    ...input,
+    id: redactText(input.id),
+    scope: redactMemoryScope(input.scope),
+    source_refs: input.source_refs.map(redactRef),
+    evidence_refs: input.evidence_refs.map(redactRef),
+    provenance: {
+      ...input.provenance,
+      actor: redactNullable(input.provenance.actor),
+      note: redactNullable(input.provenance.note),
+    },
+    title: redactText(input.title),
+    body: redactText(input.body),
+  };
+  if (input.tags !== undefined) result.tags = input.tags.map((tag) => redactText(tag));
+  if (input.metadata !== undefined) result.metadata = redactMetadata(input.metadata);
+  return result;
+}
+
+/** Returns the machine-readable field names that disagree with the run context. */
+export function validateMemoryScope(
+  scope: MemoryScopeContext,
+  context: MemoryScopeContext,
+): string[] {
+  const entry = redactMemoryScope(scope);
+  const expected = redactMemoryScope(context);
+  return MEMORY_SCOPE_FIELDS.filter((field) => entry[field] !== expected[field]);
+}

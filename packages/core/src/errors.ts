@@ -100,6 +100,17 @@ export class MemoryValidationError extends HarnessError {
   }
 }
 
+/** A memory entry's scope disagrees with the active run context. */
+export class MemoryScopeError extends MemoryValidationError {
+  constructor(fields: ReadonlyArray<string>, details: Record<string, unknown> = {}) {
+    super("Test Memory scope does not match run context", {
+      ...details,
+      scope_mismatches: [...fields],
+    });
+    this.name = "MemoryScopeError";
+  }
+}
+
 /** Evidence or score provenance verification failed; the report cannot be trusted. */
 export class ProvenanceError extends HarnessError {
   constructor(message = "Provenance verification failed", details?: Record<string, unknown>) {

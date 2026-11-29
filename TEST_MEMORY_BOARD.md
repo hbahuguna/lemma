@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230 | — |
+| — | — | LEM-229, LEM-230, LEM-231 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -61,7 +61,7 @@ Backlog: LEM-230–LEM-253.
 | --- | --- | --- | --- | --- | --- |
 | LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Done |
-| LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
+| LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
@@ -242,6 +242,7 @@ Detailed now because they form the first executable path. Only LEM-229 is
 | ID | Date | Decision | Why | Revisit |
 | --- | --- | --- | --- | --- |
 | DL34 | 2026-11-29 | Accepted: ADR 0008 ratifies core-owned Test Memory; LLM proposes only; no vector DB dependency; candidate entries never raise confidence. | Keeps memory evidence-backed, replayable, and inside existing invariants. | Via new ADR/Decision Log if the memory boundary or scoring posture changes. |
+| DL37 | 2026-11-29 | LEM-231 redacts every free-text memory field with LEM-008 before hashing/persistence and binds scope to the active run; mismatches raise typed `MemoryScopeError` with field names only. | Prevents secret leakage and stale/out-of-scope reuse; extends the shared corpus instead of duplicating it. | Add any new scope dimension to `MEMORY_SCOPE_FIELDS` and the v1 schema together. |
 
 ## Non-Goals for This Board
 

@@ -576,7 +576,7 @@ remain in Backlog until promoted.
 | --- | --- | --- | --- | --- | --- |
 | LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Done |
-| LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
+| LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
@@ -3708,6 +3708,24 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** **PASS** — memory schema/store 2 files / 9 tests; ESLint clean for `src/memory` and `test/memory`; dependency-direction 3/3; `pnpm parity:check` PASS (281 assets). Evidence `docs/parity/evidence/LEM-230-test-memory-store-test-output.txt`.
 - **Evidence:** `packages/core/src/memory/`, `packages/core/src/schemas/memory.ts`, `packages/core/test/memory/`, `schemas/memory/test-memory.v1.schema.json`, `docs/parity/evidence/LEM-230-test-memory-store-test-output.txt`.
 
+### LEM-231 — Enforce redaction and scope validation on every memory entry
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P0
+- **Points:** 5
+- **Depends on:** LEM-230, LEM-008
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-230. Acceptance test: `pnpm exec vitest run packages/core/test/memory/redaction.test.ts packages/core/test/memory/scope.test.ts packages/core/test/redaction/redaction.test.ts` and `pnpm exec eslint packages/core/src/memory packages/core/test/memory`. Completed with 3 files / 11 tests passing.
+- **Description:** Redact all free-text memory fields through the LEM-008 engine before hashing or persistence, and reject entries whose scope disagrees with the active run context. Extend the existing synthetic redaction corpus with memory-shaped values; do not create a duplicate corpus. Keep failures machine-readable and keep secret values out of errors, logs, stdout, evidence, and reports.
+- **Acceptance Criteria:**
+  - [x] Every free-text field passes through the shared redaction engine before persistence.
+  - [x] Extended LEM-008 corpus proves fake credential, cookie, authorization header, private key, and provider token never reach entries, logs, stdout, evidence, or reports.
+  - [x] Scope validation rejects an entry whose `root_hash`, `target`, `build_sha`, `viewport`, or `persona` disagrees with the run context.
+  - [x] Failures are typed and machine-readable; no stack trace on stdout.
+  - [x] Existing LEM-008 redaction corpus is extended, not duplicated.
+- **Verification:** **PASS** — redaction + scope + LEM-008 corpus 3 files / 11 tests; ESLint clean; dependency-direction 3/3; `pnpm parity:check` PASS (281 assets). Evidence `docs/parity/evidence/LEM-231-memory-redaction-scope-test-output.txt`.
+- **Evidence:** `packages/core/src/memory/policy.ts`, `packages/core/src/errors.ts` (`MemoryScopeError`), `packages/core/test/memory/redaction.test.ts`, `packages/core/test/memory/scope.test.ts`, extended `packages/core/test/redaction/fixtures/redaction-corpus.json`, refreshed `docs/parity/evidence/LEM-123-redaction-artifact-scan.json` (36 entries, `leaked_count: 0`).
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3783,6 +3801,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL34 | 2026-11-29 | **Accepted 2026-11-29:** operator sign-off for ADR 0008 — core-owned Test Memory under `.lemma/memory/`; LLM proposes candidates only; no vector DB in core; candidate entries never raise confidence; replay verifies `memory_digest`. | Keeps durable testing knowledge evidence-backed, redacted, versioned, and replayable instead of making model recollection an authority. | Revisit only via new ADR if the memory boundary or scoring posture changes. |
 | DL35 | 2026-11-29 | Dependency-direction conformance: static imports of forbidden packages stay banned in core; dynamic imports are allowed only for declared optional peers (`@lemma/browser`, `@lemma/cloud`); `core↛pro` remains absolute. `/plan` and model-eval now use injected Pro ports instead of core dynamic imports. | The previous test rejected every `import()`, contradicting ADR 0001 and `AGENTS.md` optional-dynamic-import rule, while two core files still dynamically imported `@lemma/pro` against DL17. Injecting ports keeps optionality without a hidden core→pro edge. | Revisit if a host-native Pro capability requires a documented peer; never reintroduce a core static or dynamic `@lemma/pro` import. |
 | DL36 | 2026-11-29 | LEM-230 storage contract: `.lemma/memory/entries.ndjson` is the single append-only log; each line is a versioned record with a canonical-JSON SHA-256 of its entry; appends use the shared LEM-010 lock and atomic write; verification fails closed with typed `MemoryValidationError` (`memory_validation`). | Makes memory tamper-evident and crash-safe without a database. The hash covers the entry only so future envelope metadata can be additive without invalidating older entries. No redaction, scope binding, promotion, replay digest, or CLI surface is added in this card. | Version bump required before removing or retyping any `lemma.test-memory/v1` field; envelope metadata may be additive. LEM-232 will consume the snapshot digest. |
+| DL37 | 2026-11-29 | LEM-231 policy: every free-text memory field is redacted through the LEM-008 engine before hashing or persistence; scope is normalized with `sanitizeUrl` + `redactText` and must match the active run context when one is supplied. Mismatches raise `MemoryScopeError` (`memory_validation`) with field names only, never values. | Prevents secrets from reaching the log and prevents stale/out-of-scope memory from being reused. Extending the shared corpus keeps one redaction authority. Scope remains optional only for direct core callers; run/CLI wiring must supply it. | Revisit if a new scope dimension is added; add it to `MEMORY_SCOPE_FIELDS` and the schema in the same versioned change. |
 
 ## Done
 

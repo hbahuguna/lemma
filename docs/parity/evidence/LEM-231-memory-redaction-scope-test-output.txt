@@ -1,0 +1,41 @@
+$ pnpm exec vitest run packages/core/test/memory/redaction.test.ts packages/core/test/memory/scope.test.ts packages/core/test/redaction/redaction.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/redaction/redaction.test.ts (5 tests) 56ms
+ ✓ packages/core/test/memory/redaction.test.ts (2 tests) 498ms
+   ✓ LEM-231 Test Memory redaction > redacts before hashing or persistence and writes no secret to stdout or stderr  493ms
+ ✓ packages/core/test/memory/scope.test.ts (4 tests) 577ms
+
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
+   Start at  17:23:28
+   Duration  3.97s (transform 1.44s, setup 0ms, collect 5.73s, tests 1.13s, environment 3ms, prepare 1.23s)
+
+$ pnpm exec eslint packages/core/src/memory packages/core/test/memory packages/core/test/redaction/redaction.test.ts
+$ pnpm exec vitest run packages/core/test/dependency-direction.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/dependency-direction.test.ts (3 tests) 47ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  17:23:42
+   Duration  1.43s (transform 84ms, setup 0ms, collect 60ms, tests 47ms, environment 1ms, prepare 446ms)
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS
