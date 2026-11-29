@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/test-plan.v1.schema.json",
+  "title": "Lemma test plan version link v1",
+  "$ref": "#/definitions/TestPlanLinkV1",
+  "definitions": {
+    "TestPlanLinkV1": {
+      "type": "object",
+      "properties": {
+        "plan_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{16}$"
+        },
+        "version": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "previous_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "intent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile": {
+          "$ref": "#/definitions/TestPlanLinkV1/properties/intent"
+        },
+        "title": {
+          "$ref": "#/definitions/TestPlanLinkV1/properties/intent"
+        },
+        "scenario_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TestPlanLinkV1/properties/intent"
+          }
+        },
+        "scenario_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "snapshot": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "plan_id",
+        "version",
+        "previous_version",
+        "plan_digest",
+        "intent",
+        "profile",
+        "title",
+        "scenario_ids",
+        "scenario_count",
+        "snapshot"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -15,10 +15,12 @@ function sha256(value: unknown): string {
 }
 
 /** Hashed summaries keep field-level diffs useful without printing values. */
-function summary(value: unknown): string | null {
+export function memoryValueSummary(value: unknown): string | null {
   if (value === undefined) return null;
   return `sha256:${sha256(value)}`;
 }
+
+const summary = memoryValueSummary;
 
 function flatten(value: unknown, base: string, out: Map<string, unknown>): void {
   if (Array.isArray(value)) {
@@ -40,6 +42,31 @@ function flatten(value: unknown, base: string, out: Map<string, unknown>): void 
     return;
   }
   out.set(base, value);
+}
+
+/** Field-level, hashed diff of two arbitrary canonical snapshots. */
+export function diffCanonicalSnapshots(
+  expected: unknown,
+  actual: unknown,
+  base: string,
+): MemoryFieldDiff[] {
+  const expectedFields = new Map<string, unknown>();
+  const actualFields = new Map<string, unknown>();
+  flatten(expected, "", expectedFields);
+  flatten(actual, "", actualFields);
+  const paths = [...new Set([...expectedFields.keys(), ...actualFields.keys()])].sort();
+  const diffs: MemoryFieldDiff[] = [];
+  for (const fieldPath of paths) {
+    const before = expectedFields.get(fieldPath);
+    const after = actualFields.get(fieldPath);
+    if (canonicalMemoryJson(before) === canonicalMemoryJson(after)) continue;
+    diffs.push({
+      path: base ? `${base}.${fieldPath}` : fieldPath,
+      expected: memoryValueSummary(before),
+      actual: memoryValueSummary(after),
+    });
+  }
+  return diffs;
 }
 
 function currentById(verification: MemoryVerification): Map<string, MemoryVerification["records"][number]> {

@@ -584,7 +584,7 @@ remain in Backlog until promoted.
 | LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Done |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Done |
 | LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Done |
-| LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Backlog |
+| LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Done |
 | LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Backlog |
 | LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Backlog |
 | LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Backlog |
@@ -3861,6 +3861,25 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 5 tests PASS; regression 17 files / 85 tests PASS; LEM-045 invalid-findings 1 file / 7 tests PASS (run separately to avoid combined-suite timeout); generated schema check PASS (38 schemas); targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-238-failure-signature-catalog-test-output.txt`.
 - **Evidence:** `packages/core/src/schemas/signatures.ts`, `packages/core/src/memory/signatures.ts`, `packages/core/test/memory/signatures.test.ts`, `schemas/memory/failure-signature.v1.schema.json`, `schemas/memory/failure-signature-catalog.v1.schema.json`, `docs/parity/evidence/LEM-238-failure-signature-catalog-test-output.txt`. Decision Log `DL44`.
 
+### LEM-239 — Version test plans and add `lemma memory plan diff`
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-234, LEM-216
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-238. Acceptance test: `pnpm exec vitest run packages/core/test/memory/plan-versions.test.ts packages/cli/test/memory-plan-diff.test.ts`. Completed with 2 files / 5 tests passing.
+- **Description:** Make deterministic LEM-216 test plans versioned, core-owned memory entries and add a read-only CLI diff between two plan versions. Core assigns versions from the append-only log; the CLI emits hashed field-level changes only and never prints raw plan values or secrets.
+- **Acceptance Criteria:**
+  - [x] Additive `lemma.test-plan/v1` link and `lemma.memory.plan-diff/v1` snapshot schemas with generated JSON Schemas.
+  - [x] `recordPlanVersion()` derives a stable plan id from intent/profile/target, assigns the next integer version from verified memory, and stores a canonical plan digest with scenario ids.
+  - [x] Plan links are redacted before persistence; tampered memory fails closed; legacy plan entries without links remain valid.
+  - [x] `diffPlanVersions()` compares two versions and emits hashed field-level diffs without raw plan values.
+  - [x] `lemma memory plan diff --plan-id <id> [--from <version>] [--to <version>]` is read-only, machine-readable, deterministic, and fails closed for missing/ambiguous versions.
+  - [x] Plan versions and diffs never mutate findings, score, gate, decision, or persisted state.
+- **Verification:** acceptance 2 files / 5 tests PASS; regression 17 files / 79 tests PASS (pre-existing `report-contract` schema failure excluded, tracked as LEM-255); generated schema check PASS (40 schemas); targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-239-plan-version-diff-test-output.txt`.
+- **Evidence:** `packages/core/src/schemas/plan-versions.ts`, `packages/core/src/memory/plan-versions.ts`, `packages/core/test/memory/plan-versions.test.ts`, `packages/cli/src/commands.ts`, `packages/cli/test/memory-plan-diff.test.ts`, `schemas/memory/test-plan.v1.schema.json`, `schemas/memory/plan-diff.v1.schema.json`, `docs/parity/evidence/LEM-239-plan-version-diff-test-output.txt`. Decision Log `DL45`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3944,6 +3963,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL42 | 2026-11-29 | LEM-236 adds additive `lemma.test-gap/v1` and `lemma.test-suppression/v1` links plus a `lemma.gaps-suppressions-ledger/v1` snapshot built by `buildGapsSuppressionsLedger()`. Gaps carry blocked/skipped/errored/refused reason, owner, detail, unblock action, and `counts_as_pass: false`; suppressions carry owner, reason, evidence, expiry or invalidation trigger, and `severity_override_allowed: false`. The LEM-069 `.lemma/suppressions.json` store is read as a legacy source without mutation and never marked validated. | Gap and suppression ledgers explain coverage gaps and annotations only; they cannot create passes, lower severity, change score/gate/decision, or mutate findings. Free text is redacted before hashing and persistence, and tampered memory fails closed. | Revisit if suppression expiry semantics or invalidation triggers change; that requires a versioned schema change and a new task. |
 | DL43 | 2026-11-29 | LEM-237 adds an optional `registry_fingerprint` scope dimension to `lemma.test-memory/v1` and `MemoryScopeContext`, plus `lemma.memory-staleness/v1`, `detectStaleMemory()`, `sweepStaleMemory()`, and `memoryScopeFromRunState()`. Drift is reported by field name for root hash, target, build SHA, viewport, persona, and LEM-021 registry fingerprint; sweeping uses the shared append-only lifecycle to mark active entries `stale`. | Staleness is core-owned and deterministic. Historical stale/retired records are never rewritten, stale passes cannot be promoted or reused, and drift reports never expose drifted values. Detection and sweeping do not mutate score, gate, decision, findings, or evidence. | Revisit when a run automatically supplies source/build context to memory; that wiring requires a new task and must keep `lemma run` stdout machine-only. |
 | DL44 | 2026-11-29 | LEM-238 adds `lemma.failure-signature/v1` memory links and `buildFailureSignatureCatalog()` with `lemma.failure-signature-catalog/v1`. Findings are grouped by the LEM-045 `findingFingerprint()` for triage dedupe; memory annotations carry owner/reason and hashed evidence. Catalog groups expose `occurrence_count`, preserve every finding id and evidence path, and set `triage_deduped: true` with `severity_override_allowed: false`. | Signature dedupe is an explanation aid only. It never removes, downgrades, or replaces an underlying finding, and it cannot change score, gate, decision, or persisted state. Broken links and unknown finding ids become typed issues; free text is redacted before hashing/persistence. | Revisit if signatures should drive automatic suppression; that requires a new task, explicit evidence policy, and a versioned contract change. |
+| DL45 | 2026-11-29 | LEM-239 adds `lemma.test-plan/v1` links on `plan` memory entries and `recordPlanVersion()`/`diffPlanVersions()`. Core derives a stable plan id from redacted intent/profile/target, assigns the next integer version from verified memory, stores a redacted canonical snapshot with its SHA-256, and returns an existing active version when the snapshot digest is unchanged. `lemma memory plan diff` defaults to the latest version and its immediate predecessor, accepts explicit `--from`/`--to`, and emits `lemma.memory.plan-diff/v1` with hashed field paths only. | Plan versions are core-owned history, not model memory. Redaction happens before hashing and persistence; evidence refs can promote a version to `validated` only through the shared manifest check. Diffs are read-only, deterministic, and never expose raw plan text, findings, score, gate, or decision. Missing, ambiguous, or tampered versions fail closed. | Revisit when delta planning (LEM-240) needs to select a baseline plan; it must call this read-only API and keep plan diffs out of score authority. |
 
 ## Done
 

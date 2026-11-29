@@ -14,6 +14,7 @@ import {
   MemoryPromotionError,
   MemoryScopeV1Schema,
   Orchestrator,
+
   deriveCheckpointPlan,
   createDefaultPhaseHandlers,
   runMore,
@@ -43,6 +44,7 @@ import {
   replayReport,
   TestMemoryStore,
   diffMemorySnapshots,
+  diffPlanVersions,
   diffReportMemoryDigest,
   inspectMemoryRaw,
   inspectMemorySync,
@@ -737,15 +739,81 @@ async function loadBaselineMemory(
   return inspectMemoryRaw(ndjson, scope);
 }
 
+function parsePlanVersionFlag(name: string, raw: string): number {
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) {
+    throw new CliUsageError(`${name} must be a positive integer`, { [name]: raw });
+  }
+  return value;
+}
+
+function memoryPlanDiffCommand(
+  flags: Record<string, string | boolean | string[]>,
+  root: string,
+  stateDirName: string,
+  scope: MemoryScopeContext | undefined,
+) {
+  const planId = getString(flags, "plan-id");
+  if (!planId) throw new CliUsageError("memory plan diff requires --plan-id <id>");
+  const verification = inspectMemorySync(root, scope ? { stateDirName, scope } : { stateDirName });
+  if (!verification.ok) {
+    throw new StateError("Failed to read Test Memory for plan diff", {
+      code: "state_error",
+      details: { issues: verification.issues.length },
+    });
+  }
+  const versions = verification.records
+    .map((record) => record.entry)
+    .filter((entry) => entry.kind === "plan"
+      && entry.plan_version?.plan_id === planId
+      && (entry.status === "candidate" || entry.status === "validated"))
+    .map((entry) => Number(entry.plan_version?.version))
+    .filter((value) => Number.isInteger(value) && value > 0)
+    .sort((a, b) => a - b);
+  if (versions.length < 2) {
+    throw new StateError("Plan diff requires at least two versions", {
+      code: "state_error",
+      details: { plan_id: planId, versions: versions.length },
+    });
+  }
+
+  const toRaw = getString(flags, "to");
+  const fromRaw = getString(flags, "from");
+  const to = toRaw ? parsePlanVersionFlag("--to", toRaw) : versions.at(-1) as number;
+  const from = fromRaw
+    ? parsePlanVersionFlag("--from", fromRaw)
+    : [...versions].reverse().find((version) => version < to);
+  if (from === undefined) {
+    throw new StateError("No earlier plan version is available", {
+      code: "state_error",
+      details: { plan_id: planId, to_version: to },
+    });
+  }
+
+  const diff = diffPlanVersions(root, planId, from, to, scope ? { stateDirName, scope } : { stateDirName });
+  return {
+    stdoutJson: diff,
+    exitCode: EXIT_CODES.pass,
+  };
+}
+
 export const memoryCommand: CliCommandHandler = async (argv) => {
   const { flags, positionals } = parseArgs(argv);
-  const action = positionals[0];
-  if (!action || !["status", "show", "verify", "diff"].includes(action)) {
-    throw new CliUsageError("memory requires action: status, show, verify, or diff", { action });
+  const isPlanDiff = positionals[0] === "plan" && positionals[1] === "diff";
+  const action = isPlanDiff ? "plan-diff" : positionals[0];
+  if (!action || !["status", "show", "verify", "diff", "plan-diff"].includes(action)) {
+    if (positionals[0] === "plan") {
+      throw new CliUsageError("memory plan requires action: diff", { action: positionals[1] });
+    }
+    throw new CliUsageError("memory requires action: status, show, verify, diff, or plan diff", { action });
   }
   const root = path.resolve(getString(flags, "root") ?? ".");
   const stateDirName = getString(flags, "state-dir-name") ?? ".lemma";
   const scope = parseMemoryScope(flags);
+
+  if (action === "plan-diff") {
+    return memoryPlanDiffCommand(flags, root, stateDirName, scope);
+  }
 
   if (action === "status") {
     const verification = inspectMemory(root, stateDirName, scope);

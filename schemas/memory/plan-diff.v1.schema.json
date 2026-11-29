@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/plan-diff.v1.schema.json",
+  "title": "Lemma plan version diff v1",
+  "$ref": "#/definitions/PlanVersionDiffV1",
+  "definitions": {
+    "PlanVersionDiffV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.memory.plan-diff/v1"
+        },
+        "ok": {
+          "type": "boolean",
+          "const": true
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plan_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{16}$"
+        },
+        "from_version": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "to_version": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "from_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "to_digest": {
+          "$ref": "#/definitions/PlanVersionDiffV1/properties/from_digest"
+        },
+        "scenario_changes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/PlanVersionDiffV1/properties/root"
+              },
+              "expected": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/PlanVersionDiffV1/properties/root"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "actual": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/PlanVersionDiffV1/properties/root"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "expected",
+              "actual"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "ok",
+        "root",
+        "plan_id",
+        "from_version",
+        "to_version",
+        "from_digest",
+        "to_digest",
+        "scenario_changes",
+        "changes"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

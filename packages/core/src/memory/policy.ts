@@ -7,6 +7,7 @@ import type {
   TestSuppressionLinkV1Schema,
 } from "../schemas/gaps-suppressions.js";
 import type { FailureSignatureLinkV1Schema } from "../schemas/signatures.js";
+import type { TestPlanLinkV1Schema } from "../schemas/plan-versions.js";
 import type {
   MemoryRefV1Schema,
   MemoryScopeV1Schema,
@@ -41,6 +42,7 @@ type CoverageLinkInput = z.input<typeof CoverageLinkV1Schema>;
 type TestGapLinkInput = z.input<typeof TestGapLinkV1Schema>;
 type TestSuppressionLinkInput = z.input<typeof TestSuppressionLinkV1Schema>;
 type FailureSignatureLinkInput = z.input<typeof FailureSignatureLinkV1Schema>;
+type TestPlanLinkInput = z.input<typeof TestPlanLinkV1Schema>;
 
 /** Normalize a scope through the LEM-008 engine before comparing or persisting. */
 export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
@@ -75,6 +77,10 @@ const SUPPRESSION_LINK_FIELDS = [
 ] as const;
 const SIGNATURE_LINK_FIELDS = [
   "fingerprint", "title", "owner", "reason", "finding_ids", "evidence_paths",
+] as const;
+const PLAN_LINK_FIELDS = [
+  "plan_id", "version", "previous_version", "plan_digest", "intent", "profile",
+  "title", "scenario_ids", "scenario_count", "snapshot",
 ] as const;
 
 function redactPassthroughFields(
@@ -134,6 +140,22 @@ function redactSignatureLink(link: FailureSignatureLinkInput): FailureSignatureL
   };
 }
 
+function redactPlanLink(link: TestPlanLinkInput): TestPlanLinkInput {
+  return {
+    ...redactPassthroughFields(link, PLAN_LINK_FIELDS),
+    plan_id: redactText(link.plan_id),
+    version: link.version,
+    previous_version: link.previous_version === null ? null : Number(link.previous_version),
+    plan_digest: redactText(link.plan_digest),
+    intent: redactText(link.intent),
+    profile: redactText(link.profile),
+    title: redactText(link.title),
+    scenario_ids: link.scenario_ids.map((value) => redactText(value)),
+    scenario_count: Number(link.scenario_count),
+    snapshot: redactUnknown(link.snapshot) as Record<string, unknown>,
+  };
+}
+
 /**
  * Apply the shared LEM-008 engine to every free-text field before hashing,
  * validation, or persistence. Identifiers and hashes are redacted defensively
@@ -160,6 +182,7 @@ export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryE
   if (input.gap !== undefined) result.gap = redactGapLink(input.gap);
   if (input.suppression !== undefined) result.suppression = redactSuppressionLink(input.suppression);
   if (input.signature !== undefined) result.signature = redactSignatureLink(input.signature);
+  if (input.plan_version !== undefined) result.plan_version = redactPlanLink(input.plan_version);
   return result;
 }
 

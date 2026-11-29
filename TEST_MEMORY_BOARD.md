@@ -33,10 +33,10 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-239.** It is the lowest-numbered ready card now that LEM-238 is `Done`.
+**Next: LEM-240.** It is the lowest-numbered ready card now that LEM-239 is `Done`.
 
 ```text
-LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-250 -> LEM-253
+LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
                   \-> LEM-232 -------------> LEM-243 -> LEM-244 -> LEM-246
                   \-> LEM-247 -> LEM-248 -> LEM-249
 ```
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-239 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238 | — |
+| LEM-240 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -83,7 +83,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Backlog |
+| LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Done |
 | LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Backlog |
 | LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Backlog |
 | LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Backlog |
@@ -316,6 +316,21 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Redaction before persistence, tamper fail-closed, and no score/gate/decision/finding mutation.
 - **Verification:** acceptance 1 file / 5 tests PASS; regression 17 files / 85 tests PASS plus LEM-045 1 file / 7 tests PASS; generated schema check PASS (38 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-238-failure-signature-catalog-test-output.txt`.
 - **Evidence produced:** `packages/core/src/schemas/signatures.ts`, `packages/core/src/memory/signatures.ts`, `packages/core/test/memory/signatures.test.ts`, `schemas/memory/failure-signature.v1.schema.json`, `schemas/memory/failure-signature-catalog.v1.schema.json`, Decision Log `DL44`.
+
+### LEM-239 — Version test plans and add `lemma memory plan diff`
+
+- **Status:** Done
+- **Depends on:** LEM-234, LEM-216
+- **Acceptance test:** `pnpm exec vitest run packages/core/test/memory/plan-versions.test.ts packages/cli/test/memory-plan-diff.test.ts`
+- **Acceptance criteria:**
+  - [x] `lemma.test-plan/v1` and `lemma.memory.plan-diff/v1` schemas are versioned and generated.
+  - [x] Core assigns stable plan ids and monotonically increasing versions from verified memory.
+  - [x] Plan links are redacted, tamper fail-closed, and backward compatible.
+  - [x] Plan-version diffs emit hashed field paths only.
+  - [x] `lemma memory plan diff` is read-only, deterministic, and fails closed for missing/ambiguous versions.
+  - [x] No score/gate/decision/finding mutation.
+- **Verification:** acceptance 2 files / 5 tests PASS; regression 17 files / 79 tests PASS (pre-existing `report-contract` schema failure excluded, tracked as LEM-255); generated schema check PASS (40 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-239-plan-version-diff-test-output.txt`.
+- **Evidence produced:** `packages/core/src/schemas/plan-versions.ts`, `packages/core/src/memory/plan-versions.ts`, `packages/core/test/memory/plan-versions.test.ts`, `packages/cli/src/commands.ts`, `packages/cli/test/memory-plan-diff.test.ts`, `schemas/memory/test-plan.v1.schema.json`, `schemas/memory/plan-diff.v1.schema.json`, Decision Log `DL45`.
 
 ## Definition of Done for Every Card
 

@@ -340,6 +340,71 @@
                   ],
                   "additionalProperties": true
                 },
+                "plan_version": {
+                  "type": "object",
+                  "properties": {
+                    "plan_id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{16}$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "previous_version": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "plan_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "intent": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "profile": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version/properties/intent"
+                    },
+                    "title": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version/properties/intent"
+                    },
+                    "scenario_ids": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version/properties/intent"
+                      }
+                    },
+                    "scenario_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "snapshot": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "plan_id",
+                    "version",
+                    "previous_version",
+                    "plan_digest",
+                    "intent",
+                    "profile",
+                    "title",
+                    "scenario_ids",
+                    "scenario_count",
+                    "snapshot"
+                  ],
+                  "additionalProperties": true
+                },
                 "kind": {
                   "type": "string",
                   "const": "plan"
@@ -410,6 +475,9 @@
                 },
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
                 },
                 "kind": {
                   "type": "string",
@@ -482,6 +550,9 @@
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
+                },
                 "kind": {
                   "type": "string",
                   "const": "coverage"
@@ -552,6 +623,9 @@
                 },
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
                 },
                 "kind": {
                   "type": "string",
@@ -624,6 +698,9 @@
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
+                },
                 "kind": {
                   "type": "string",
                   "const": "gap"
@@ -694,6 +771,9 @@
                 },
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
                 },
                 "kind": {
                   "type": "string",
@@ -766,6 +846,9 @@
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
+                },
                 "kind": {
                   "type": "string",
                   "const": "signature"
@@ -836,6 +919,9 @@
                 },
                 "signature": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
                 },
                 "kind": {
                   "type": "string",

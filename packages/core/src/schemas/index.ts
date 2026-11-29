@@ -13,6 +13,7 @@ export * from "./coverage.js";
 export * from "./gaps-suppressions.js";
 export * from "./staleness.js";
 export * from "./signatures.js";
+export * from "./plan-versions.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -50,6 +51,10 @@ import {
   FailureSignatureCatalogV1Schema,
   FailureSignatureLinkV1Schema,
 } from "./signatures.js";
+import {
+  PlanVersionDiffV1Schema,
+  TestPlanLinkV1Schema,
+} from "./plan-versions.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -681,6 +686,18 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/failure-signature-catalog.v1.schema.json",
       title: "Lemma failure signature catalog v1",
       ...defs("FailureSignatureCatalogV1", FailureSignatureCatalogV1Schema),
+    },
+    "schemas/memory/test-plan.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/test-plan.v1.schema.json",
+      title: "Lemma test plan version link v1",
+      ...defs("TestPlanLinkV1", TestPlanLinkV1Schema),
+    },
+    "schemas/memory/plan-diff.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/plan-diff.v1.schema.json",
+      title: "Lemma plan version diff v1",
+      ...defs("PlanVersionDiffV1", PlanVersionDiffV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",
