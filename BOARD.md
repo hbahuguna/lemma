@@ -579,7 +579,7 @@ remain in Backlog until promoted.
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Done |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Done |
-| LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
+| LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Done |
 | LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Backlog |
 | LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
@@ -3766,6 +3766,25 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 3 files / 16 tests PASS; combined memory + replay regression 6 files / 28 tests PASS; targeted ESLint clean; dependency direction 3/3 PASS; `@lemma/core` build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-233-memory-lifecycle-promotion-test-output.txt`.
 - **Evidence:** `packages/core/src/schemas/memory.ts`, `packages/core/src/memory/lifecycle.ts`, `packages/core/src/memory/store.ts`, `packages/core/src/errors.ts`, `schemas/memory/test-memory.v1.schema.json`, `packages/core/test/memory/promotion.test.ts`, `docs/parity/evidence/LEM-233-memory-lifecycle-promotion-test-output.txt`. Decision Log `DL39`.
 
+### LEM-234 — Add `lemma memory status|show|verify|diff` read commands
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-232, LEM-233
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-233. Acceptance test: `pnpm exec vitest run packages/cli/test/memory-commands.test.ts`. Completed with 1 file / 9 tests passing; combined memory/replay + CLI regression 10 files / 53 tests passing.
+- **Description:** Add read-only operator commands for the core Test Memory store. All commands emit exactly one JSON object on stdout, never write under `.lemma/`, and degrade missing logs to a stable empty snapshot. `verify` also checks evidence manifests for validated entries; `diff` compares against a baseline root/log or a report digest using hashed field paths so no secret value is printed. All commands accept `--scope-json` for active-run scope validation.
+- **Acceptance Criteria:**
+  - [x] `lemma memory status --root <dir>` emits `schema_version`, root, log path, `verified`, `entry_count`, canonical `digest`, current status counts, and issue count; exit 0 valid / 1 invalid.
+  - [x] `lemma memory show --root <dir> [--id <id>]` returns redacted current entries (or one entry) without mutating state; a missing id is a machine-readable error.
+  - [x] `lemma memory verify --root <dir> [--scope-json <scope>]` validates schema, hashes, optional scope, and evidence manifests for validated entries; exit 0 clean / 1 failure with typed reasons and no artifact content.
+  - [x] `lemma memory diff --root <dir> --baseline <dir-or-log>` and `--report <report.json>` emit deterministic field-level diffs with hashed values; exit 0 equal / 1 drift.
+  - [x] A missing memory log is a stable empty snapshot; no command creates or modifies `.lemma/memory/`.
+  - [x] Commands are registered in CLI usage output and covered by contract tests.
+- **Verification:** acceptance 1 file / 9 tests PASS; core diff 1 file / 2 tests PASS; combined regression 10 files / 53 tests PASS; targeted ESLint clean for new files and new command lines; new-file typecheck clean; core + CLI build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-234-memory-read-commands-test-output.txt`.
+- **Evidence:** `packages/cli/src/commands.ts`, `packages/core/src/memory/diff.ts`, `packages/core/src/index.ts`, `packages/core/src/memory.ts`, `packages/core/test/memory/diff.test.ts`, `packages/cli/test/memory-commands.test.ts`, `docs/parity/evidence/LEM-234-memory-read-commands-test-output.txt`. Decision Log `DL40`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3844,6 +3863,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL37 | 2026-11-29 | LEM-231 policy: every free-text memory field is redacted through the LEM-008 engine before hashing or persistence; scope is normalized with `sanitizeUrl` + `redactText` and must match the active run context when one is supplied. Mismatches raise `MemoryScopeError` (`memory_validation`) with field names only, never values. | Prevents secrets from reaching the log and prevents stale/out-of-scope memory from being reused. Extending the shared corpus keeps one redaction authority. Scope remains optional only for direct core callers; run/CLI wiring must supply it. | Revisit if a new scope dimension is added; add it to `MEMORY_SCOPE_FIELDS` and the schema in the same versioned change. |
 | DL38 | 2026-11-29 | LEM-232 adds additive `determinism.proof.memory_digest` (canonical SHA-256 of the verified memory snapshot, with a stable empty-snapshot digest) and makes `lemma replay` verify report + evidence + memory. Drift, tamper, verification failure, or a missing digest against populated memory is a `determinism.proof.memory_digest` diff and nonzero result; a legacy report without the digest is equal only to an empty store. | Makes memory part of the deterministic proof without letting it change score, gate, or findings. Legacy reports are not silently treated as equal to populated memory. | Revisit if the digest algorithm or snapshot definition changes; that requires a versioned report field, not retyping the existing one. |
 | DL39 | 2026-11-29 | LEM-233 lifecycle: `propose()` creates only `candidate`; `promote()` verifies the recorded run's evidence manifest signature, path containment under `.lemma/evidence/<run_id>/`, and SHA-256 match before an append-only `candidate → validated` transition; `markStale()` records scope drift; `retire()` requires a reason. Transitions are additive record fields (`supersedes`, `transition`), preserve prior records, and are validated by `inspectMemoryRaw()`. Rejections use `MemoryLifecycleError`/`MemoryPromotionError` with reason codes and no artifact content. | Keeps promotion authority in core, prevents model memory from becoming evidence or a score input, and keeps the v1 store backward compatible. Fail-closed verification rejects duplicate ids without a valid transition. | Revisit if a new status or transition is added; it must be a versioned schema change with a conformance test. |
+| DL40 | 2026-11-29 | LEM-234 adds read-only `lemma memory status|show|verify|diff` commands. All emit one JSON object; `verify` checks schema, hashes, optional `--scope-json`, and evidence manifests for validated entries; `diff` compares a baseline root/log or report digest and emits field paths with SHA-256 value summaries. Core owns the diff logic in `src/memory/diff.ts`; the CLI only parses flags and renders JSON. | Operators can inspect durable memory without mutating it, and diffs cannot leak secret values through raw field content. Legacy report digests remain equal only to the empty snapshot, matching `lemma replay`. | Revisit if a new scope dimension or report digest field is added; scope contract stays versioned with `lemma.test-memory/v1`. |
 
 ## Done
 

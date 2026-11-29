@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-234.** It is the lowest-numbered `Ready` card now that LEM-233 is `Done`.
+**Next: LEM-235.** It is the lowest-numbered ready card now that LEM-234 is `Done`.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-234 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233 | — |
+| LEM-235 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -64,7 +64,7 @@ Backlog: LEM-230–LEM-253.
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Done |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Done |
-| LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
+| LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Done |
 
 ### E27: Coverage Ledger and Gap Accounting
 
@@ -247,6 +247,19 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Duplicate ids are valid only for append-only, schema-checked transitions; verification fails closed otherwise.
   - [x] Existing `lemma.test-memory/v1` records and replay digests remain valid.
 - **Evidence:** `packages/core/src/memory/lifecycle.ts`, `packages/core/src/memory/store.ts`, `packages/core/src/schemas/memory.ts`, `packages/core/test/memory/promotion.test.ts`, `docs/parity/evidence/LEM-233-memory-lifecycle-promotion-test-output.txt`, Decision Log `DL39`.
+
+### LEM-234 — Add `lemma memory status|show|verify|diff` read commands
+
+- **Status:** Done — 2026-11-29. Acceptance 1 file / 9 tests PASS; core diff 1 file / 2 tests PASS; combined regression 10 files / 53 tests PASS; core + CLI build and parity check PASS.
+- **Depends on:** LEM-232, LEM-233
+- **Acceptance criteria:**
+  - [x] `status` emits versioned JSON summary with digest, counts, and verification state.
+  - [x] `show` returns redacted current entries, or one entry by `--id`, without writes.
+  - [x] `verify` checks schema/hashes/optional `--scope-json` and evidence manifests for validated entries.
+  - [x] `diff` compares against `--baseline` or `--report` and emits hashed field-level diffs.
+  - [x] Missing log is a stable empty snapshot; commands never mutate `.lemma/`.
+  - [x] Registered in CLI usage output and covered by `packages/cli/test/memory-commands.test.ts`.
+- **Evidence:** `packages/cli/src/commands.ts`, `packages/core/src/memory/diff.ts`, `packages/core/test/memory/diff.test.ts`, `packages/cli/test/memory-commands.test.ts`, `docs/parity/evidence/LEM-234-memory-read-commands-test-output.txt`, Decision Log `DL40`.
 
 ## Definition of Done for Every Card
 

@@ -1,0 +1,102 @@
+$ pnpm exec vitest run packages/cli/test/memory-commands.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/cli/test/memory-commands.test.ts (9 tests) 654ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  18:24:14
+   Duration  3.76s (transform 1.49s, setup 0ms, collect 2.06s, tests 654ms, environment 0ms, prepare 416ms)
+
+
+$ pnpm exec vitest run packages/core/test/memory/diff.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/diff.test.ts (2 tests) 283ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  18:24:19
+   Duration  2.90s (transform 1.13s, setup 0ms, collect 1.53s, tests 283ms, environment 0ms, prepare 384ms)
+
+
+$ pnpm exec vitest run packages/core/test/memory packages/core/test/replay/memory-digest.test.ts packages/cli/test/memory-commands.test.ts packages/cli/test/cli-commands.test.ts packages/cli/test/cli-shell.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/schema.test.ts (4 tests) 26ms
+ ✓ packages/core/test/memory/diff.test.ts (2 tests) 1108ms
+   ✓ LEM-234 memory snapshot diffs > emits hashed field-level diffs for changed, added, and removed entries  1105ms
+ ✓ packages/core/test/memory/redaction.test.ts (2 tests) 1492ms
+   ✓ LEM-231 Test Memory redaction > redacts before hashing or persistence and writes no secret to stdout or stderr  1488ms
+ ✓ packages/core/test/memory/scope.test.ts (4 tests) 1628ms
+   ✓ LEM-231 Test Memory scope validation > rejects every mismatched scope field with a typed, machine-readable error  665ms
+   ✓ LEM-231 Test Memory scope validation > remains usable for callers that do not supply a run context  382ms
+ ✓ packages/core/test/memory/store.test.ts (5 tests) 2712ms
+   ✓ LEM-230 append-only Test Memory store > does not expose a half-written entry when the atomic rename crashes  701ms
+   ✓ LEM-230 append-only Test Memory store > serializes concurrent appends and preserves clock order in the log  1202ms
+   ✓ LEM-230 append-only Test Memory store > fails closed with MemoryValidationError when an entry is tampered  305ms
+ ✓ packages/cli/test/cli-shell.test.ts (7 tests) 34ms
+ ✓ packages/core/test/memory/promotion.test.ts (7 tests) 3749ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > promotes a candidate only with verified manifest-backed evidence  860ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > rejects promotion for missing, out-of-scope, unmanifested, mismatched, and tampered evidence  1448ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > records scope drift as stale and never silently reuses it  505ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > retires with an explicit reason and preserves history  366ms
+ ✓ packages/cli/test/memory-commands.test.ts (9 tests) 1875ms
+   ✓ LEM-234 Test Memory read commands > reports current status counts for a populated store  413ms
+   ✓ LEM-234 Test Memory read commands > verifies validated-entry evidence and fails on tampering  507ms
+   ✓ LEM-234 Test Memory read commands > diffs current memory against a baseline root with hashed field paths  430ms
+ ✓ packages/cli/test/cli-commands.test.ts (7 tests) 3231ms
+   ✓ LEM-084 core CLI commands > browser --mobile-pack forwards three viewport profiles to the core browser command  1378ms
+   ✓ LEM-084 core CLI commands > run emits JSON report to stdout, can write --output, and status/report/abort/prune operate on state  1734ms
+ ✓ packages/core/test/replay/memory-digest.test.ts (6 tests) 7541ms
+   ✓ LEM-232 memory digest in determinism proof and replay > adds a schema-valid empty-snapshot digest and replays cleanly  2482ms
+   ✓ LEM-232 memory digest in determinism proof and replay > uses the canonical verified snapshot digest and replays a populated store  1816ms
+   ✓ LEM-232 memory digest in determinism proof and replay > fails replay on memory drift with a field-level diff and CLI exit 1  1703ms
+   ✓ LEM-232 memory digest in determinism proof and replay > fails closed on tampered memory in both report building and replay  792ms
+   ✓ LEM-232 memory digest in determinism proof and replay > treats a legacy report without memory_digest as equal only to an empty store  744ms
+
+ Test Files  10 passed (10)
+      Tests  53 passed (53)
+   Start at  18:24:24
+   Duration  11.08s (transform 2.41s, setup 0ms, collect 28.67s, tests 23.40s, environment 3ms, prepare 6.01s)
+
+
+$ pnpm exec eslint packages/core/src/memory/diff.ts packages/core/src/index.ts packages/core/src/memory.ts packages/core/test/memory/diff.test.ts packages/cli/test/memory-commands.test.ts
+
+$ pnpm exec eslint -f json packages/cli/src/commands.ts ... | filter new memory command lines
+new memory command lines: no lint errors
+
+$ pnpm --filter @lemma/core typecheck | filter new files
+new core files: no typecheck errors
+
+$ pnpm --filter @lemma/cli typecheck | filter new files
+new CLI files: no typecheck errors
+
+$ pnpm --filter @lemma/core build && pnpm --filter @lemma/cli build
+ESM dist/index.js.map          71.00 B
+ESM dist/src-MLWPOK7W.js.map   8.38 KB
+ESM dist/chunk-KBU4SZRY.js.map 189.17 KB
+ESM ⚡️ Build success in 58ms
+DTS Build start
+DTS ⚡️ Build success in 9682ms
+DTS dist/cli.d.ts   20.00 B
+DTS dist/index.d.ts 2.40 KB
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS

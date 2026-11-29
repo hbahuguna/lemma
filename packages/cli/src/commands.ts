@@ -11,6 +11,8 @@ import {
   CHECKPOINT_RUN_SCHEMA,
   CheckpointOrchestrator,
   EvidenceStore,
+  MemoryPromotionError,
+  MemoryScopeV1Schema,
   Orchestrator,
   deriveCheckpointPlan,
   createDefaultPhaseHandlers,
@@ -39,6 +41,13 @@ import {
   lintPersonas,
   loadPersonas,
   replayReport,
+  TestMemoryStore,
+  diffMemorySnapshots,
+  diffReportMemoryDigest,
+  inspectMemoryRaw,
+  inspectMemorySync,
+  resolveMemoryLogPath,
+  validatePromotionEvidence,
   normalizeTarget,
   targetToDict,
   planChecks,
@@ -58,7 +67,10 @@ import {
   validateSettings,
   serveStdioMcp,
   redactText,
+  type MemoryScopeContext,
+  type MemoryVerification,
   type RunStateDomain,
+  type TestMemoryEntryV1,
 } from "@lemma/core";
 
 import { CliUsageError, type CliCommandHandler, type CliCommandSpec, type CliIO } from "./index-types.js";
@@ -656,6 +668,229 @@ export const replayCommand: CliCommandHandler = async (argv) => {
       evidence: result.evidence,
     },
     exitCode: result.ok ? 0 : 1,
+  };
+};
+
+type MemoryStatusCounts = Record<"candidate" | "validated" | "stale" | "retired", number>;
+
+function memoryStatusCounts(entries: readonly TestMemoryEntryV1[]): MemoryStatusCounts {
+  const counts: MemoryStatusCounts = { candidate: 0, validated: 0, stale: 0, retired: 0 };
+  for (const entry of entries) counts[entry.status] += 1;
+  return counts;
+}
+
+function promotionFailureReason(error: unknown): string {
+  if (error instanceof MemoryPromotionError) {
+    const reason = error.toPayload().error.details?.reason;
+    return typeof reason === "string" ? reason : "promotion_failed";
+  }
+  return "promotion_failed";
+}
+
+function parseMemoryScope(flags: Record<string, string | boolean | string[]>): MemoryScopeContext | undefined {
+  const raw = getString(flags, "scope-json", "scope");
+  if (!raw) return undefined;
+  let value: unknown;
+  try {
+    value = JSON.parse(raw) as unknown;
+  } catch (error) {
+    throw new CliUsageError("--scope-json must be valid JSON", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+  const parsed = MemoryScopeV1Schema.safeParse(value);
+  if (!parsed.success) {
+    throw new CliUsageError("--scope-json does not match lemma.test-memory/v1 scope", {
+      issues: parsed.error.issues.map((issue) => issue.path.join(".")),
+    });
+  }
+  return parsed.data;
+}
+
+function inspectMemory(
+  root: string,
+  stateDirName: string,
+  scope: MemoryScopeContext | undefined,
+) {
+  const options: { stateDirName: string; scope?: MemoryScopeContext } = { stateDirName };
+  if (scope) options.scope = scope;
+  return inspectMemorySync(root, options);
+}
+
+async function loadBaselineMemory(
+  raw: string,
+  stateDirName: string,
+  scope: MemoryScopeContext | undefined,
+): Promise<MemoryVerification> {
+  const baseline = path.resolve(raw);
+  let isDirectory: boolean;
+  try {
+    isDirectory = statSync(baseline).isDirectory();
+  } catch (error) {
+    throw new StateError(`Failed to read memory baseline: ${baseline}`, {
+      code: "state_error",
+      details: { path: baseline, error: error instanceof Error ? error.message : String(error) },
+    });
+  }
+  if (isDirectory) return inspectMemory(baseline, stateDirName, scope);
+  const ndjson = await fs.readFile(baseline, "utf8");
+  return inspectMemoryRaw(ndjson, scope);
+}
+
+export const memoryCommand: CliCommandHandler = async (argv) => {
+  const { flags, positionals } = parseArgs(argv);
+  const action = positionals[0];
+  if (!action || !["status", "show", "verify", "diff"].includes(action)) {
+    throw new CliUsageError("memory requires action: status, show, verify, or diff", { action });
+  }
+  const root = path.resolve(getString(flags, "root") ?? ".");
+  const stateDirName = getString(flags, "state-dir-name") ?? ".lemma";
+  const scope = parseMemoryScope(flags);
+
+  if (action === "status") {
+    const verification = inspectMemory(root, stateDirName, scope);
+    const byId = new Map<string, TestMemoryEntryV1>();
+    for (const record of verification.records) byId.set(record.entry.id, record.entry);
+    return {
+      stdoutJson: {
+        schema_version: "lemma.memory.status/v1",
+        ok: verification.ok,
+        verified: verification.ok,
+        root,
+        log_path: resolveMemoryLogPath(root, stateDirName),
+        entry_count: verification.entry_count,
+        digest: verification.digest,
+        status_counts: memoryStatusCounts([...byId.values()]),
+        issues: verification.issues,
+      },
+      exitCode: verification.ok ? EXIT_CODES.pass : EXIT_CODES.policyThresholdFailed,
+    };
+  }
+
+  if (action === "show") {
+    const storeOptions: { stateDirName: string; scope?: MemoryScopeContext } = { stateDirName };
+    if (scope) storeOptions.scope = scope;
+    const store = new TestMemoryStore(root, storeOptions);
+    const byId = await store.current();
+    const id = getString(flags, "id");
+    if (id) {
+      const record = byId.get(id);
+      if (!record) {
+        throw new StateError(`Test Memory entry not found: ${id}`, {
+          code: "state_error",
+          details: { id, path: store.logPath },
+        });
+      }
+      return {
+        stdoutJson: {
+          schema_version: "lemma.memory.show/v1",
+          ok: true,
+          root,
+          id,
+          count: 1,
+          entry: record.entry,
+          entries: [record.entry],
+        },
+      };
+    }
+    const entries = [...byId.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, record]) => record.entry);
+    return {
+      stdoutJson: {
+        schema_version: "lemma.memory.show/v1",
+        ok: true,
+        root,
+        id: null,
+        count: entries.length,
+        entries,
+      },
+    };
+  }
+
+  if (action === "verify") {
+    const verification = inspectMemory(root, stateDirName, scope);
+    const evidence: Array<{ entry_id: string; ok: boolean; reason: string | null }> = [];
+    const entries = new Map<string, TestMemoryEntryV1>();
+    for (const record of verification.records) entries.set(record.entry.id, record.entry);
+
+    if (verification.ok) {
+      for (const [id, entry] of entries) {
+        if (entry.status !== "validated") continue;
+        try {
+          validatePromotionEvidence(root, entry, { stateDirName });
+          evidence.push({ entry_id: id, ok: true, reason: null });
+        } catch (error) {
+          evidence.push({ entry_id: id, ok: false, reason: promotionFailureReason(error) });
+        }
+      }
+    }
+    const ok = verification.ok && evidence.every((check) => check.ok);
+    return {
+      stdoutJson: {
+        schema_version: "lemma.memory.verify/v1",
+        ok,
+        verified: verification.ok,
+        root,
+        digest: verification.digest,
+        entry_count: verification.entry_count,
+        issues: verification.issues,
+        evidence,
+      },
+      exitCode: ok ? EXIT_CODES.pass : EXIT_CODES.policyThresholdFailed,
+    };
+  }
+
+  const reportPath = getString(flags, "report");
+  const baselineRaw = getString(flags, "baseline");
+  if (!reportPath && !baselineRaw) {
+    throw new CliUsageError("memory diff requires --report <path> or --baseline <dir-or-log>", {
+      action,
+    });
+  }
+  const current = inspectMemory(root, stateDirName, scope);
+  let diffs;
+  let comparison: "report" | "baseline";
+  let expectedDigest: string | null = null;
+
+  if (reportPath) {
+    let report: unknown;
+    try {
+      report = JSON.parse(await fs.readFile(path.resolve(reportPath), "utf8")) as unknown;
+    } catch (error) {
+      throw new StateError(`Failed to read memory diff report: ${reportPath}`, {
+        code: "state_error",
+        details: { path: reportPath, error: error instanceof Error ? error.message : String(error) },
+      });
+    }
+    if (!report || typeof report !== "object" || Array.isArray(report)) {
+      throw new StateError("Memory diff report must be a JSON object", {
+        code: "state_error",
+        details: { path: reportPath },
+      });
+    }
+    const proof = (report as { determinism?: { proof?: { memory_digest?: unknown } } }).determinism?.proof;
+    expectedDigest = typeof proof?.memory_digest === "string" ? proof.memory_digest : null;
+    diffs = diffReportMemoryDigest(expectedDigest, current.digest);
+    comparison = "report";
+  } else {
+    const baseline = await loadBaselineMemory(baselineRaw ?? "", stateDirName, scope);
+    expectedDigest = baseline.digest;
+    diffs = diffMemorySnapshots(baseline, current);
+    comparison = "baseline";
+  }
+  const ok = current.ok && diffs.length === 0;
+  return {
+    stdoutJson: {
+      schema_version: "lemma.memory.diff/v1",
+      ok,
+      root,
+      comparison,
+      expected_digest: expectedDigest,
+      actual_digest: current.digest,
+      verified: current.ok,
+      issues: current.issues,
+      diffs,
+    },
+    exitCode: ok ? EXIT_CODES.pass : EXIT_CODES.policyThresholdFailed,
   };
 };
 
@@ -1993,6 +2228,7 @@ export function coreCommandSpecs(): CliCommandSpec[] {
     { name: "review", description: "Run independent evidence review for a run (owner-distinct reviewer).", handler: reviewCommand },
     { name: "report", description: "Print the latest saved report.", handler: reportCommand },
     { name: "replay", description: "Recompute report checks/score/gate/decision from recorded artifacts and diff drift.", handler: replayCommand },
+    { name: "memory", description: "Read and verify core Test Memory (status|show|verify|diff).", handler: memoryCommand },
     { name: "abort", description: "Request a manual kill of the current run.", handler: abortCommand },
     { name: "prune", description: "Prune historical runs and evidence.", handler: pruneCommand },
     { name: "personas", description: "List, lint, or scaffold persona contracts.", handler: personasCommand },

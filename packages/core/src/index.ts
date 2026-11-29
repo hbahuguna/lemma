@@ -11,6 +11,7 @@ export * from "./state-store.js";
 export * from "./memory/store.js";
 export * from "./memory/policy.js";
 export * from "./memory/lifecycle.js";
+export * from "./memory/diff.js";
 export * from "./workflows.js";
 export * from "./models.js";
 export * from "./checks.js";
