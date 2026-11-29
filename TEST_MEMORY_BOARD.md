@@ -1,0 +1,252 @@
+# Lemma Test Memory Board
+
+**Type:** planning addendum to `BOARD.md`.  
+**Source of record:** `BOARD.md` remains the delivery queue. Before claiming a
+card from this board, mirror it into `BOARD.md`, then follow `AGENTS.md`.
+**Scope:** add a core-owned, evidence-backed Test Memory beside the LLM. The LLM
+may propose and explain; it may not own, promote, or score memory.
+
+## How to Use
+
+- Work **one task per change**, lowest-numbered `Ready` task first.
+- A task may depend only on a **lower-numbered** task. No cycles.
+- `Points` use `1, 2, 3, 5, 8`. Split anything larger than `8`.
+- `Priority`: `P0` release/invariant blocker, `P1` required for first usable
+  slice, `P2` valuable follow-up, `P3` deferred.
+- Only the first unblocked cards are written in full. Backlog cards are scoped
+  by outcome and dependency; their detailed acceptance cards are written when
+  promoted to `Ready`.
+- Nothing is `Done` until the acceptance command passes, tests cover the new
+  behavior, evidence is hashed and redacted, parity rows are updated, and the
+  card/Decision Log are updated in a story-scoped commit pushed to `origin`.
+
+## Mission for This Epic
+
+Lemma should remember verified testing facts, not LLM recollections.
+
+The store is `.lemma/memory/`, append-only, atomic, locked, schema-checked, and
+redacted. Every durable entry is either:
+
+- `validated` — linked to hashed evidence under `.lemma/evidence/<run_id>/`, or
+- `candidate` — proposed by an agent/human, inspectable, but never a pass and
+  never a confidence input until core validation promotes it.
+
+## Current Focus
+
+**Start with LEM-229.** It is the only `Ready` card.
+
+```text
+LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-250 -> LEM-253
+                  \-> LEM-232 -------------> LEM-243 -> LEM-244 -> LEM-246
+                  \-> LEM-247 -> LEM-248 -> LEM-249
+```
+
+## Kanban Snapshot
+
+| Ready | In Progress | Done | Blockers |
+| --- | --- | --- | --- |
+| LEM-229 | — | — | — |
+
+Backlog: LEM-230–LEM-253.
+
+---
+
+## Epics and Backlog
+
+### E26: Test Memory Foundation
+
+**Outcome:** a versioned, redacted, replayable memory store owned by `core`.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Ready |
+| LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Backlog |
+| LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
+| LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
+| LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
+| LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
+
+### E27: Coverage Ledger and Gap Accounting
+
+**Outcome:** traceability and gap/suppression state are first-class and auditable.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Backlog |
+| LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
+| LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
+| LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
+
+### E28: Planning Intelligence
+
+**Outcome:** plans are diffable, adaptive, and based on stable semantic identity.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Backlog |
+| LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Backlog |
+| LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Backlog |
+| LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Backlog |
+
+### E29: Browser Resume and Robustness
+
+**Outcome:** long browser runs checkpoint, stream progress, resume, and clean up.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-243 | Browser checkpoint/resume ledger per route and viewport | P1 | 8 | LEM-232, LEM-219 | Backlog |
+| LEM-244 | Stream progress to stderr and write partial report on timeout | P1 | 5 | LEM-243 | Backlog |
+| LEM-245 | Clean up CDP sessions and detect stale profiles | P1 | 5 | LEM-243, LEM-050 | Backlog |
+| LEM-246 | Browser trace replay with drift/tamper detection | P2 | 8 | LEM-244, LEM-226 | Backlog |
+
+### E30: LLM Boundary
+
+**Outcome:** the LLM sees redacted, scoped context and can only propose; core decides.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Backlog |
+| LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Backlog |
+| LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Backlog |
+| LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
+
+### E31: Host and CI Surface
+
+**Outcome:** memory is usable from every host and verifiable in CI.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Backlog |
+| LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
+| LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
+
+---
+
+## First Slice Cards
+
+Detailed now because they form the first executable path. Only LEM-229 is
+`Ready`; the rest are `Backlog` until their dependencies are `Done`.
+
+### LEM-229 — Ratify Test Memory architecture and invariants in ADR 0008
+
+- **Status:** Ready
+- **Depends on:** LEM-003, LEM-228
+- **Acceptance test I will run:**
+
+  ```bash
+  pnpm exec vitest run packages/core/test/dependency-direction.test.ts
+  pnpm parity:check
+  ```
+
+- **Acceptance criteria:**
+  - [ ] `docs/adr/0008-test-memory.md` exists with status `Accepted` and operator
+        sign-off recorded.
+  - [ ] ADR states that `core` owns `.lemma/memory/`; no host SDK and no vector
+        database dependency is added.
+  - [ ] ADR states that the LLM may read a compiled, redacted context package and
+        propose candidates, but may not promote, score, or write directly to
+        validated memory.
+  - [ ] ADR states that every `validated` entry has hashed evidence under
+        `.lemma/evidence/<run_id>/`; `candidate` entries never raise confidence.
+  - [ ] ADR states redaction-before-persistence, scope binding
+        (`root_hash`/`target`/`build_sha`/`viewport`/`persona`), staleness on
+        drift, and a `determinism.proof.memory_digest` replay field.
+  - [ ] `docs/architecture.md` module map gains `core/memory` without changing
+        dependency direction (`core` imports no `agent`, `cli`, `browser`,
+        `cloud`, or adapter).
+  - [ ] `docs/parity/assay-feature-inventory.md` gains a row for this ADR and the
+        architecture update.
+  - [ ] Decision Log row `DL34` records the operator sign-off.
+
+- **Evidence to produce:**
+  `docs/adr/0008-test-memory.md`, `docs/architecture.md`,
+  `docs/parity/assay-feature-inventory.md`, `BOARD.md` Decision Log `DL34`.
+
+### LEM-230 — Add versioned Test Memory schema and atomic append-only store
+
+- **Status:** Backlog
+- **Depends on:** LEM-229, LEM-010
+- **Acceptance test I will run:**
+
+  ```bash
+  pnpm exec vitest run packages/core/test/memory/store.test.ts \
+    packages/core/test/memory/schema.test.ts
+  pnpm exec eslint packages/core/src/memory packages/core/test/memory
+  ```
+
+- **Acceptance criteria:**
+  - [ ] `lemma.test-memory/v1` zod schema and JSON Schema define a discriminated
+        `kind` (`plan`, `test_case`, `fact`, `gap`, `suppression`, `signature`,
+        `recipe`) and `status` (`candidate`, `validated`, `stale`, `retired`).
+  - [ ] Every entry carries `id`, `kind`, `status`, `scope`, `source_refs`,
+        `evidence_refs`, `provenance`, and an injected-clock `created_at`.
+  - [ ] Store is append-only NDJSON at `.lemma/memory/entries.ndjson`; all writes
+        use the shared atomic-write primitive and shared file lock.
+  - [ ] A crash-injection test proves no half-written entry is visible.
+  - [ ] A concurrent-append test proves entries are serialized and ordered.
+  - [ ] `lemma memory verify` validates schema and entry hashes; tampered entries
+        produce a typed `MemoryValidationError`.
+  - [ ] Public API has no `any` without written justification.
+
+- **Evidence to produce:**
+  `packages/core/src/memory/`, `packages/core/test/memory/`,
+  `schemas/memory/test-memory.v1.schema.json`.
+
+### LEM-231 — Enforce redaction and scope validation on every memory entry
+
+- **Status:** Backlog
+- **Depends on:** LEM-230, LEM-008
+- **Acceptance test I will run:**
+
+  ```bash
+  pnpm exec vitest run packages/core/test/memory/redaction.test.ts \
+    packages/core/test/memory/scope.test.ts
+  ```
+
+- **Acceptance criteria:**
+  - [ ] Every free-text field passes through the shared redaction engine before
+        persistence.
+  - [ ] A synthetic fixture containing a fake credential, cookie, authorization
+        header, private key, and provider token proves none of those values reach
+        entries, logs, stdout, evidence, or reports.
+  - [ ] Scope validation rejects an entry whose `root_hash`, `target`,
+        `build_sha`, `viewport`, or `persona` disagrees with the run context.
+  - [ ] Failures are typed and machine-readable; no stack trace on stdout.
+  - [ ] Existing LEM-008 redaction corpus is extended, not duplicated.
+
+- **Evidence to produce:**
+  `packages/core/test/memory/redaction.test.ts`,
+  `packages/core/test/memory/scope.test.ts`, redaction corpus fixture.
+
+---
+
+## Definition of Done for Every Card
+
+- Acceptance criteria pass in a command another agent can rerun.
+- New behavior has a unit, contract, or end-to-end test; bug fixes have a
+  regression test.
+- Report/evidence/memory contracts are additive and backward compatible, or the
+  version is bumped with a migration note.
+- Evidence remains hashed and redacted; no fixture value can leak into a report.
+- Parity inventory rows pointed at the task are updated.
+- The card is updated, the Decision Log is updated when relevant, and any new
+  work becomes a higher-numbered task.
+- `pnpm install && pnpm lint && pnpm typecheck && pnpm test` passes from a clean
+  checkout, with pre-existing baseline failures called out in evidence.
+- The story is one story-scoped commit pushed to `origin`; the summary reports the
+  commit SHA and remote branch.
+
+## Decision Log (mirror into `BOARD.md`)
+
+| ID | Date | Decision | Why | Revisit |
+| --- | --- | --- | --- | --- |
+| DL34 | pending LEM-229 | Pending: ratify ADR 0008 for core-owned Test Memory; LLM proposes only; no vector DB dependency; candidate entries never raise confidence. | Keeps memory evidence-backed, replayable, and inside existing invariants. | Via new ADR/Decision Log if the memory boundary or scoring posture changes. |
+
+## Non-Goals for This Board
+
+- No dashboard in OSS core.
+- No vector database or embedding dependency in `@lemma/core`.
+- No pricing or plan names in core.
+- No silent selector fallback, suppression, or reuse of a stale pass.
+- No change to the fixed phase order: Risk Analysis → Test Planning → Execution →
+  Evidence Collection → Confidence Scoring.
