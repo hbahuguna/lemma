@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/delta-test-plan.v1.schema.json",
+  "title": "Lemma delta test plan v1",
+  "$ref": "#/definitions/DeltaTestPlanV1",
+  "definitions": {
+    "DeltaTestPlanV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.delta-test-plan/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root": {
+          "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+        },
+        "plan_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{16}$"
+        },
+        "baseline_version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "current_plan_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "changed_files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "changed_routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "ignored_signal_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "full_replan_required": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "missing_baseline",
+              "ambiguous_baseline",
+              "invalid_baseline",
+              "stale_baseline",
+              "no_change_signals"
+            ]
+          }
+        },
+        "selected_scenario_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "retained_scenario_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "added_scenario_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "updated_scenario_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "removed_scenario_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+          }
+        },
+        "coverage_gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scenario_id": {
+                "$ref": "#/definitions/DeltaTestPlanV1/properties/generated_at"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "not_selected_delta",
+                  "full_replan_required",
+                  "no_change_signals"
+                ]
+              }
+            },
+            "required": [
+              "scenario_id",
+              "reason"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "plan": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "root",
+        "plan_id",
+        "baseline_version",
+        "current_plan_digest",
+        "changed_files",
+        "changed_routes",
+        "ignored_signal_count",
+        "full_replan_required",
+        "reasons",
+        "selected_scenario_ids",
+        "retained_scenario_ids",
+        "added_scenario_ids",
+        "updated_scenario_ids",
+        "removed_scenario_ids",
+        "coverage_gaps",
+        "plan"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

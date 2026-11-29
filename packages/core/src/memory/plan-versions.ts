@@ -18,6 +18,7 @@ import {
   TestMemoryEntryV1Schema,
   type TestMemoryEntryInput,
   type TestMemoryEntryV1,
+  type TestMemoryStatus,
 } from "../schemas/memory.js";
 import { redactMemoryEntryInput, type MemoryScopeContext } from "./policy.js";
 import {
@@ -49,6 +50,16 @@ export interface RecordPlanVersionOptions {
 export interface PlanVersionDiffOptions {
   stateDirName?: string;
   scope?: MemoryScopeContext;
+}
+
+export interface PlanVersionSnapshot {
+  entry_id: string;
+  version: number;
+  previous_version: number | null;
+  plan_digest: string;
+  status: TestMemoryStatus;
+  scope: MemoryScopeContext;
+  link: TestPlanLinkV1;
 }
 
 function sha256(value: string): string {
@@ -185,6 +196,50 @@ export async function recordPlanVersion(
   });
   const record = await store.append(input);
   return record.entry;
+}
+
+/**
+ * Read-only list of verified plan versions. No run scope is applied here:
+ * drift is detected separately so a stale baseline can degrade to a full
+ * replan instead of failing the whole request.
+ */
+export function listPlanVersions(
+  root: string,
+  planId: string,
+  options: { stateDirName?: string } = {},
+): PlanVersionSnapshot[] {
+  const stateDirName = options.stateDirName ?? ".lemma";
+  const verification = inspectMemorySync(root, { stateDirName });
+  if (!verification.ok) {
+    throw new MemoryValidationError("Plan version listing requires verified Test Memory", {
+      issues: verification.issues.length,
+    });
+  }
+  return verification.records
+    .map((record) => record.entry)
+    .filter((entry) => entry.kind === "plan" && entry.plan_version?.plan_id === planId)
+    .map((entry) => {
+      const link = parsePlanLink(entry, planId);
+      return {
+        entry_id: entry.id,
+        version: link.version,
+        previous_version: link.previous_version,
+        plan_digest: link.plan_digest,
+        status: entry.status,
+        scope: entry.scope,
+        link,
+      } satisfies PlanVersionSnapshot;
+    })
+    .sort((a, b) => a.version - b.version);
+}
+
+/** Latest verified plan version for a plan id, regardless of status. */
+export function readLatestPlanVersion(
+  root: string,
+  planId: string,
+  options: { stateDirName?: string } = {},
+): PlanVersionSnapshot | null {
+  return listPlanVersions(root, planId, options).at(-1) ?? null;
 }
 
 /** Deterministic, hashed comparison of two active plan versions. */

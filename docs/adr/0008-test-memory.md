@@ -176,6 +176,7 @@ the orchestrator owns ordering, budget, scoring, and the kill switch.
 | LEM-237 | `pnpm exec vitest run packages/core/test/memory/staleness.test.ts` |
 | LEM-238 | `pnpm exec vitest run packages/core/test/memory/signatures.test.ts` |
 | LEM-239 | `pnpm exec vitest run packages/core/test/memory/plan-versions.test.ts packages/cli/test/memory-plan-diff.test.ts` |
+| LEM-240 | `pnpm exec vitest run packages/core/test/memory/delta-planning.test.ts` |
 | LEM-243 | `pnpm exec vitest run packages/browser/test/checkpoint-resume.test.ts` |
 | LEM-248 | `pnpm exec vitest run packages/agent/test/memory-proposal.test.ts` |
 | LEM-253 | Manual plan: `docs/manual-testing-test-memory.md` |

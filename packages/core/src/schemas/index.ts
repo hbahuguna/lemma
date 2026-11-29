@@ -14,6 +14,7 @@ export * from "./gaps-suppressions.js";
 export * from "./staleness.js";
 export * from "./signatures.js";
 export * from "./plan-versions.js";
+export * from "./delta-planning.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -55,6 +56,7 @@ import {
   PlanVersionDiffV1Schema,
   TestPlanLinkV1Schema,
 } from "./plan-versions.js";
+import { DeltaTestPlanV1Schema } from "./delta-planning.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -698,6 +700,12 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/plan-diff.v1.schema.json",
       title: "Lemma plan version diff v1",
       ...defs("PlanVersionDiffV1", PlanVersionDiffV1Schema),
+    },
+    "schemas/memory/delta-test-plan.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/delta-test-plan.v1.schema.json",
+      title: "Lemma delta test plan v1",
+      ...defs("DeltaTestPlanV1", DeltaTestPlanV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",
