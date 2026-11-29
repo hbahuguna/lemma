@@ -29,6 +29,7 @@ export type ErrorCode =
   | "operator_interrupt"
   | "model_invocation_unavailable"
   | "provenance_error"
+  | "evidence_provenance"
   | "run_error";
 
 export interface ErrorPayload {

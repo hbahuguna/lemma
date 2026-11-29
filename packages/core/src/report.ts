@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { now } from "./determinism.js";
 import { EvidenceStore } from "./evidence.js";
 import { applyEvidenceLevelsToFindings } from "./evidence-level.js";
-import { ProvenanceError } from "./errors.js";
 import {
   CheckStatus,
   Severity,
@@ -351,7 +350,6 @@ export function buildReport(
     provenanceProof.recomputed = { score: recomputed.score, band: recomputed.band, gate: recomputed.gate };
     provenanceProof.reported = { score: confidence?.score, band: confidence?.band, gate: confidence?.gate };
 
-    let manifestVerification: Record<string, unknown> | null = null;
     let manifestOk = false;
     const root = buildOptions.root ? path.resolve(buildOptions.root) : (() => {
       const evDir = typeof state.evidence_dir === "string" ? state.evidence_dir : "";
@@ -367,7 +365,6 @@ export function buildReport(
           ...(buildOptions.signingKey !== undefined ? { signingKey: buildOptions.signingKey } : {}),
         });
         const v = store.verifySync();
-        manifestVerification = v as unknown as Record<string, unknown>;
         manifestOk = v.tampered !== true && v.signature_valid === true;
         provenanceProof.checked = true;
         provenanceProof.manifest_verified = manifestOk;

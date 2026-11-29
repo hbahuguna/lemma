@@ -6,7 +6,6 @@
  * score, a decision, or an evidence entry. No host SDK or LLM client is
  * imported here; see docs/adr/0007-checkpoint-orchestration-and-hard-gates.md.
  */
-import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { HarnessError, ModelInvocationUnavailableError, StateError } from "../errors.js";
@@ -540,11 +539,19 @@ export class CheckpointOrchestrator {
           const effectiveIntegrity = integrityResult ?? (this.testIntegrity
             ? { status: "pass" as GateStatus, reasons: ["test integrity baseline not yet captured"], evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs], evaluator: "lemma:test-integrity-v1" }
             : { status: "pass" as GateStatus, reasons: ["test integrity port not configured"], evidence_refs: ["deterministic:baseline", ...baseline.evidence_refs], evaluator: "lemma:test-integrity-v1" });
+          const normalizedDriverResponse = driverResponse
+            ? {
+                summary: driverResponse.summary,
+                commands: driverResponse.commands ?? [],
+                decision: driverResponse.decision ?? "continue",
+                evidence_refs: driverResponse.evidence_refs ?? [],
+              }
+            : null;
           const gateContext = {
             plan,
             checkpoint,
             baseline,
-            driverResponse,
+            driverResponse: normalizedDriverResponse,
             testIntegrity: effectiveIntegrity,
             ...(this.reviewGate ? { review: this.reviewGate } : {}),
             ...(this.humanSignoffGate ? { humanSignoff: this.humanSignoffGate } : {}),

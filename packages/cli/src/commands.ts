@@ -425,12 +425,12 @@ export const orchestrateCommand: CliCommandHandler = async (argv, io) => {
   return {
     exitCode: result.decision === "hold" ? EXIT_CODES.policyThresholdFailed : runResult.exitCode ?? EXIT_CODES.pass,
     stdoutJson: {
+      ...result,
       ok: true,
       schema_version: CHECKPOINT_RUN_SCHEMA,
       command: "orchestrate",
       mode: "run",
       checkpoint_plan: result.plan,
-      ...result,
     },
   };
 };
@@ -597,12 +597,12 @@ export const replayCommand: CliCommandHandler = async (argv) => {
     report = JSON.parse(await fs.readFile(reportPath, "utf8"));
   } catch (err) {
     throw new StateError(`Failed to read replay report: ${reportPath}`, {
-      code: "invalid_state",
+      code: "state_error",
       details: { path: reportPath, error: err instanceof Error ? err.message : String(err) },
     });
   }
   if (!report || typeof report !== "object" || Array.isArray(report)) {
-    throw new StateError("Replay report must be a JSON object", { code: "invalid_state", details: { path: reportPath } });
+    throw new StateError("Replay report must be a JSON object", { code: "state_error", details: { path: reportPath } });
   }
   const result = replayReport({
     report: report as Record<string, unknown>,

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 
 import { EvidenceStore, sha256Bytes } from "./evidence.js";
 import { planChecks } from "./checks.js";
-import { normalizeTarget, CheckStatus, type Check, type Finding, type RunStateDomain } from "./models.js";
+import { normalizeTarget, CheckStatus, type Check, type RunStateDomain } from "./models.js";
 import { recordCheckOutcome } from "./outcomes.js";
 import { checkOwnership, loadPersonas, type Persona } from "./personas.js";
 import { analyzeRisk } from "./risk.js";
@@ -154,7 +154,8 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
       if (!inventory) inventory = await discoverInventory(root);
       evidence = new EvidenceStore(ctx.store.root, ctx.state.run_id);
       await evidence.init();
-      const runner = new StaticCheckRunner(root, inventory, evidence);
+      const ev = evidence;
+      const runner = new StaticCheckRunner(root, inventory, ev);
       if (!Array.isArray((ctx.state as any).findings)) (ctx.state as any).findings = [];
       if (!Array.isArray((ctx.state as any).blockers)) (ctx.state as any).blockers = [];
       if (!Array.isArray((ctx.state as any).invalid_findings)) (ctx.state as any).invalid_findings = [];
@@ -162,7 +163,7 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
       if (!(ctx.state as any).contract_failure_streaks || typeof (ctx.state as any).contract_failure_streaks !== "object") (ctx.state as any).contract_failure_streaks = {};
       if (!Array.isArray((ctx.state as any).degraded_personas)) (ctx.state as any).degraded_personas = [];
       const personaById = new Map(personas.map((p) => [p.id, p]));
-      const evidenceRunPrefix = path.relative(evidence.root, evidence.runDir).split(path.sep).join("/") + "/";
+      const evidenceRunPrefix = path.relative(ev.root, ev.runDir).split(path.sep).join("/") + "/";
       const validateEvidencePath = (p: string): { ok: true } | { ok: false; error: string } => {
         const rel = String(p ?? "").replace(/\\/g, "/");
         if (!rel || rel.startsWith("/") || rel.split("/").includes("..")) {
@@ -171,9 +172,9 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
         if (!rel.startsWith(evidenceRunPrefix)) {
           return { ok: false, error: `evidence path outside run evidence dir: ${rel}` };
         }
-        const abs = path.join(evidence.root, rel.split("/").join(path.sep));
+        const abs = path.join(ev.root, rel.split("/").join(path.sep));
         const resolvedAbs = path.resolve(abs);
-        const resolvedRoot = path.resolve(evidence.root);
+        const resolvedRoot = path.resolve(ev.root);
         const relFromRoot = path.relative(resolvedRoot, resolvedAbs);
         if (relFromRoot.startsWith("..") || path.isAbsolute(relFromRoot)) {
           return { ok: false, error: `evidence path escapes root: ${rel}` };
@@ -181,7 +182,7 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
         if (!existsSync(resolvedAbs)) {
           return { ok: false, error: `evidence path missing: ${rel}` };
         }
-        const expected = evidence.getEntries().find((e) => e.path === rel)?.sha256;
+        const expected = ev.getEntries().find((e) => e.path === rel)?.sha256;
         if (!expected) {
           return { ok: false, error: `evidence path not in manifest: ${rel}` };
         }

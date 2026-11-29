@@ -275,7 +275,7 @@ export function findForbiddenModelCommandFlags(args: readonly string[]): string[
   const hits: string[] = [];
   for (const arg of args) {
     const token = String(arg || "");
-    const name = token.startsWith("--") ? token.split("=", 1)[0] : token;
+    const name = token.startsWith("--") ? (token.split("=", 1)[0] ?? token) : token;
     if (FORBIDDEN_MODEL_COMMAND_FLAGS.has(name)) hits.push(name);
   }
   return [...new Set(hits)];

@@ -57,9 +57,9 @@ export function createAgentCheckpointDriver(
         const state = await runStrictJudgeLoop({
           goal: `Checkpoint ${request.checkpoint.id}: ${request.checkpoint.title}. ${request.instruction}`,
           initialArgs: ["report"],
-          initialEnv: options.initialEnv,
-          personasDir: options.personasDir,
-          cwd: options.cwd,
+          ...(options.initialEnv !== undefined ? { initialEnv: options.initialEnv } : {}),
+          ...(options.personasDir !== undefined ? { personasDir: options.personasDir } : {}),
+          ...(options.cwd !== undefined ? { cwd: options.cwd } : {}),
           stateKey: `${options.stateKeyPrefix ?? "agent-checkpoint"}:${request.checkpoint.id}:${request.run_id}`,
           maxIterations: options.maxIterations ?? 2,
           minHarnessRuns: 1,

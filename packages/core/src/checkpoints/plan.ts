@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { HarnessError, StateError } from "../errors.js";
-import { now } from "../determinism.js";
 
 export const CHECKPOINT_PLAN_SCHEMA = "lemma.checkpoint-plan/v1" as const;
 
@@ -221,7 +220,7 @@ export function assertCheckpointResumeContext(
   const mismatches: string[] = [];
   const keys: Array<keyof CheckpointResumeContextValue> = ["seed", "clock_mode", "run_size", "execution_mode", "registry_fingerprint"];
   for (const key of keys) {
-    if (saved[key] !== requested[key]) mismatches.push(key);
+    if (saved[key] !== requested[key]) mismatches.push(String(key));
   }
   if (mismatches.length > 0) {
     throw new StateError("Checkpoint resume context does not match the saved checkpoint run", {
