@@ -298,6 +298,48 @@
                   ],
                   "additionalProperties": true
                 },
+                "signature": {
+                  "type": "object",
+                  "properties": {
+                    "fingerprint": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{16,64}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "owner": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature/properties/title"
+                    },
+                    "reason": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature/properties/title"
+                    },
+                    "finding_ids": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature/properties/title"
+                      },
+                      "minItems": 1
+                    },
+                    "evidence_paths": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature/properties/title"
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "fingerprint",
+                    "title",
+                    "owner",
+                    "reason",
+                    "finding_ids",
+                    "evidence_paths"
+                  ],
+                  "additionalProperties": true
+                },
                 "kind": {
                   "type": "string",
                   "const": "plan"
@@ -365,6 +407,9 @@
                 },
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
                 "kind": {
                   "type": "string",
@@ -434,6 +479,9 @@
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
                 "kind": {
                   "type": "string",
                   "const": "coverage"
@@ -501,6 +549,9 @@
                 },
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
                 "kind": {
                   "type": "string",
@@ -570,6 +621,9 @@
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
                 "kind": {
                   "type": "string",
                   "const": "gap"
@@ -637,6 +691,9 @@
                 },
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
                 "kind": {
                   "type": "string",
@@ -706,6 +763,9 @@
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
                 "kind": {
                   "type": "string",
                   "const": "signature"
@@ -773,6 +833,9 @@
                 },
                 "suppression": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
                 },
                 "kind": {
                   "type": "string",

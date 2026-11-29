@@ -12,6 +12,7 @@ export * from "./memory.js";
 export * from "./coverage.js";
 export * from "./gaps-suppressions.js";
 export * from "./staleness.js";
+export * from "./signatures.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -45,6 +46,10 @@ import {
   TestSuppressionLinkV1Schema,
 } from "./gaps-suppressions.js";
 import { MemoryStalenessReportV1Schema } from "./staleness.js";
+import {
+  FailureSignatureCatalogV1Schema,
+  FailureSignatureLinkV1Schema,
+} from "./signatures.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -664,6 +669,18 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/memory-staleness.v1.schema.json",
       title: "Lemma memory staleness report v1",
       ...defs("MemoryStalenessReportV1", MemoryStalenessReportV1Schema),
+    },
+    "schemas/memory/failure-signature.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/failure-signature.v1.schema.json",
+      title: "Lemma failure signature link v1",
+      ...defs("FailureSignatureLinkV1", FailureSignatureLinkV1Schema),
+    },
+    "schemas/memory/failure-signature-catalog.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/failure-signature-catalog.v1.schema.json",
+      title: "Lemma failure signature catalog v1",
+      ...defs("FailureSignatureCatalogV1", FailureSignatureCatalogV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

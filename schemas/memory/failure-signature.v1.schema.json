@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/failure-signature.v1.schema.json",
+  "title": "Lemma failure signature link v1",
+  "$ref": "#/definitions/FailureSignatureLinkV1",
+  "definitions": {
+    "FailureSignatureLinkV1": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{16,64}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/definitions/FailureSignatureLinkV1/properties/title"
+        },
+        "reason": {
+          "$ref": "#/definitions/FailureSignatureLinkV1/properties/title"
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FailureSignatureLinkV1/properties/title"
+          },
+          "minItems": 1
+        },
+        "evidence_paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FailureSignatureLinkV1/properties/title"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "fingerprint",
+        "title",
+        "owner",
+        "reason",
+        "finding_ids",
+        "evidence_paths"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

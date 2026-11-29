@@ -5,6 +5,7 @@ import {
   TestGapLinkV1Schema,
   TestSuppressionLinkV1Schema,
 } from "./gaps-suppressions.js";
+import { FailureSignatureLinkV1Schema } from "./signatures.js";
 
 export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
 
@@ -65,6 +66,7 @@ const MemoryEntryBaseV1Schema = z.object({
   coverage: CoverageLinkV1Schema.optional(),
   gap: TestGapLinkV1Schema.optional(),
   suppression: TestSuppressionLinkV1Schema.optional(),
+  signature: FailureSignatureLinkV1Schema.optional(),
 }).passthrough();
 
 export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
@@ -120,4 +122,5 @@ export interface TestMemoryEntryInput {
   coverage?: z.input<typeof CoverageLinkV1Schema>;
   gap?: z.input<typeof TestGapLinkV1Schema>;
   suppression?: z.input<typeof TestSuppressionLinkV1Schema>;
+  signature?: z.input<typeof FailureSignatureLinkV1Schema>;
 }

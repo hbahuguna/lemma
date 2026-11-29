@@ -583,7 +583,7 @@ remain in Backlog until promoted.
 | LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Done |
 | LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Done |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Done |
-| LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
+| LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Done |
 | LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Backlog |
 | LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Backlog |
 | LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Backlog |
@@ -3842,6 +3842,25 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 5 tests PASS; regression 16 files / 80 tests PASS; generated schema check PASS (36 schemas); targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-237-staleness-detection-test-output.txt`.
 - **Evidence:** `packages/core/src/schemas/staleness.ts`, `packages/core/src/memory/staleness.ts`, `packages/core/test/memory/staleness.test.ts`, `schemas/memory/memory-staleness.v1.schema.json`, `schemas/memory/test-memory.v1.schema.json`, `docs/parity/evidence/LEM-237-staleness-detection-test-output.txt`. Decision Log `DL43`.
 
+### LEM-238 — Add failure-signature catalog and dedupe
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P2
+- **Points:** 5
+- **Depends on:** LEM-235, LEM-045
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-237. Acceptance test: `pnpm exec vitest run packages/core/test/memory/signatures.test.ts`. Completed with 1 file / 5 tests passing; regression 17 files / 85 tests plus LEM-045 1 file / 7 tests passing.
+- **Description:** Add a core-owned failure-signature catalog that groups repeat findings by the LEM-045 fingerprint for triage dedupe. Memory annotations explain a signature with owner/reason and hashed evidence; the catalog lists every underlying finding id and evidence ref and never removes, downgrades, or replaces the original finding.
+- **Acceptance Criteria:**
+  - [x] Additive `lemma.failure-signature/v1` link and `lemma.failure-signature-catalog/v1` snapshot schemas with generated JSON Schemas.
+  - [x] `buildFailureSignatureCatalog()` groups findings by LEM-045 `findingFingerprint()` and annotates groups from verified memory entries.
+  - [x] Every catalog group preserves all finding ids and evidence refs, exposes `occurrence_count`, and is explicitly non-authoritative (`severity_override_allowed: false`).
+  - [x] Broken memory links, missing evidence, and missing finding ids produce typed issues and never validate the annotation.
+  - [x] Free text is redacted before hashing/persistence; tampered memory fails closed; legacy entries without signature links remain valid.
+  - [x] The catalog does not mutate findings, score, gate, decision, or persisted state.
+- **Verification:** acceptance 1 file / 5 tests PASS; regression 17 files / 85 tests PASS; LEM-045 invalid-findings 1 file / 7 tests PASS (run separately to avoid combined-suite timeout); generated schema check PASS (38 schemas); targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-238-failure-signature-catalog-test-output.txt`.
+- **Evidence:** `packages/core/src/schemas/signatures.ts`, `packages/core/src/memory/signatures.ts`, `packages/core/test/memory/signatures.test.ts`, `schemas/memory/failure-signature.v1.schema.json`, `schemas/memory/failure-signature-catalog.v1.schema.json`, `docs/parity/evidence/LEM-238-failure-signature-catalog-test-output.txt`. Decision Log `DL44`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3924,6 +3943,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL41 | 2026-11-29 | LEM-235 adds an additive `lemma.test-coverage/v1` link to `lemma.test-memory/v1` entries and a `lemma.coverage-ledger/v1` snapshot built on demand by `buildCoverageLedger()`. Coverage entries live in the existing hashed NDJSON log, so memory digest and replay cover them without a second store. Links are verified against existing `test_case` entries, evidence refs/ manifests, and an optional report's finding ids and decision; broken links become typed issues. | The ledger explains coverage without becoming a second scoring engine; candidate/stale/retired links are visible but never count as validated coverage. All link free text is redacted before hashing and persistence. | Revisit if coverage needs persisted snapshots or new link kinds; that requires a versioned schema change and a new task. |
 | DL42 | 2026-11-29 | LEM-236 adds additive `lemma.test-gap/v1` and `lemma.test-suppression/v1` links plus a `lemma.gaps-suppressions-ledger/v1` snapshot built by `buildGapsSuppressionsLedger()`. Gaps carry blocked/skipped/errored/refused reason, owner, detail, unblock action, and `counts_as_pass: false`; suppressions carry owner, reason, evidence, expiry or invalidation trigger, and `severity_override_allowed: false`. The LEM-069 `.lemma/suppressions.json` store is read as a legacy source without mutation and never marked validated. | Gap and suppression ledgers explain coverage gaps and annotations only; they cannot create passes, lower severity, change score/gate/decision, or mutate findings. Free text is redacted before hashing and persistence, and tampered memory fails closed. | Revisit if suppression expiry semantics or invalidation triggers change; that requires a versioned schema change and a new task. |
 | DL43 | 2026-11-29 | LEM-237 adds an optional `registry_fingerprint` scope dimension to `lemma.test-memory/v1` and `MemoryScopeContext`, plus `lemma.memory-staleness/v1`, `detectStaleMemory()`, `sweepStaleMemory()`, and `memoryScopeFromRunState()`. Drift is reported by field name for root hash, target, build SHA, viewport, persona, and LEM-021 registry fingerprint; sweeping uses the shared append-only lifecycle to mark active entries `stale`. | Staleness is core-owned and deterministic. Historical stale/retired records are never rewritten, stale passes cannot be promoted or reused, and drift reports never expose drifted values. Detection and sweeping do not mutate score, gate, decision, findings, or evidence. | Revisit when a run automatically supplies source/build context to memory; that wiring requires a new task and must keep `lemma run` stdout machine-only. |
+| DL44 | 2026-11-29 | LEM-238 adds `lemma.failure-signature/v1` memory links and `buildFailureSignatureCatalog()` with `lemma.failure-signature-catalog/v1`. Findings are grouped by the LEM-045 `findingFingerprint()` for triage dedupe; memory annotations carry owner/reason and hashed evidence. Catalog groups expose `occurrence_count`, preserve every finding id and evidence path, and set `triage_deduped: true` with `severity_override_allowed: false`. | Signature dedupe is an explanation aid only. It never removes, downgrades, or replaces an underlying finding, and it cannot change score, gate, decision, or persisted state. Broken links and unknown finding ids become typed issues; free text is redacted before hashing/persistence. | Revisit if signatures should drive automatic suppression; that requires a new task, explicit evidence policy, and a versioned contract change. |
 
 ## Done
 

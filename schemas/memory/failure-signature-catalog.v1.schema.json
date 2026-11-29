@@ -1,0 +1,184 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/failure-signature-catalog.v1.schema.json",
+  "title": "Lemma failure signature catalog v1",
+  "$ref": "#/definitions/FailureSignatureCatalogV1",
+  "definitions": {
+    "FailureSignatureCatalogV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.failure-signature-catalog/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "finding_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signature_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "signatures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fingerprint": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{16,64}$"
+              },
+              "title": {
+                "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+              },
+              "owner": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "finding_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                }
+              },
+              "finding_evidence_paths": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                }
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "memory_entry_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                }
+              },
+              "occurrence_count": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "validated": {
+                "type": "boolean"
+              },
+              "triage_deduped": {
+                "type": "boolean",
+                "const": true
+              },
+              "severity_override_allowed": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "fingerprint",
+              "title",
+              "owner",
+              "reason",
+              "finding_ids",
+              "finding_evidence_paths",
+              "evidence",
+              "memory_entry_ids",
+              "occurrence_count",
+              "validated",
+              "triage_deduped",
+              "severity_override_allowed"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_signature",
+                  "signature_not_validated",
+                  "missing_evidence",
+                  "evidence_verification_failed",
+                  "finding_not_found",
+                  "duplicate_signature_entry"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/FailureSignatureCatalogV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "finding_count",
+        "signature_count",
+        "duplicate_count",
+        "signatures",
+        "issues"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

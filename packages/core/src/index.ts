@@ -15,6 +15,7 @@ export * from "./memory/diff.js";
 export * from "./memory/coverage.js";
 export * from "./memory/gaps-suppressions.js";
 export * from "./memory/staleness.js";
+export * from "./memory/signatures.js";
 export * from "./workflows.js";
 export * from "./models.js";
 export * from "./checks.js";

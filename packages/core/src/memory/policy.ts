@@ -6,6 +6,7 @@ import type {
   TestGapLinkV1Schema,
   TestSuppressionLinkV1Schema,
 } from "../schemas/gaps-suppressions.js";
+import type { FailureSignatureLinkV1Schema } from "../schemas/signatures.js";
 import type {
   MemoryRefV1Schema,
   MemoryScopeV1Schema,
@@ -39,6 +40,7 @@ type MemoryScopeInput = z.input<typeof MemoryScopeV1Schema>;
 type CoverageLinkInput = z.input<typeof CoverageLinkV1Schema>;
 type TestGapLinkInput = z.input<typeof TestGapLinkV1Schema>;
 type TestSuppressionLinkInput = z.input<typeof TestSuppressionLinkV1Schema>;
+type FailureSignatureLinkInput = z.input<typeof FailureSignatureLinkV1Schema>;
 
 /** Normalize a scope through the LEM-008 engine before comparing or persisting. */
 export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
@@ -70,6 +72,9 @@ const GAP_LINK_FIELDS = [
 ] as const;
 const SUPPRESSION_LINK_FIELDS = [
   "fingerprint", "owner", "reason", "evidence_paths", "expires_at", "invalidation_triggers",
+] as const;
+const SIGNATURE_LINK_FIELDS = [
+  "fingerprint", "title", "owner", "reason", "finding_ids", "evidence_paths",
 ] as const;
 
 function redactPassthroughFields(
@@ -117,6 +122,18 @@ function redactSuppressionLink(link: TestSuppressionLinkInput): TestSuppressionL
   };
 }
 
+function redactSignatureLink(link: FailureSignatureLinkInput): FailureSignatureLinkInput {
+  return {
+    ...redactPassthroughFields(link, SIGNATURE_LINK_FIELDS),
+    fingerprint: redactText(link.fingerprint),
+    title: redactText(link.title),
+    owner: redactText(link.owner),
+    reason: redactText(link.reason),
+    finding_ids: link.finding_ids.map((value) => redactText(value)),
+    evidence_paths: link.evidence_paths.map((value) => redactText(value)),
+  };
+}
+
 /**
  * Apply the shared LEM-008 engine to every free-text field before hashing,
  * validation, or persistence. Identifiers and hashes are redacted defensively
@@ -142,6 +159,7 @@ export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryE
   if (input.coverage !== undefined) result.coverage = redactCoverageLink(input.coverage);
   if (input.gap !== undefined) result.gap = redactGapLink(input.gap);
   if (input.suppression !== undefined) result.suppression = redactSuppressionLink(input.suppression);
+  if (input.signature !== undefined) result.signature = redactSignatureLink(input.signature);
   return result;
 }
 

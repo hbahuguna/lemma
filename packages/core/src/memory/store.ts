@@ -123,6 +123,7 @@ function toEntryInput(entry: TestMemoryEntryV1): TestMemoryEntryInput {
   if (entry.coverage !== undefined) input.coverage = entry.coverage;
   if (entry.gap !== undefined) input.gap = entry.gap;
   if (entry.suppression !== undefined) input.suppression = entry.suppression;
+  if (entry.signature !== undefined) input.signature = entry.signature;
   return input;
 }
 
