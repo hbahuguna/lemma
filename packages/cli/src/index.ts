@@ -15,7 +15,12 @@ export const CLI_VERSION = "0.0.0" as const;
 
 export * from "./errors.js";
 export { CliUsageError, type CliCommandResult, type CliCommandHandler, type CliCommandSpec } from "./index-types.js";
-export { coreCommandSpecs } from "./commands.js";
+export {
+  coreCommandSpecs,
+  runCommand,
+  runCommandWithDeps,
+  type RunCommandDeps,
+} from "./commands.js";
 
 export function createCommandRegistry(specs: CliCommandSpec[] = []): Map<string, CliCommandSpec> {
   const registry = new Map<string, CliCommandSpec>();

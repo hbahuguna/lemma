@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/state/run-progress.v1.schema.json",
+  "title": "Lemma run progress v1",
+  "$ref": "#/definitions/RunProgressV1",
+  "definitions": {
+    "RunProgressV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.run-progress/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "event": {
+          "type": "string",
+          "enum": [
+            "phase_started",
+            "phase_completed",
+            "phase_skipped",
+            "phase_halted",
+            "run_timed_out",
+            "run_halted",
+            "run_completed"
+          ]
+        },
+        "phase": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "$ref": "#/definitions/RunProgressV1/properties/run_id"
+        },
+        "at": {
+          "$ref": "#/definitions/RunProgressV1/properties/run_id"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "event",
+        "phase",
+        "message",
+        "at",
+        "reason"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

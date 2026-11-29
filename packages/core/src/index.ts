@@ -20,6 +20,7 @@ export * from "./memory/plan-versions.js";
 export * from "./memory/delta-planning.js";
 export * from "./memory/selector-registry.js";
 export * from "./memory/interaction-recipes.js";
+export * from "./partial-report.js";
 export * from "./workflows.js";
 export * from "./models.js";
 export * from "./checks.js";

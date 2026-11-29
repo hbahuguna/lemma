@@ -1,0 +1,187 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/report/partial-report.v1.schema.json",
+  "title": "Lemma partial report v1",
+  "$ref": "#/definitions/PartialReportV1",
+  "definitions": {
+    "PartialReportV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.partial-report/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "timeout",
+            "interrupt",
+            "halt"
+          ]
+        },
+        "phases": {
+          "type": "object",
+          "properties": {
+            "completed": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+              }
+            },
+            "interrupted": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+              }
+            },
+            "not_started": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+              }
+            }
+          },
+          "required": [
+            "completed",
+            "interrupted",
+            "not_started"
+          ],
+          "additionalProperties": true
+        },
+        "viewports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "route_key": {
+                "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+              },
+              "viewport_key": {
+                "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "interrupted",
+                  "not_started",
+                  "halted"
+                ]
+              },
+              "counts_as_pass": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "required": [
+              "route_key",
+              "viewport_key",
+              "status",
+              "counts_as_pass",
+              "evidence"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "checkpoint_digest": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PartialReportV1/properties/viewports/items/properties/evidence/items/properties/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resume": {
+          "type": "object",
+          "properties": {
+            "allowed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "ready",
+                "complete",
+                "halted",
+                "context_mismatch",
+                "empty",
+                "unavailable"
+              ]
+            },
+            "completed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "route_key": {
+                    "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+                  },
+                  "viewport_key": {
+                    "$ref": "#/definitions/PartialReportV1/properties/generated_at"
+                  }
+                },
+                "required": [
+                  "route_key",
+                  "viewport_key"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "pending": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/PartialReportV1/properties/resume/properties/completed/items"
+              }
+            }
+          },
+          "required": [
+            "allowed",
+            "reason",
+            "completed",
+            "pending"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "run_id",
+        "reason",
+        "phases",
+        "viewports",
+        "checkpoint_digest",
+        "resume"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-244.** It is the lowest-numbered ready card after LEM-243; LEM-245 is also unblocked but lower priority.
+**Next: LEM-245.** It is the lowest-numbered ready card after LEM-244; LEM-246 is also unblocked but lower priority.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -95,7 +95,7 @@ Backlog: LEM-230–LEM-253.
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | LEM-243 | Browser checkpoint/resume ledger per route and viewport | P1 | 8 | LEM-232, LEM-219 | Done |
-| LEM-244 | Stream progress to stderr and write partial report on timeout | P1 | 5 | LEM-243 | Backlog |
+| LEM-244 | Stream progress to stderr and write partial report on timeout | P1 | 5 | LEM-243 | Done |
 | LEM-245 | Clean up CDP sessions and detect stale profiles | P1 | 5 | LEM-243, LEM-050 | Backlog |
 | LEM-246 | Browser trace replay with drift/tamper detection | P2 | 8 | LEM-244, LEM-226 | Backlog |
 
@@ -387,6 +387,20 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Checkpoints join `memory_digest` and replay; score/gate/decision/findings are untouched.
 - **Verification:** acceptance 1 file / 5 tests PASS; regression 22 files / 97 tests PASS (LEM-255 failures excluded); generated schema check PASS (48 schemas); core and browser builds PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-243-browser-checkpoint-ledger-test-output.txt`.
 - **Evidence:** `packages/core/src/schemas/browser-checkpoints.ts`, `packages/browser/src/checkpoint-ledger.ts`, `packages/browser/test/checkpoint-resume.test.ts`, `schemas/memory/browser-checkpoint.v1.schema.json`, `schemas/memory/browser-checkpoint-ledger.v1.schema.json`, `schemas/memory/browser-resume-plan.v1.schema.json`, Decision Log `DL49`.
+
+### LEM-244 — Stream progress to stderr and write partial report on timeout
+
+- **Status:** Done
+- **Depends on:** LEM-243
+- **Acceptance test:** `pnpm exec vitest run packages/cli/test/run-timeout.test.ts packages/core/test/partial-report.test.ts packages/browser/test/checkpoint-resume.test.ts`
+- **Acceptance criteria:**
+  - [x] Add run-progress and partial-report schemas with generated JSON Schemas.
+  - [x] `lemma run --timeout-ms <n>` streams deterministic progress to stderr and respects `--quiet`.
+  - [x] Timeout halts the run, skips remaining work, emits `run_timed_out`, and never auto-resumes.
+  - [x] Partial report names completed/interrupted/not-started phases and uses LEM-243 ledger evidence without fabrication.
+  - [x] stdout remains one JSON report; partial data is additive and cannot change score/gate/decision/findings.
+  - [x] Tests use injected signals and frozen clocks with no secrets or wall-clock sleeps.
+- **Evidence:** acceptance 3 files / 10 tests PASS; regression 15 files / 73 tests PASS; schema generation 50 files; targeted ESLint PASS for new files; browser, CLI dependency graph, and core builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-244-partial-report-test-output.txt` and Decision Log `DL50`.
 
 ## Definition of Done for Every Card
 

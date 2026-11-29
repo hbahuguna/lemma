@@ -35,6 +35,7 @@ import {
   SuppressionStore,
   buildJunit,
   buildReport,
+  buildPartialReport,
   buildSarif,
   buildTestPlan,
   decisionForState,
@@ -71,11 +72,19 @@ import {
   redactText,
   type MemoryScopeContext,
   type MemoryVerification,
+  type PhaseHandlers,
+  type RunProgressV1,
   type RunStateDomain,
   type TestMemoryEntryV1,
 } from "@lemma/core";
 
-import { CliUsageError, type CliCommandHandler, type CliCommandSpec, type CliIO } from "./index-types.js";
+import {
+  CliUsageError,
+  type CliCommandHandler,
+  type CliCommandResult,
+  type CliCommandSpec,
+  type CliIO,
+} from "./index-types.js";
 import { createCliCheckpointDriver, readDriverConfig } from "./checkpoint-driver.js";
 import { demoCommand } from "./demo.js";
 import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS, isHostId, type HostId } from "@lemma/adapters-sdk";
@@ -113,6 +122,12 @@ function toInt(value: string | undefined, flag: string): number {
   if (value === undefined) throw new CliUsageError(`Missing value for ${flag}`, { flag });
   const n = Number(value);
   if (!Number.isInteger(n)) throw new CliUsageError(`Invalid integer for ${flag}: ${value}`, { flag, value });
+  return n;
+}
+
+function toPositiveInt(value: string | undefined, flag: string): number {
+  const n = toInt(value, flag);
+  if (n <= 0) throw new CliUsageError(`${flag} must be a positive integer`, { flag, value });
   return n;
 }
 
@@ -303,7 +318,18 @@ export function legacyBrowserRunArgs(flags: Record<string, string | boolean | st
   return args;
 }
 
-export const runCommand: CliCommandHandler = async (argv, io) => {
+export interface RunCommandDeps {
+  /** Injected cancellation source for deterministic timeout tests and hosts. */
+  signal?: AbortSignal | undefined;
+  /** Optional phase-handler overrides; defaults fill every unowned phase. */
+  handlers?: Partial<PhaseHandlers> | undefined;
+}
+
+export async function runCommandWithDeps(
+  argv: string[],
+  io: CliIO,
+  deps: RunCommandDeps = {},
+): Promise<CliCommandResult> {
   const { flags } = parseArgs(argv);
   const targetRaw = getString(flags, "target", "t");
   if (!targetRaw) throw new CliUsageError("Missing required --target", { flag: "target" });
@@ -321,6 +347,8 @@ export const runCommand: CliCommandHandler = async (argv, io) => {
   const quiet = getBool(flags, "quiet");
   const maxChecksStr = getString(flags, "max-checks");
   const maxChecks = maxChecksStr !== undefined ? toInt(maxChecksStr, "--max-checks") : 100;
+  const timeoutMsStr = getString(flags, "timeout-ms");
+  const timeoutMs = timeoutMsStr !== undefined ? toPositiveInt(timeoutMsStr, "--timeout-ms") : undefined;
   const runSize = (getString(flags, "run-size", "runSize") ?? "large") as "quick" | "medium" | "large";
   const deterministic = getBool(flags, "deterministic");
   const seedStr = getString(flags, "seed");
@@ -347,12 +375,18 @@ export const runCommand: CliCommandHandler = async (argv, io) => {
   };
   const personasDirArg = getString(flags, "personas-dir");
   const resolvedPersonasDir = resolvePersonasDir(root, personasDirArg);
+  const defaultHandlers = createDefaultPhaseHandlers({
+    personasDir: resolvedPersonasDir,
+    noBrowser: getBool(flags, "no-browser"),
+  });
+  const onProgress = quiet ? undefined : (event: RunProgressV1): void => {
+    const phase = event.phase ? ` ${event.phase}` : "";
+    io.stderr(`[lemma] ${event.event}${phase}: ${event.message}\n`);
+  };
   const orch = new Orchestrator({
     store,
-    handlers: createDefaultPhaseHandlers({
-      personasDir: resolvedPersonasDir,
-      noBrowser: getBool(flags, "no-browser"),
-    }),
+    handlers: deps.handlers ? { ...defaultHandlers, ...deps.handlers } : defaultHandlers,
+    onProgress,
   });
   log(resume ? "Resuming run..." : "Starting run...");
   const state = await orch.run({
@@ -368,12 +402,18 @@ export const runCommand: CliCommandHandler = async (argv, io) => {
     ...(seed !== undefined ? { seed } : {}),
     ...(clockMode ? { clockMode } : {}),
     ...(frozenClock !== undefined ? { frozenClock } : {}),
+    ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+    ...(deps.signal !== undefined ? { signal: deps.signal } : {}),
   });
   if (keepRuns !== undefined) {
     await store.prune({ keepRuns });
   }
 
   const report = await loadReportForState(root, state);
+  if (state.status === RunStatus.HALTED && /timed out/i.test(state.halted_reason)) {
+    const generatedAt = typeof report.generated_at === "string" ? report.generated_at : coreNow();
+    report.partial = await buildPartialReport(root, state, { reason: "timeout", generatedAt });
+  }
   if (output) {
     const outPath = path.isAbsolute(output) ? output : path.resolve(process.cwd(), output);
     await fs.mkdir(path.dirname(outPath), { recursive: true });
@@ -403,7 +443,9 @@ export const runCommand: CliCommandHandler = async (argv, io) => {
   else if (state.status === RunStatus.FAILED) exitCode = EXIT_CODES.harnessError;
 
   return { exitCode, stdoutJson: report };
-};
+}
+
+export const runCommand: CliCommandHandler = async (argv, io) => runCommandWithDeps(argv, io);
 
 /**
  * LEM-221: checkpoint entry point. `--plan-only` is pure plan derivation;

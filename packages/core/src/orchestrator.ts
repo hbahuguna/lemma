@@ -37,6 +37,12 @@ import {
   type PhaseName as WorkflowPhaseName,
   type Workflow,
 } from "./workflows.js";
+import {
+  RUN_PROGRESS_SCHEMA_VERSION,
+  RunProgressV1Schema,
+  type RunProgressEvent,
+  type RunProgressV1,
+} from "./schemas/run-progress.js";
 
 export interface OrchestratorBudget {
   maxChecks: number;
@@ -64,6 +70,10 @@ export interface OrchestratorRunOptions {
   mode?: string;
   runSize?: string;
   run_size?: string;
+  /** Positive timeout in milliseconds. Creates an AbortSignal for this run. */
+  timeoutMs?: number | undefined;
+  /** External cancel source; useful for tests and host integrations. */
+  signal?: AbortSignal | undefined;
 }
 
 export interface PhaseHandlerContext {
@@ -91,7 +101,9 @@ export interface PhaseHandlers {
 
 export interface OrchestratorConfig {
   store: StateStore;
-  handlers?: PhaseHandlers;
+  handlers?: PhaseHandlers | undefined;
+  /** Receives signed progress lines. Caller owns rendering; core owns ordering. */
+  onProgress?: ((event: RunProgressV1) => void) | undefined;
 }
 
 function phaseFromWorkflow(name: WorkflowPhaseName, workflow: Workflow): Phase {
@@ -111,6 +123,44 @@ function validateBudget(options: OrchestratorRunOptions): OrchestratorBudget {
     throw new HarnessError("maxChecks must be a positive integer");
   }
   return { maxChecks };
+}
+
+function abortMessage(options: OrchestratorRunOptions): string {
+  if (!options.signal?.aborted) return "";
+  // Never persist or render a caller-supplied abort reason; it may contain a secret.
+  return options.timeoutMs === undefined
+    ? "Run timed out"
+    : `Run timed out after ${options.timeoutMs}ms`;
+}
+
+function timeoutSignal(options: OrchestratorRunOptions): {
+  signal: AbortSignal | undefined;
+  cleanup: () => void;
+} {
+  if (options.timeoutMs === undefined && options.signal === undefined) {
+    return { signal: undefined, cleanup: () => undefined };
+  }
+  if (options.timeoutMs !== undefined
+    && (!Number.isInteger(options.timeoutMs) || options.timeoutMs <= 0)) {
+    throw new HarnessError("timeoutMs must be a positive integer");
+  }
+  const controller = new AbortController();
+  const external = options.signal;
+  const onExternalAbort = (): void => {
+    if (!controller.signal.aborted) controller.abort(external?.reason ?? "Run timed out");
+  };
+  if (external?.aborted) onExternalAbort();
+  else external?.addEventListener("abort", onExternalAbort, { once: true });
+  const timer = options.timeoutMs === undefined
+    ? undefined
+    : setTimeout(() => controller.abort(`Run timed out after ${options.timeoutMs}ms`), options.timeoutMs);
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      if (timer !== undefined) clearTimeout(timer);
+      external?.removeEventListener("abort", onExternalAbort);
+    },
+  };
 }
 
 function markRemainingPhasesSkipped(state: RunStateDomain, fromIndex: number, reason: string): void {
@@ -223,15 +273,23 @@ function prepareResumeState(state: RunStateDomain, requestedTarget: Target): voi
 export class Orchestrator {
   private readonly store: StateStore;
   private readonly handlers: PhaseHandlers;
+  private readonly onProgress: ((event: RunProgressV1) => void) | undefined;
 
   constructor(config: OrchestratorConfig) {
     this.store = config.store;
     this.handlers = config.handlers ?? {};
+    this.onProgress = config.onProgress;
   }
 
   async run(options: OrchestratorRunOptions): Promise<RunStateDomain> {
-    if (options.resume) return this.resume(options);
-    return this.runNew(options);
+    const timer = timeoutSignal(options);
+    try {
+      const withSignal: OrchestratorRunOptions = { ...options, signal: timer.signal };
+      if (options.resume) return await this.resume(withSignal);
+      return await this.runNew(withSignal);
+    } finally {
+      timer.cleanup();
+    }
   }
 
   private wantsDeterminism(options: OrchestratorRunOptions): boolean {
@@ -437,6 +495,40 @@ export class Orchestrator {
       await this.store.appendEvent({ run_id: state.run_id, ...event });
     };
     const isKillRequested = async (): Promise<string | null> => this.store.killRequest();
+
+    let progressSequence = 0;
+    const announcedSkipped = new Set<string>();
+    const progress = (
+      event: RunProgressEvent,
+      phase: string | null,
+      message: string,
+      reason: string | null = null,
+    ): void => {
+      const payload = RunProgressV1Schema.parse({
+        schema_version: RUN_PROGRESS_SCHEMA_VERSION,
+        run_id: state.run_id,
+        sequence: ++progressSequence,
+        event,
+        phase,
+        message,
+        at: now(),
+        reason,
+      });
+      if (!this.onProgress) return;
+      try {
+        this.onProgress(payload);
+      } catch {
+        // Progress rendering is host-owned best effort and cannot change the run.
+      }
+    };
+    const announceSkipped = (): void => {
+      for (const item of state.phases) {
+        if (item.status !== PhaseStatus.SKIPPED || announcedSkipped.has(item.name)) continue;
+        announcedSkipped.add(item.name);
+        progress("phase_skipped", item.name, `Phase ${item.name} skipped`, state.halted_reason || null);
+      }
+    };
+
     const triggerHalt = async (reason: string, manual = false): Promise<void> => {
       if (state.kill_switch.triggered) return;
       state.kill_switch = {
@@ -450,6 +542,7 @@ export class Orchestrator {
       state.halted_reason = reason;
       state.completed_at = now();
       await appendEvent({ event: "kill_switch_triggered", reason, manual, timestamp: now() });
+      progress("run_halted", null, "Run halted", reason);
       await persist();
     };
 
@@ -470,6 +563,18 @@ export class Orchestrator {
           const reason = state.halted_reason || killReason || "Kill switch triggered";
           if (!state.kill_switch.triggered) await triggerHalt(reason, Boolean(killReason));
           markRemainingPhasesSkipped(state, phaseIndex, reason);
+          announceSkipped();
+          await persist();
+          break;
+        }
+
+        const timeoutBefore = abortMessage(resolvedOptions);
+        if (timeoutBefore) {
+          await triggerHalt(timeoutBefore, false);
+          markRemainingPhasesSkipped(state, phaseIndex, timeoutBefore);
+          await appendEvent({ event: "run_timed_out", reason: timeoutBefore });
+          progress("run_timed_out", null, "Run timed out; partial state saved", timeoutBefore);
+          announceSkipped();
           await persist();
           break;
         }
@@ -484,6 +589,7 @@ export class Orchestrator {
         phase.completed_at = null;
         await appendEvent({ event: "phase_started", phase: phaseName });
         await persist();
+        progress("phase_started", phaseName, `Phase ${phaseName} started`);
 
         const ctx: PhaseHandlerContext = {
           store: this.store,
@@ -505,6 +611,21 @@ export class Orchestrator {
             phase.summary = "No handler registered";
           }
 
+          const timeoutAfter = abortMessage(resolvedOptions);
+          if (timeoutAfter) {
+            await triggerHalt(timeoutAfter, false);
+            phase.status = PhaseStatus.HALTED;
+            phase.completed_at = now();
+            phase.summary = phase.summary || timeoutAfter;
+            markRemainingPhasesSkipped(state, phaseIndex + 1, timeoutAfter);
+            await appendEvent({ event: "run_timed_out", reason: timeoutAfter });
+            await appendEvent({ event: "phase_halted", phase: phaseName, reason: timeoutAfter });
+            progress("run_timed_out", phaseName, "Run timed out; partial state saved", timeoutAfter);
+            announceSkipped();
+            await persist();
+            break;
+          }
+
           const midKill = await isKillRequested();
           if (midKill && !state.kill_switch.triggered) {
             await triggerHalt(midKill, true);
@@ -516,6 +637,8 @@ export class Orchestrator {
             phase.summary = phase.summary || state.halted_reason || "Halted by kill switch";
             markRemainingPhasesSkipped(state, phaseIndex + 1, state.halted_reason || "Kill switch triggered");
             await appendEvent({ event: "phase_halted", phase: phaseName, reason: state.halted_reason });
+            progress("phase_halted", phaseName, `Phase ${phaseName} halted`, state.halted_reason || null);
+            announceSkipped();
             await persist();
             break;
           }
@@ -525,11 +648,13 @@ export class Orchestrator {
           phase.completed_at = now();
           await appendEvent({ event: "phase_completed", phase: phaseName });
           await persist();
+          progress("phase_completed", phaseName, `Phase ${phaseName} completed`);
         } catch (err) {
           if (state.kill_switch.triggered) {
             phase.status = PhaseStatus.HALTED;
             phase.completed_at = now();
             markRemainingPhasesSkipped(state, phaseIndex + 1, state.halted_reason || "Kill switch triggered");
+            announceSkipped();
             await persist();
             break;
           }
@@ -561,6 +686,7 @@ export class Orchestrator {
         if (allCompleted) {
           state.status = RunStatus.COMPLETED;
           state.completed_at = state.completed_at ?? now();
+          progress("run_completed", null, "Run completed");
         }
       }
 

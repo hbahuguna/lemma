@@ -71,7 +71,7 @@ node packages/cli/dist/cli.js prune --keep-runs 10
 ```
 
 > Notes: `lemma run` requires `--target`. Additional flags (e.g. `--root`,
-> `--intent`, `--max-checks`, `--resume`, `--seed`, `--clock-mode`,
+> `--intent`, `--max-checks`, `--timeout-ms`, `--resume`, `--seed`, `--clock-mode`,
 > `--frozen-clock`, `--output`, `--quiet`, `--keep-runs`, `--fail-on`,
 > `--min-score`) are supported as implemented by the CLI/core; use command help
 > for the current surface in your build.
