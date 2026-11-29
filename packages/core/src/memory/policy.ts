@@ -8,6 +8,7 @@ import type {
 } from "../schemas/gaps-suppressions.js";
 import type { FailureSignatureLinkV1Schema } from "../schemas/signatures.js";
 import type { TestPlanLinkV1Schema } from "../schemas/plan-versions.js";
+import type { TestSelectorLinkV1Schema } from "../schemas/selector-registry.js";
 import type {
   MemoryRefV1Schema,
   MemoryScopeV1Schema,
@@ -43,6 +44,7 @@ type TestGapLinkInput = z.input<typeof TestGapLinkV1Schema>;
 type TestSuppressionLinkInput = z.input<typeof TestSuppressionLinkV1Schema>;
 type FailureSignatureLinkInput = z.input<typeof FailureSignatureLinkV1Schema>;
 type TestPlanLinkInput = z.input<typeof TestPlanLinkV1Schema>;
+type TestSelectorLinkInput = z.input<typeof TestSelectorLinkV1Schema>;
 
 /** Normalize a scope through the LEM-008 engine before comparing or persisting. */
 export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
@@ -81,6 +83,12 @@ const SIGNATURE_LINK_FIELDS = [
 const PLAN_LINK_FIELDS = [
   "plan_id", "version", "previous_version", "plan_digest", "intent", "profile",
   "title", "scenario_ids", "scenario_count", "snapshot",
+] as const;
+const SELECTOR_LINK_FIELDS = [
+  "semantic_id", "feature_id", "selector_hint", "origin", "approval",
+] as const;
+const SELECTOR_APPROVAL_FIELDS = [
+  "owner", "reason", "evidence_paths", "expires_at", "invalidation_triggers",
 ] as const;
 
 function redactPassthroughFields(
@@ -156,6 +164,25 @@ function redactPlanLink(link: TestPlanLinkInput): TestPlanLinkInput {
   };
 }
 
+function redactSelectorLink(link: TestSelectorLinkInput): TestSelectorLinkInput {
+  const approval = link.approval === null ? null : {
+    ...redactPassthroughFields(link.approval, SELECTOR_APPROVAL_FIELDS),
+    owner: redactText(link.approval.owner),
+    reason: redactText(link.approval.reason),
+    evidence_paths: link.approval.evidence_paths.map((value) => redactText(value)),
+    expires_at: redactNullable(link.approval.expires_at),
+    invalidation_triggers: link.approval.invalidation_triggers.map((value) => redactText(value)),
+  };
+  return {
+    ...redactPassthroughFields(link, SELECTOR_LINK_FIELDS),
+    semantic_id: redactText(link.semantic_id),
+    feature_id: redactNullable(link.feature_id),
+    selector_hint: redactText(link.selector_hint),
+    origin: link.origin,
+    approval,
+  };
+}
+
 /**
  * Apply the shared LEM-008 engine to every free-text field before hashing,
  * validation, or persistence. Identifiers and hashes are redacted defensively
@@ -183,6 +210,7 @@ export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryE
   if (input.suppression !== undefined) result.suppression = redactSuppressionLink(input.suppression);
   if (input.signature !== undefined) result.signature = redactSignatureLink(input.signature);
   if (input.plan_version !== undefined) result.plan_version = redactPlanLink(input.plan_version);
+  if (input.selector !== undefined) result.selector = redactSelectorLink(input.selector);
   return result;
 }
 

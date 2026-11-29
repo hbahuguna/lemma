@@ -15,6 +15,7 @@ export * from "./staleness.js";
 export * from "./signatures.js";
 export * from "./plan-versions.js";
 export * from "./delta-planning.js";
+export * from "./selector-registry.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -57,6 +58,10 @@ import {
   TestPlanLinkV1Schema,
 } from "./plan-versions.js";
 import { DeltaTestPlanV1Schema } from "./delta-planning.js";
+import {
+  SelectorRegistryV1Schema,
+  TestSelectorLinkV1Schema,
+} from "./selector-registry.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -706,6 +711,18 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/delta-test-plan.v1.schema.json",
       title: "Lemma delta test plan v1",
       ...defs("DeltaTestPlanV1", DeltaTestPlanV1Schema),
+    },
+    "schemas/memory/test-selector.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/test-selector.v1.schema.json",
+      title: "Lemma test selector link v1",
+      ...defs("TestSelectorLinkV1", TestSelectorLinkV1Schema),
+    },
+    "schemas/memory/selector-registry.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/selector-registry.v1.schema.json",
+      title: "Lemma selector registry v1",
+      ...defs("SelectorRegistryV1", SelectorRegistryV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

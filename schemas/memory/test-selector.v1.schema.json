@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/test-selector.v1.schema.json",
+  "title": "Lemma test selector link v1",
+  "$ref": "#/definitions/TestSelectorLinkV1",
+  "definitions": {
+    "TestSelectorLinkV1": {
+      "type": "object",
+      "properties": {
+        "semantic_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature_id": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TestSelectorLinkV1/properties/semantic_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "selector_hint": {
+          "$ref": "#/definitions/TestSelectorLinkV1/properties/semantic_id"
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "source_stable",
+            "source_heuristic",
+            "approved_fallback"
+          ]
+        },
+        "approval": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "owner": {
+                  "$ref": "#/definitions/TestSelectorLinkV1/properties/semantic_id"
+                },
+                "reason": {
+                  "$ref": "#/definitions/TestSelectorLinkV1/properties/semantic_id"
+                },
+                "evidence_paths": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/TestSelectorLinkV1/properties/semantic_id"
+                  },
+                  "minItems": 1
+                },
+                "expires_at": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "invalidation_triggers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/TestSelectorLinkV1/properties/semantic_id"
+                  }
+                }
+              },
+              "required": [
+                "owner",
+                "reason",
+                "evidence_paths",
+                "expires_at",
+                "invalidation_triggers"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "semantic_id",
+        "feature_id",
+        "selector_hint",
+        "origin",
+        "approval"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

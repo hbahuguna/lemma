@@ -1,0 +1,276 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/selector-registry.v1.schema.json",
+  "title": "Lemma selector registry v1",
+  "$ref": "#/definitions/SelectorRegistryV1",
+  "definitions": {
+    "SelectorRegistryV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.selector-registry/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "registry_fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "feature_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entry_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "validated_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usable_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registry": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "semantic_id": {
+                "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+              },
+              "feature_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+              },
+              "route": {
+                "type": "string"
+              },
+              "label_digest": {
+                "$ref": "#/definitions/SelectorRegistryV1/properties/registry_fingerprint"
+              },
+              "selector_hint": {
+                "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+              },
+              "selector_digest": {
+                "$ref": "#/definitions/SelectorRegistryV1/properties/registry_fingerprint"
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "source_stable",
+                  "source_heuristic",
+                  "approved_fallback"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "source",
+                  "approved_fallback",
+                  "blocked_fallback"
+                ]
+              },
+              "approval": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "owner": {
+                        "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                      },
+                      "reason": {
+                        "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                      },
+                      "evidence_paths": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                        },
+                        "minItems": 1
+                      },
+                      "expires_at": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "invalidation_triggers": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                        }
+                      }
+                    },
+                    "required": [
+                      "owner",
+                      "reason",
+                      "evidence_paths",
+                      "expires_at",
+                      "invalidation_triggers"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "$ref": "#/definitions/SelectorRegistryV1/properties/registry_fingerprint"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "source_ref": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "line"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "validated": {
+                "type": "boolean"
+              },
+              "usable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "entry_id",
+              "semantic_id",
+              "feature_id",
+              "kind",
+              "route",
+              "label_digest",
+              "selector_hint",
+              "selector_digest",
+              "origin",
+              "status",
+              "approval",
+              "evidence",
+              "source_ref",
+              "validated",
+              "usable"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_link",
+                  "missing_selector",
+                  "duplicate_semantic_id",
+                  "unknown_semantic_id",
+                  "missing_approval",
+                  "approval_not_validated",
+                  "approval_not_human",
+                  "invalid_approval",
+                  "evidence_missing",
+                  "evidence_verification_failed",
+                  "expired",
+                  "invalidated",
+                  "duplicate_approval"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/SelectorRegistryV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "registry_fingerprint",
+        "feature_count",
+        "entry_count",
+        "validated_count",
+        "usable_count",
+        "registry",
+        "issues"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

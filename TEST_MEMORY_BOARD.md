@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-241.** It is the lowest-numbered ready card now that LEM-240 is `Done`.
+**Next: LEM-242.** It is the lowest-numbered ready card now that LEM-241 is `Done`.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-241 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240 | — |
+| LEM-242 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -85,7 +85,7 @@ Backlog: LEM-230–LEM-253.
 | --- | --- | --- | --- | --- | --- |
 | LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Done |
 | LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Done |
-| LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Backlog |
+| LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Done |
 | LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Backlog |
 
 ### E29: Browser Resume and Robustness
@@ -345,6 +345,20 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] No finding, score, gate, decision, or persisted state mutation.
 - **Verification:** acceptance 1 file / 4 tests PASS; regression 18 files / 83 tests PASS (pre-existing `report-contract` schema failure excluded, tracked as LEM-255); generated schema check PASS (41 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-240-delta-test-planning-test-output.txt`.
 - **Evidence produced:** `packages/core/src/schemas/delta-planning.ts`, `packages/core/src/memory/delta-planning.ts`, `packages/core/src/memory/plan-versions.ts`, `packages/core/test/memory/delta-planning.test.ts`, `schemas/memory/delta-test-plan.v1.schema.json`, Decision Log `DL46`.
+
+### LEM-241 — Stable semantic test IDs and selector registry with approval-gated fallbacks
+
+- **Status:** Done
+- **Depends on:** LEM-235, LEM-208
+- **Acceptance test:** `pnpm exec vitest run packages/core/test/memory/selector-registry.test.ts`
+- **Acceptance criteria:**
+  - [x] `lemma.test-selector/v1` and `lemma.selector-registry/v1` schemas and a read-only registry builder are added.
+  - [x] Semantic ids derive from kind/route/normalized label without line numbers and persist labels only as digests.
+  - [x] Source selectors are classified as stable or heuristic; fallbacks require human approval, evidence, and expiry/invalidation.
+  - [x] Broken, duplicate, tampered, or expired entries emit typed issues and are never validated.
+  - [x] No mutation of score, gate, decision, findings, or persisted state.
+- **Verification:** acceptance 1 file / 4 tests PASS; regression 20 files / 88 tests PASS (pre-existing `schemas.test.ts` and `report-contract` failures excluded, tracked as LEM-255); generated schema check PASS (43 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-241-selector-registry-test-output.txt`.
+- **Evidence produced:** `packages/core/src/schemas/selector-registry.ts`, `packages/core/src/memory/selector-registry.ts`, `packages/core/src/memory/policy.ts`, `packages/core/src/memory/store.ts`, `packages/core/test/memory/selector-registry.test.ts`, `schemas/memory/test-selector.v1.schema.json`, `schemas/memory/selector-registry.v1.schema.json`, `schemas/memory/test-memory.v1.schema.json`, Decision Log `DL47`.
 
 ## Definition of Done for Every Card
 

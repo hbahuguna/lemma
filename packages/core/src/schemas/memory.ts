@@ -7,6 +7,7 @@ import {
 } from "./gaps-suppressions.js";
 import { FailureSignatureLinkV1Schema } from "./signatures.js";
 import { TestPlanLinkV1Schema } from "./plan-versions.js";
+import { TestSelectorLinkV1Schema } from "./selector-registry.js";
 
 export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
 
@@ -18,6 +19,7 @@ export const TEST_MEMORY_KINDS = [
   "gap",
   "suppression",
   "signature",
+  "selector",
   "recipe",
 ] as const;
 
@@ -69,6 +71,7 @@ const MemoryEntryBaseV1Schema = z.object({
   suppression: TestSuppressionLinkV1Schema.optional(),
   signature: FailureSignatureLinkV1Schema.optional(),
   plan_version: TestPlanLinkV1Schema.optional(),
+  selector: TestSelectorLinkV1Schema.optional(),
 }).passthrough();
 
 export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
@@ -79,6 +82,7 @@ export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("gap") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("suppression") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("signature") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("selector") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("recipe") }),
 ]);
 
@@ -126,4 +130,5 @@ export interface TestMemoryEntryInput {
   suppression?: z.input<typeof TestSuppressionLinkV1Schema>;
   signature?: z.input<typeof FailureSignatureLinkV1Schema>;
   plan_version?: z.input<typeof TestPlanLinkV1Schema>;
+  selector?: z.input<typeof TestSelectorLinkV1Schema>;
 }
