@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229 | — |
+| — | — | LEM-229, LEM-230 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -60,7 +60,7 @@ Backlog: LEM-230–LEM-253.
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
-| LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Backlog |
+| LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Done |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
@@ -165,7 +165,7 @@ Detailed now because they form the first executable path. Only LEM-229 is
 
 ### LEM-230 — Add versioned Test Memory schema and atomic append-only store
 
-- **Status:** Backlog
+- **Status:** Done — 2 files / 9 tests passing; ESLint clean; evidence `docs/parity/evidence/LEM-230-test-memory-store-test-output.txt`.
 - **Depends on:** LEM-229, LEM-010
 - **Acceptance test I will run:**
 
@@ -176,18 +176,18 @@ Detailed now because they form the first executable path. Only LEM-229 is
   ```
 
 - **Acceptance criteria:**
-  - [ ] `lemma.test-memory/v1` zod schema and JSON Schema define a discriminated
+  - [x] `lemma.test-memory/v1` zod schema and JSON Schema define a discriminated
         `kind` (`plan`, `test_case`, `fact`, `gap`, `suppression`, `signature`,
         `recipe`) and `status` (`candidate`, `validated`, `stale`, `retired`).
-  - [ ] Every entry carries `id`, `kind`, `status`, `scope`, `source_refs`,
+  - [x] Every entry carries `id`, `kind`, `status`, `scope`, `source_refs`,
         `evidence_refs`, `provenance`, and an injected-clock `created_at`.
-  - [ ] Store is append-only NDJSON at `.lemma/memory/entries.ndjson`; all writes
+  - [x] Store is append-only NDJSON at `.lemma/memory/entries.ndjson`; all writes
         use the shared atomic-write primitive and shared file lock.
-  - [ ] A crash-injection test proves no half-written entry is visible.
-  - [ ] A concurrent-append test proves entries are serialized and ordered.
-  - [ ] `lemma memory verify` validates schema and entry hashes; tampered entries
-        produce a typed `MemoryValidationError`.
-  - [ ] Public API has no `any` without written justification.
+  - [x] A crash-injection test proves no half-written entry is visible.
+  - [x] A concurrent-append test proves entries are serialized and ordered.
+  - [x] Core `verifyMemory` validates schema and entry hashes; tampered entries
+        produce a typed `MemoryValidationError`. The `lemma memory verify` CLI is LEM-234.
+  - [x] Public API has no `any` without written justification.
 
 - **Evidence to produce:**
   `packages/core/src/memory/`, `packages/core/test/memory/`,

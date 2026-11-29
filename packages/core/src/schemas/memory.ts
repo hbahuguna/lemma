@@ -1,0 +1,97 @@
+import { z } from "zod";
+
+export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
+
+export const TEST_MEMORY_KINDS = [
+  "plan",
+  "test_case",
+  "fact",
+  "gap",
+  "suppression",
+  "signature",
+  "recipe",
+] as const;
+
+export const TEST_MEMORY_STATUSES = [
+  "candidate",
+  "validated",
+  "stale",
+  "retired",
+] as const;
+
+const Sha256Schema = z.string().regex(/^[a-f0-9]{64}$/);
+
+export const MemoryScopeV1Schema = z.object({
+  root_hash: Sha256Schema,
+  target: z.string().min(1),
+  build_sha: z.string().nullable(),
+  viewport: z.string().nullable(),
+  persona: z.string().nullable(),
+}).passthrough();
+
+export const MemoryRefV1Schema = z.object({
+  path: z.string().min(1),
+  sha256: Sha256Schema,
+}).passthrough();
+
+export const MemoryProvenanceV1Schema = z.object({
+  source: z.enum(["core", "agent", "human"]),
+  run_id: z.string().min(1).nullable(),
+  actor: z.string().min(1).nullable(),
+  note: z.string().nullable(),
+}).passthrough();
+
+const MemoryEntryBaseV1Schema = z.object({
+  schema_version: z.literal(TEST_MEMORY_SCHEMA_VERSION),
+  id: z.string().min(1),
+  status: z.enum(TEST_MEMORY_STATUSES),
+  scope: MemoryScopeV1Schema,
+  source_refs: z.array(MemoryRefV1Schema),
+  evidence_refs: z.array(MemoryRefV1Schema),
+  provenance: MemoryProvenanceV1Schema,
+  created_at: z.string().min(1),
+  title: z.string().min(1),
+  body: z.string(),
+  tags: z.array(z.string()).optional(),
+  metadata: z.record(z.unknown()).optional(),
+}).passthrough();
+
+export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("plan") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("test_case") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("fact") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("gap") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("suppression") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("signature") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("recipe") }),
+]);
+
+export const TestMemoryRecordV1Schema = z.object({
+  schema_version: z.literal(TEST_MEMORY_SCHEMA_VERSION),
+  entry: TestMemoryEntryV1Schema,
+  entry_hash: Sha256Schema,
+}).strict();
+
+export type TestMemoryKind = (typeof TEST_MEMORY_KINDS)[number];
+export type TestMemoryStatus = (typeof TEST_MEMORY_STATUSES)[number];
+export type TestMemoryEntryV1 = z.infer<typeof TestMemoryEntryV1Schema>;
+export type TestMemoryRecordV1 = z.infer<typeof TestMemoryRecordV1Schema>;
+
+/**
+ * Caller-supplied fields. `schema_version` is added by the store; `created_at`
+ * is supplied by the injected clock unless explicitly provided by a test.
+ */
+export interface TestMemoryEntryInput {
+  id: string;
+  kind: TestMemoryKind;
+  status: TestMemoryStatus;
+  scope: z.input<typeof MemoryScopeV1Schema>;
+  source_refs: Array<z.input<typeof MemoryRefV1Schema>>;
+  evidence_refs: Array<z.input<typeof MemoryRefV1Schema>>;
+  provenance: z.input<typeof MemoryProvenanceV1Schema>;
+  created_at?: string;
+  title: string;
+  body: string;
+  tags?: string[];
+  metadata?: Record<string, unknown>;
+}

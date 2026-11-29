@@ -1,0 +1,40 @@
+$ pnpm exec vitest run packages/core/test/memory/store.test.ts packages/core/test/memory/schema.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/schema.test.ts (4 tests) 46ms
+ ✓ packages/core/test/memory/store.test.ts (5 tests) 980ms
+   ✓ LEM-230 append-only Test Memory store > serializes concurrent appends and preserves clock order in the log  514ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  17:13:03
+   Duration  5.23s (transform 1.66s, setup 0ms, collect 4.62s, tests 1.03s, environment 1ms, prepare 806ms)
+
+$ pnpm exec eslint packages/core/src/memory packages/core/test/memory
+$ pnpm exec vitest run packages/core/test/dependency-direction.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/dependency-direction.test.ts (3 tests) 61ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  17:13:23
+   Duration  2.19s (transform 83ms, setup 0ms, collect 80ms, tests 61ms, environment 0ms, prepare 295ms)
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS

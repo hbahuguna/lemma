@@ -8,6 +8,7 @@ export * from "./policy.js";
 export * from "./metering.js";
 export * from "./cloud.js";
 export * from "./checkpoints.js";
+export * from "./memory.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -33,6 +34,7 @@ import {
   RetentionPolicySchema,
 } from "./cloud.js";
 import { CheckpointPlanV1Schema } from "./checkpoints.js";
+import { TestMemoryRecordV1Schema } from "./memory.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -610,6 +612,12 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/checkpoints/checkpoint-plan.v1.schema.json",
       title: "Lemma checkpoint plan v1",
       ...defs("CheckpointPlanV1", CheckpointPlanV1Schema),
+    },
+    "schemas/memory/test-memory.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/test-memory.v1.schema.json",
+      title: "Lemma test memory v1",
+      ...defs("TestMemoryRecordV1", TestMemoryRecordV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

@@ -1,0 +1,558 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/test-memory.v1.schema.json",
+  "title": "Lemma test memory v1",
+  "$ref": "#/definitions/TestMemoryRecordV1",
+  "definitions": {
+    "TestMemoryRecordV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.test-memory/v1"
+        },
+        "entry": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "type": "string",
+                  "const": "lemma.test-memory/v1"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "candidate",
+                    "validated",
+                    "stale",
+                    "retired"
+                  ]
+                },
+                "scope": {
+                  "type": "object",
+                  "properties": {
+                    "root_hash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "target": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "build_sha": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "viewport": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "persona": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "root_hash",
+                    "target",
+                    "build_sha",
+                    "viewport",
+                    "persona"
+                  ],
+                  "additionalProperties": true
+                },
+                "source_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "sha256": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope/properties/root_hash"
+                      }
+                    },
+                    "required": [
+                      "path",
+                      "sha256"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs/items"
+                  }
+                },
+                "provenance": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "core",
+                        "agent",
+                        "human"
+                      ]
+                    },
+                    "run_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "actor": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "run_id",
+                    "actor",
+                    "note"
+                  ],
+                  "additionalProperties": true
+                },
+                "created_at": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "body": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "metadata": {
+                  "type": "object",
+                  "additionalProperties": {}
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "plan"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "test_case"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "fact"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "gap"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "suppression"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "signature"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "recipe"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            }
+          ]
+        },
+        "entry_hash": {
+          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope/properties/root_hash"
+        }
+      },
+      "required": [
+        "schema_version",
+        "entry",
+        "entry_hash"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

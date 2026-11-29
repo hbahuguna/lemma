@@ -30,7 +30,8 @@ export type ErrorCode =
   | "model_invocation_unavailable"
   | "provenance_error"
   | "evidence_provenance"
-  | "run_error";
+  | "run_error"
+  | "memory_validation";
 
 export interface ErrorPayload {
   ok: false;
@@ -88,6 +89,14 @@ export class ModelInvocationUnavailableError extends HarnessError {
   constructor(message = "Model invocation unavailable", details?: Record<string, unknown>) {
     super(message, { code: "model_invocation_unavailable", ...(details ? { details } : {}) });
     this.name = "ModelInvocationUnavailableError";
+  }
+}
+
+/** Test Memory schema, hash, or append-order verification failed. */
+export class MemoryValidationError extends HarnessError {
+  constructor(message: string, details?: Record<string, unknown>) {
+    super(message, { code: "memory_validation", ...(details ? { details } : {}) });
+    this.name = "MemoryValidationError";
   }
 }
 
