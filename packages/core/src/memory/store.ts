@@ -120,6 +120,7 @@ function toEntryInput(entry: TestMemoryEntryV1): TestMemoryEntryInput {
   };
   if (entry.tags !== undefined) input.tags = entry.tags;
   if (entry.metadata !== undefined) input.metadata = entry.metadata;
+  if (entry.coverage !== undefined) input.coverage = entry.coverage;
   return input;
 }
 

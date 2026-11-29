@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/test-coverage.v1.schema.json",
+  "title": "Lemma test coverage link v1",
+  "$ref": "#/definitions/CoverageLinkV1",
+  "definitions": {
+    "CoverageLinkV1": {
+      "type": "object",
+      "properties": {
+        "feature_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "test_id": {
+          "$ref": "#/definitions/CoverageLinkV1/properties/feature_id"
+        },
+        "evidence_paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CoverageLinkV1/properties/feature_id"
+          },
+          "minItems": 1
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CoverageLinkV1/properties/feature_id"
+          }
+        },
+        "decision": {
+          "$ref": "#/definitions/CoverageLinkV1/properties/feature_id"
+        }
+      },
+      "required": [
+        "feature_id",
+        "test_id",
+        "evidence_paths",
+        "finding_ids",
+        "decision"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,10 +1,13 @@
 import { z } from "zod";
 
+import { CoverageLinkV1Schema } from "./coverage.js";
+
 export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
 
 export const TEST_MEMORY_KINDS = [
   "plan",
   "test_case",
+  "coverage",
   "fact",
   "gap",
   "suppression",
@@ -54,11 +57,13 @@ const MemoryEntryBaseV1Schema = z.object({
   body: z.string(),
   tags: z.array(z.string()).optional(),
   metadata: z.record(z.unknown()).optional(),
+  coverage: CoverageLinkV1Schema.optional(),
 }).passthrough();
 
 export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("plan") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("test_case") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("coverage") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("fact") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("gap") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("suppression") }),
@@ -105,4 +110,5 @@ export interface TestMemoryEntryInput {
   body: string;
   tags?: string[];
   metadata?: Record<string, unknown>;
+  coverage?: z.input<typeof CoverageLinkV1Schema>;
 }

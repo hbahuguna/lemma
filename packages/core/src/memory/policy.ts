@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import { redactText, redactUnknown, sanitizeUrl } from "../redaction.js";
+import type { CoverageLinkV1Schema } from "../schemas/coverage.js";
 import type {
   MemoryRefV1Schema,
   MemoryScopeV1Schema,
@@ -28,6 +29,7 @@ function redactNullable(value: string | null): string | null {
 }
 
 type MemoryScopeInput = z.input<typeof MemoryScopeV1Schema>;
+type CoverageLinkInput = z.input<typeof CoverageLinkV1Schema>;
 
 /** Normalize a scope through the LEM-008 engine before comparing or persisting. */
 export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
@@ -48,6 +50,17 @@ function redactMetadata(metadata: Record<string, unknown>): Record<string, unkno
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(metadata)) out[key] = redactUnknown(value, key);
   return out;
+}
+
+function redactCoverageLink(link: CoverageLinkInput): CoverageLinkInput {
+  return {
+    ...link,
+    feature_id: redactText(link.feature_id),
+    test_id: redactText(link.test_id),
+    evidence_paths: link.evidence_paths.map((value) => redactText(value)),
+    finding_ids: link.finding_ids.map((value) => redactText(value)),
+    decision: redactText(link.decision),
+  };
 }
 
 /**
@@ -72,6 +85,7 @@ export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryE
   };
   if (input.tags !== undefined) result.tags = input.tags.map((tag) => redactText(tag));
   if (input.metadata !== undefined) result.metadata = redactMetadata(input.metadata);
+  if (input.coverage !== undefined) result.coverage = redactCoverageLink(input.coverage);
   return result;
 }
 

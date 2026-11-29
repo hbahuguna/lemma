@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-235.** It is the lowest-numbered ready card now that LEM-234 is `Done`.
+**Next: LEM-236.** It is the lowest-numbered ready card now that LEM-235 is `Done`.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-235 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234 | — |
+| LEM-236 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -72,7 +72,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Backlog |
+| LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Done |
 | LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
 | LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
@@ -260,6 +260,19 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Missing log is a stable empty snapshot; commands never mutate `.lemma/`.
   - [x] Registered in CLI usage output and covered by `packages/cli/test/memory-commands.test.ts`.
 - **Evidence:** `packages/cli/src/commands.ts`, `packages/core/src/memory/diff.ts`, `packages/core/test/memory/diff.test.ts`, `packages/cli/test/memory-commands.test.ts`, `docs/parity/evidence/LEM-234-memory-read-commands-test-output.txt`, Decision Log `DL40`.
+
+### LEM-235 — Build coverage ledger linking feature → test → evidence → finding → decision
+
+- **Status:** Done — 2026-11-29. Acceptance 1 file / 6 tests PASS; memory/replay + CLI regression 11 files / 59 tests PASS; generated schema check, core build, and parity check PASS.
+- **Depends on:** LEM-233, LEM-234
+- **Acceptance criteria:**
+  - [x] `lemma.test-coverage/v1` link and `lemma.coverage-ledger/v1` snapshot schemas are versioned and generated.
+  - [x] Core builder emits deterministic feature-grouped records with test, evidence, finding, and decision links.
+  - [x] Broken links are typed issues and never count as validated coverage.
+  - [x] Candidate/stale/retired links are visible but not validated; no score or gate changes.
+  - [x] Existing v1 records stay valid and coverage entries participate in memory digest/replay.
+  - [x] Free text is redacted before hashing or persistence.
+- **Evidence:** `packages/core/src/schemas/coverage.ts`, `packages/core/src/memory/coverage.ts`, `packages/core/test/memory/coverage-ledger.test.ts`, `schemas/memory/test-coverage.v1.schema.json`, `schemas/memory/coverage-ledger.v1.schema.json`, `docs/parity/evidence/LEM-235-coverage-ledger-test-output.txt`, Decision Log `DL41`.
 
 ## Definition of Done for Every Card
 

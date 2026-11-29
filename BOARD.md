@@ -580,7 +580,7 @@ remain in Backlog until promoted.
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Done |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Done |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Done |
-| LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Backlog |
+| LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Done |
 | LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
 | LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
@@ -3785,6 +3785,25 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 9 tests PASS; core diff 1 file / 2 tests PASS; combined regression 10 files / 53 tests PASS; targeted ESLint clean for new files and new command lines; new-file typecheck clean; core + CLI build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-234-memory-read-commands-test-output.txt`.
 - **Evidence:** `packages/cli/src/commands.ts`, `packages/core/src/memory/diff.ts`, `packages/core/src/index.ts`, `packages/core/src/memory.ts`, `packages/core/test/memory/diff.test.ts`, `packages/cli/test/memory-commands.test.ts`, `docs/parity/evidence/LEM-234-memory-read-commands-test-output.txt`. Decision Log `DL40`.
 
+### LEM-235 — Build coverage ledger linking feature → test → evidence → finding → decision
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P1
+- **Points:** 8
+- **Depends on:** LEM-233, LEM-234
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-234. Acceptance test: `pnpm exec vitest run packages/core/test/memory/coverage-ledger.test.ts`. Completed with 1 file / 6 tests passing; memory/replay + CLI regression 11 files / 59 tests passing.
+- **Description:** Add a core-owned, deterministic coverage ledger as first-class Test Memory. An additive `lemma.test-coverage/v1` link on versioned memory entries connects feature → test case → evidence refs → finding ids → decision, and a `lemma.coverage-ledger/v1` snapshot is built on demand from verified entries. The ledger is an explanation aid only; it never changes score, gate, or decision.
+- **Acceptance Criteria:**
+  - [x] Additive `lemma.test-coverage/v1` link schema and `lemma.coverage-ledger/v1` snapshot schema are zod-checked and emitted as generated JSON Schemas.
+  - [x] `buildCoverageLedger()` reads verified memory entries and emits deterministic, feature-grouped records containing feature, test id/status, hashed evidence refs, finding ids, and decision.
+  - [x] A test link must reference an existing `test_case` entry; evidence paths must match that entry's evidence refs; finding ids and decision are verified against a report when one is supplied.
+  - [x] Broken links produce typed issues and never count as validated coverage; candidate/stale/retired links are visible but not validated.
+  - [x] Existing `lemma.test-memory/v1` records remain valid because the coverage field is optional; coverage entries are included in the memory digest and replay verification.
+  - [x] The ledger does not mutate score, gate, decision, or persisted state and contains no unredacted free text.
+- **Verification:** acceptance 1 file / 6 tests PASS; regression 11 files / 59 tests PASS; generated schema check PASS; targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Repository-wide baseline schema-test failures remain unchanged. Evidence: `docs/parity/evidence/LEM-235-coverage-ledger-test-output.txt`.
+- **Evidence:** `packages/core/src/schemas/memory.ts`, `packages/core/src/schemas/coverage.ts`, `packages/core/src/memory/coverage.ts`, `packages/core/src/memory/policy.ts`, `packages/core/test/memory/coverage-ledger.test.ts`, `schemas/memory/test-coverage.v1.schema.json`, `schemas/memory/coverage-ledger.v1.schema.json`, `docs/parity/evidence/LEM-235-coverage-ledger-test-output.txt`. Decision Log `DL41`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3864,6 +3883,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL38 | 2026-11-29 | LEM-232 adds additive `determinism.proof.memory_digest` (canonical SHA-256 of the verified memory snapshot, with a stable empty-snapshot digest) and makes `lemma replay` verify report + evidence + memory. Drift, tamper, verification failure, or a missing digest against populated memory is a `determinism.proof.memory_digest` diff and nonzero result; a legacy report without the digest is equal only to an empty store. | Makes memory part of the deterministic proof without letting it change score, gate, or findings. Legacy reports are not silently treated as equal to populated memory. | Revisit if the digest algorithm or snapshot definition changes; that requires a versioned report field, not retyping the existing one. |
 | DL39 | 2026-11-29 | LEM-233 lifecycle: `propose()` creates only `candidate`; `promote()` verifies the recorded run's evidence manifest signature, path containment under `.lemma/evidence/<run_id>/`, and SHA-256 match before an append-only `candidate → validated` transition; `markStale()` records scope drift; `retire()` requires a reason. Transitions are additive record fields (`supersedes`, `transition`), preserve prior records, and are validated by `inspectMemoryRaw()`. Rejections use `MemoryLifecycleError`/`MemoryPromotionError` with reason codes and no artifact content. | Keeps promotion authority in core, prevents model memory from becoming evidence or a score input, and keeps the v1 store backward compatible. Fail-closed verification rejects duplicate ids without a valid transition. | Revisit if a new status or transition is added; it must be a versioned schema change with a conformance test. |
 | DL40 | 2026-11-29 | LEM-234 adds read-only `lemma memory status|show|verify|diff` commands. All emit one JSON object; `verify` checks schema, hashes, optional `--scope-json`, and evidence manifests for validated entries; `diff` compares a baseline root/log or report digest and emits field paths with SHA-256 value summaries. Core owns the diff logic in `src/memory/diff.ts`; the CLI only parses flags and renders JSON. | Operators can inspect durable memory without mutating it, and diffs cannot leak secret values through raw field content. Legacy report digests remain equal only to the empty snapshot, matching `lemma replay`. | Revisit if a new scope dimension or report digest field is added; scope contract stays versioned with `lemma.test-memory/v1`. |
+| DL41 | 2026-11-29 | LEM-235 adds an additive `lemma.test-coverage/v1` link to `lemma.test-memory/v1` entries and a `lemma.coverage-ledger/v1` snapshot built on demand by `buildCoverageLedger()`. Coverage entries live in the existing hashed NDJSON log, so memory digest and replay cover them without a second store. Links are verified against existing `test_case` entries, evidence refs/ manifests, and an optional report's finding ids and decision; broken links become typed issues. | The ledger explains coverage without becoming a second scoring engine; candidate/stale/retired links are visible but never count as validated coverage. All link free text is redacted before hashing and persistence. | Revisit if coverage needs persisted snapshots or new link kinds; that requires a versioned schema change and a new task. |
 
 ## Done
 

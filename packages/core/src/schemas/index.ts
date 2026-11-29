@@ -9,6 +9,7 @@ export * from "./metering.js";
 export * from "./cloud.js";
 export * from "./checkpoints.js";
 export * from "./memory.js";
+export * from "./coverage.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -35,6 +36,7 @@ import {
 } from "./cloud.js";
 import { CheckpointPlanV1Schema } from "./checkpoints.js";
 import { TestMemoryRecordV1Schema } from "./memory.js";
+import { CoverageLinkV1Schema, CoverageLedgerV1Schema } from "./coverage.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -618,6 +620,18 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/test-memory.v1.schema.json",
       title: "Lemma test memory v1",
       ...defs("TestMemoryRecordV1", TestMemoryRecordV1Schema),
+    },
+    "schemas/memory/test-coverage.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/test-coverage.v1.schema.json",
+      title: "Lemma test coverage link v1",
+      ...defs("CoverageLinkV1", CoverageLinkV1Schema),
+    },
+    "schemas/memory/coverage-ledger.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/coverage-ledger.v1.schema.json",
+      title: "Lemma coverage ledger v1",
+      ...defs("CoverageLedgerV1", CoverageLedgerV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

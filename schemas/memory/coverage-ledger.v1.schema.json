@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/coverage-ledger.v1.schema.json",
+  "title": "Lemma coverage ledger v1",
+  "$ref": "#/definitions/CoverageLedgerV1",
+  "definitions": {
+    "CoverageLedgerV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.coverage-ledger/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entry_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "validated_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+              },
+              "feature_id": {
+                "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+              },
+              "test_id": {
+                "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+              },
+              "test_status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "validated",
+                  "stale",
+                  "retired",
+                  "missing"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "finding_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+                }
+              },
+              "decision": {
+                "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+              },
+              "validated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "entry_id",
+              "feature_id",
+              "test_id",
+              "test_status",
+              "evidence",
+              "finding_ids",
+              "decision",
+              "validated"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_link",
+                  "test_not_found",
+                  "test_not_validated",
+                  "evidence_missing",
+                  "evidence_verification_failed",
+                  "finding_not_found",
+                  "decision_missing",
+                  "decision_mismatch",
+                  "coverage_not_validated",
+                  "invalid_report",
+                  "report_not_supplied"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/CoverageLedgerV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "entry_count",
+        "validated_count",
+        "coverage",
+        "issues"
+      ],
+      "additionalProperties": true
+    }
+  }
+}
