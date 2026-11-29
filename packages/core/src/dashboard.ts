@@ -21,14 +21,39 @@ export interface DashboardHandle {
   disabled?: boolean;
 }
 
+export interface DashboardPlanRouteContext {
+  root: string;
+  license?: unknown;
+  method?: string;
+  pathname?: string;
+  body?: unknown;
+}
+
+export interface DashboardPlanRouteResult {
+  status: number;
+  headers?: Record<string, string>;
+  body: unknown;
+  contentType?: string;
+}
+
+export type DashboardPlanRouteHandler = (
+  ctx: DashboardPlanRouteContext,
+) => Promise<DashboardPlanRouteResult>;
+
 export interface StartDashboardOptions {
   stateStore: StateStore;
   evidenceStore?: EvidenceStore;
   report?: unknown;
   host?: string;
   port?: number;
-  /** Pro license/entitlement context for Pro-only dashboard routes (e.g. /plan). */
+  /** Pro license/entitlement context passed to an injected Pro route handler. */
   proLicense?: unknown;
+  /**
+   * Pro-only `/plan` handler. Hosts wire `@lemma/pro`'s `handlePlanRoute`;
+   * core never imports the Pro package (DL17). Without a handler the route
+   * returns `pro_unavailable`.
+   */
+  planRouteHandler?: DashboardPlanRouteHandler;
   /** injectable for tests */
   now?: () => string;
 }
@@ -827,21 +852,14 @@ export async function startDashboard(options: StartDashboardOptions): Promise<Da
           return;
         }
         try {
-          // Dynamic import to keep Pro optional; core does not depend on @lemma/pro.
-          const mod: any = await import("@lemma/pro");
-          const handler = mod?.handlePlanRoute;
+          const handler = options.planRouteHandler;
           if (typeof handler !== "function") {
-            const err: any = mod?.ProUnavailableError ? new mod.ProUnavailableError("steered test plan (/plan)") : null;
-            if (err && typeof err.toPayload === "function") {
-              json(res, 403, err.toPayload());
-              return;
-            }
             json(res, 403, { ok: false, error: { type: "ProUnavailableError", code: "pro_unavailable", message: "Lemma Pro is required for steered test plan (/plan)." } });
             return;
           }
           let body: unknown = undefined;
           if (method === "POST") body = await readJsonBody(req).catch(() => ({}));
-          const out = await handler({ root: options.stateStore.root, license: (options as any).proLicense ?? null, method, pathname: reqUrl.pathname, body });
+          const out = await handler({ root: options.stateStore.root, license: options.proLicense ?? null, method, pathname: reqUrl.pathname, body });
           const status = typeof out?.status === "number" ? out.status : 200;
           const ctype = out?.contentType || (typeof out?.body === "string" ? "text/html; charset=utf-8" : "application/json; charset=utf-8");
           res.statusCode = status;

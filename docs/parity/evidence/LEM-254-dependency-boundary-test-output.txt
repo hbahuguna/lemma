@@ -1,0 +1,31 @@
+$ pnpm exec vitest run packages/core/test/dependency-direction.test.ts packages/core/test/eval-design/eval-design.test.ts packages/pro/test/steered-plan/steered-plan.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/dependency-direction.test.ts (3 tests) 153ms
+ ✓ packages/core/test/eval-design/eval-design.test.ts (4 tests) 1576ms
+   ✓ LEM-184 AI evaluation design and review workflows > runEvalDesign produces documented checklist and schema-valid design; refuses when checklist fails review and records refusal  501ms
+   ✓ LEM-184 AI evaluation design and review workflows > runEvalExecute refuses unreviewed/failed designs with recorded refusal (not silent skip)  356ms
+   ✓ LEM-184 AI evaluation design and review workflows > executes via LEM-163 runModelEval wiring, persists results under .confidence/evals/<eval_id>/, and reports analysis without claiming statistical significance  416ms
+ ✓ packages/pro/test/steered-plan/steered-plan.test.ts (4 tests) 403ms
+
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
+   Start at  16:59:52
+   Duration  7.32s (transform 3.33s, setup 0ms, collect 8.72s, tests 2.13s, environment 1ms, prepare 1.84s)
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS

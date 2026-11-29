@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { StateError } from "../../src/errors.js";
 import { initConfidenceWorkspace, runEvalDesign, runEvalExecute } from "../../src/index.js";
 
 async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
@@ -88,6 +89,21 @@ describe("LEM-184 AI evaluation design and review workflows", () => {
       expect(run.analysis).toBeNull();
       expect(await exists(path.join(workspace, "evals", "eval-noexec", "refusal.json"))).toBe(true);
       expect(await exists(path.join(workspace, "evals", "eval-noexec", "run.json"))).toBe(true);
+    });
+  });
+
+  it("requires an injected model-eval port and never falls back to @lemma/pro", async () => {
+    await withTempDir(async (root) => {
+      await initConfidenceWorkspace({ root, generatedAt: "2026-11-17T00:00:00Z" });
+      const workspace = path.join(root, ".confidence");
+      const design = await runEvalDesign({ workspace, evalId: "eval-no-port", recordedAt: "2026-11-17T00:00:00Z" });
+
+      const missingPortParams = {
+        design,
+        recordedAt: "2026-11-17T00:00:00Z",
+      } as unknown as Parameters<typeof runEvalExecute>[0];
+      await expect(runEvalExecute(missingPortParams)).rejects.toBeInstanceOf(StateError);
+      await expect(runEvalExecute(missingPortParams)).rejects.toThrow(/runModelEval port is required/i);
     });
   });
 

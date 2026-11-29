@@ -6,6 +6,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StateStore, startDashboard } from "@lemma/core";
+import type { DashboardPlanRouteHandler } from "@lemma/core/dashboard";
 import {
   ProUnavailableError,
   STEERED_PLAN_SCHEMA_VERSION,
@@ -55,9 +56,19 @@ describe("LEM-197 steered test-plan", () => {
   it("dashboard /plan route is token-protected and license-gated; unlicensed returns ProUnavailableError", async () => {
     const root = await mk("lemma-plan-dash-");
     const store = new StateStore(root);
+    const planRouteHandler: DashboardPlanRouteHandler = async (ctx) =>
+      handlePlanRoute({
+        ...ctx,
+        license: ctx.license as Parameters<typeof handlePlanRoute>[0]["license"],
+      });
 
     // unlicensed: returns ProUnavailableError payload (403)
-    const unlicensed = await startDashboard({ stateStore: store, host: "127.0.0.1", proLicense: null });
+    const unlicensed = await startDashboard({
+      stateStore: store,
+      host: "127.0.0.1",
+      proLicense: null,
+      planRouteHandler,
+    });
     try {
       const base = `http://127.0.0.1:${new URL(unlicensed.url).port}`;
       const noToken = await request(`${base}/plan`);
@@ -69,7 +80,12 @@ describe("LEM-197 steered test-plan", () => {
     } finally { await unlicensed.close(); }
 
     // licensed: renders plan
-    const licensedDash = await startDashboard({ stateStore: store, host: "127.0.0.1", proLicense: licensed });
+    const licensedDash = await startDashboard({
+      stateStore: store,
+      host: "127.0.0.1",
+      proLicense: licensed,
+      planRouteHandler,
+    });
     try {
       const base = `http://127.0.0.1:${new URL(licensedDash.url).port}`;
       const ok = await request(`${base}/plan?token=${licensedDash.token}`);

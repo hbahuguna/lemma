@@ -574,7 +574,7 @@ remain in Backlog until promoted.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | In Progress |
+| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Backlog |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
@@ -599,6 +599,16 @@ remain in Backlog until promoted.
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Backlog |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
+
+### E27: Dependency Boundary Conformance
+
+**Outcome:** core dependency-direction tests enforce the documented rule: static
+imports from forbidden packages are banned, dynamic imports are allowed only for
+declared optional peers, and `core↛pro` remains absolute (DL17, ADR 0007).
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-254 | Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports | P1 | 5 | LEM-004 | Done |
 
 ---
 
@@ -3662,7 +3672,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Priority:** P0
 - **Points:** 3
 - **Depends on:** LEM-003, LEM-228
-- **Status:** In Progress — ADR accepted and DL34 signed; only the pre-existing `dependency-direction.test.ts` baseline blocker remains
+- **Status:** Done — ADR accepted, DL34 signed, acceptance suite green after LEM-254
 - **Claimed:** 2026-11-29 — operator requested LEM-229 after approving the Test Memory board commit `8a6dfc6`. Acceptance test: `pnpm exec vitest run packages/core/test/dependency-direction.test.ts && pnpm parity:check`. Operator approved ADR 0008 on 2026-11-29 (DL34).
 - **Description:** Ratify that Test Memory is a core-owned, evidence-backed store beside the LLM. The LLM may read a compiled redacted context package and propose candidates; it may not promote, score, suppress, or write durable state. Add `core/memory` to the architecture module map and a parity inventory row. ADR 0008 accepted 2026-11-29 with operator sign-off in DL34.
 - **Acceptance Criteria:**
@@ -3675,8 +3685,27 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   - [x] `docs/architecture.md` module map gains `core/memory` and the package graph/dependency direction is unchanged.
   - [x] `docs/parity/assay-feature-inventory.md` gains a row for the lemma-only Test Memory extension.
   - [x] Decision Log row `DL34` records operator sign-off (2026-11-29).
-- **Verification:** acceptance run saved to `docs/parity/evidence/LEM-229-test-memory-adr-test-output.txt`: `pnpm parity:check` **PASS** (281 assets); `pnpm exec vitest run packages/core/test/dependency-direction.test.ts` **FAIL** on four pre-existing forbidden imports in untouched files (`browser-command.ts`, `dashboard.ts`, `default-handlers.ts`, `eval-design.ts`), the same baseline recorded in ADR 0007. This card changed only docs/board files. Blocker recorded above; LEM-229 remains `In Progress`.
-- **Evidence:** `docs/adr/0008-test-memory.md`, `docs/architecture.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-229-test-memory-adr-test-output.txt`, `TEST_MEMORY_BOARD.md`. Decision log `DL34` pending sign-off.
+- **Verification:** acceptance run saved to `docs/parity/evidence/LEM-229-test-memory-adr-test-output.txt`: `pnpm parity:check` **PASS** (281 assets); `pnpm exec vitest run packages/core/test/dependency-direction.test.ts` **PASS** (3 tests). The earlier four baseline violations were resolved by LEM-254 (optional dynamic peers allowed; `core↛pro` enforced by injected ports).
+- **Evidence:** `docs/adr/0008-test-memory.md`, `docs/architecture.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-229-test-memory-adr-test-output.txt`, `TEST_MEMORY_BOARD.md`. Decision log `DL34`.
+
+### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
+
+- **Epic:** E27 Dependency Boundary Conformance
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-004
+- **Status:** Done
+- **Claimed:** 2026-11-29 — operator asked to resolve the LEM-229 baseline blocker. Acceptance test: `pnpm exec vitest run packages/core/test/dependency-direction.test.ts packages/core/test/eval-design/eval-design.test.ts packages/pro/test/steered-plan/steered-plan.test.ts`. Completed same day with 3 files / 11 tests passing.
+- **Description:** The dependency-direction test treats every `import()` as a forbidden dependency, even though ADR 0001 and `AGENTS.md` permit optional behavior behind dynamic imports and declared optional peer dependencies. Keep static imports of `@lemma/agent`, `@lemma/cli`, `@lemma/browser`, `@lemma/cloud`, `@lemma/pro`, adapters, Playwright, and host SDKs forbidden; allow dynamic imports only for declared optional peers; keep `core↛pro` absolute by replacing the two core dynamic `@lemma/pro` imports with injected ports.
+- **Acceptance Criteria:**
+  - [x] Dependency-direction test reads `packages/core/package.json` and allows dynamic imports only for optional peers.
+  - [x] `@lemma/pro` remains forbidden in core for both static and dynamic imports (DL17).
+  - [x] `runEvalExecute` requires an injected `runModelEval` port; no fallback dynamic import; regression test covers the missing-port error.
+  - [x] Dashboard `/plan` uses an injected `planRouteHandler`; no fallback dynamic import; Pro test injects `@lemma/pro`'s `handlePlanRoute`.
+  - [x] Regression test proves static `@lemma/browser` and dynamic `@lemma/pro` are rejected while dynamic `@lemma/browser` is accepted.
+  - [x] Decision Log `DL35` records the port-injection clarification.
+- **Verification:** **PASS** — 3 files / 11 tests; `pnpm parity:check` **PASS** (281 assets). Evidence `docs/parity/evidence/LEM-254-dependency-boundary-test-output.txt`.
+- **Evidence:** `packages/core/test/dependency-direction.test.ts`, `packages/core/src/eval-design.ts`, `packages/core/src/dashboard.ts`, `packages/pro/test/steered-plan/steered-plan.test.ts`, `docs/parity/evidence/LEM-254-dependency-boundary-test-output.txt`, Decision Log `DL35`.
 
 ---
 
@@ -3693,7 +3722,6 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | The Pro tier requires an entitlement/licensing decision and a signed npm package with provenance; neither exists yet. | LEM-156–LEM-164 cannot ship until the commercial tier boundary ADR (LEM-156) is signed off and LEM-134 (signed npm publishing with provenance) lands. | Ratify ADR 0006 before claiming LEM-157; block the Pro tier release on LEM-134 in the same gate as the rest of the release. |
 | The Pro tier's cloud workflows (LEM-196–LEM-206) require the cloud package boundary and metering contracts (LEM-113–LEM-122) to be complete; they do not exist yet. | LEM-196–LEM-206 cannot ship until LEM-119 (tenant queue) and LEM-115 (quota) are Done, and the packaging ADR (LEM-156) classifies cloud execution as Pro-tier. | Block the cloud-tier release on LEM-115, LEM-119, and the ADR sign-off; the core-tier workflows (LEM-165–LEM-195) are not blocked by this. |
 | The fine-tuned QA model API (LEM-203) requires a training-data provenance and evaluation decision that the board has not yet recorded. | LEM-203 cannot claim conformance without documenting training data, evaluation, and known limits. | Write the provenance/evaluation ADR alongside LEM-203's initial scope; block LEM-203's release on it. |
-| `dependency-direction.test.ts` fails on four pre-existing forbidden imports in `browser-command.ts`, `dashboard.ts`, `default-handlers.ts`, and `eval-design.ts` (baseline noted in ADR 0007). | The LEM-229 acceptance command is not green; no downstream card may claim a clean full gate. | Fix or formally scope those four imports via a new higher-numbered task with an ADR/Decision Log entry; re-run `pnpm exec vitest run packages/core/test/dependency-direction.test.ts`. LEM-229 changed only docs, so these violations are unchanged by this card. |
 
 ## Decision Log
 
@@ -3733,6 +3761,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL32 | 2026-11-23 | **Accepted 2026-11-23:** evidence/score provenance becomes fail-closed on the default run path (validated hashed paths, default-path quarantine, harness-held signing key, pre-report manifest verification and score recomputation), with a `--deterministic` preset and `lemma replay` as the external proof. | Library-only provenance checks leave `lemma run` able to report evidence-less findings and a copied score; an HMAC key derived from the run ID is not a secret. Replay makes the deterministic harness result, not the agent transcript, the verification source of truth. Report additions are additive and parity with assay is unchanged. | Revisit normalization rules only with documented volatile-field evidence; never normalize away a finding, gate, decision, blocker, or coverage count. |
 | DL33 | 2026-11-29 | `lemma orchestrate` accepts an explicit, bounded model port: a local `--driver` bridge (stdin prompt/stdout JSON) or an opt-in OpenAI-compatible API key held only in `LEMMA_LLM_API_KEY`. Without either, model-required checkpoints stay blocked with `model_invocation_unavailable`. | The CLI path previously had no `CheckpointDriver`, so host command templates could not make `investigate`/`verify` complete. Wiring `@lemma/agent`'s strict-judge loop into the CLI keeps ordering, gates, scoring, and decision ownership in core; no host SDK or model client enters core, and no secret is written to state or stdout. | Replace the bridge with a host-native model-invoke capability if a conformance-tested adapter exposes one; never remove the fail-closed default or give the model gate/decision fields. |
 | DL34 | 2026-11-29 | **Accepted 2026-11-29:** operator sign-off for ADR 0008 — core-owned Test Memory under `.lemma/memory/`; LLM proposes candidates only; no vector DB in core; candidate entries never raise confidence; replay verifies `memory_digest`. | Keeps durable testing knowledge evidence-backed, redacted, versioned, and replayable instead of making model recollection an authority. | Revisit only via new ADR if the memory boundary or scoring posture changes. |
+| DL35 | 2026-11-29 | Dependency-direction conformance: static imports of forbidden packages stay banned in core; dynamic imports are allowed only for declared optional peers (`@lemma/browser`, `@lemma/cloud`); `core↛pro` remains absolute. `/plan` and model-eval now use injected Pro ports instead of core dynamic imports. | The previous test rejected every `import()`, contradicting ADR 0001 and `AGENTS.md` optional-dynamic-import rule, while two core files still dynamically imported `@lemma/pro` against DL17. Injecting ports keeps optionality without a hidden core→pro edge. | Revisit if a host-native Pro capability requires a documented peer; never reintroduce a core static or dynamic `@lemma/pro` import. |
 
 ## Done
 

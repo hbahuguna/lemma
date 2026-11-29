@@ -76,8 +76,11 @@ export interface RunEvalExecuteParams {
   design: EvalDesign | string;
   modelConfig?: Record<string, unknown> | null;
   recordedAt?: string;
-  /** Injectable for tests/wiring proof; defaults to LEM-163 runModelEval from @lemma/pro. */
-  runModelEval?: (options: any) => Promise<any>;
+  /**
+   * Required LEM-163 model-eval port. The host wires `@lemma/pro`'s
+   * `runModelEval` explicitly; core never imports the Pro package (DL17).
+   */
+  runModelEval: (options: any) => Promise<any>;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -252,13 +255,10 @@ export async function runEvalExecute(params: RunEvalExecuteParams): Promise<Eval
     return run;
   }
 
-  const runner = params.runModelEval || (async (opts: any) => {
-    const mod = await import("@lemma/pro");
-    if (!mod || typeof (mod as any).runModelEval !== "function") {
-      throw new StateError("LEM-163 runModelEval is not available");
-    }
-    return await (mod as any).runModelEval(opts);
-  });
+  if (typeof params.runModelEval !== "function") {
+    throw new StateError("LEM-163 runModelEval port is required; wire @lemma/pro explicitly");
+  }
+  const runner = params.runModelEval;
 
   const modelEval = await runner({
     projectRoot: workspace,

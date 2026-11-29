@@ -2,42 +2,12 @@ $ pnpm exec vitest run packages/core/test/dependency-direction.test.ts
 
  RUN  v3.2.7 /Users/skaparwan/github/lemma
 
- ❯ packages/core/test/dependency-direction.test.ts (2 tests | 1 failed) 106ms
-   × architecture dependency direction > keeps @lemma/core source free of adapter/host/optional-package imports 89ms
-     → expected [ …(4) ] to deeply equal []
-   ✓ architecture dependency direction > keeps @lemma/pro source limited to @lemma/core and documented peers (no core/adapters/host leakage) 15ms
+ ✓ packages/core/test/dependency-direction.test.ts (3 tests) 52ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  packages/core/test/dependency-direction.test.ts > architecture dependency direction > keeps @lemma/core source free of adapter/host/optional-package imports
-AssertionError: expected [ …(4) ] to deeply equal []
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[32m- [][39m
-[31m+ [[39m
-[31m+   "packages/core/src/browser-command.ts imports forbidden dependency: @lemma/browser",[39m
-[31m+   "packages/core/src/dashboard.ts imports forbidden dependency: @lemma/pro",[39m
-[31m+   "packages/core/src/default-handlers.ts imports forbidden dependency: @lemma/browser",[39m
-[31m+   "packages/core/src/eval-design.ts imports forbidden dependency: @lemma/pro",[39m
-[31m+ ][39m
-
- ❯ packages/core/test/dependency-direction.test.ts:48:24
-     46|     }
-     47| 
-     48|     expect(violations).toEqual([]);
-       |                        ^
-     49|   });
-     50| 
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
- Test Files  1 failed (1)
-      Tests  1 failed | 1 passed (2)
-   Start at  16:45:41
-   Duration  1.47s (transform 57ms, setup 0ms, collect 43ms, tests 106ms, environment 0ms, prepare 234ms)
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  17:00:11
+   Duration  1.93s (transform 103ms, setup 0ms, collect 87ms, tests 52ms, environment 0ms, prepare 299ms)
 
 $ pnpm parity:check
 $ node scripts/parity/check.mjs

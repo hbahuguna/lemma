@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | LEM-229 | Accepted ADR 0008 / DL34 | Pre-existing dependency-direction failure |
+| — | — | LEM-229 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -59,7 +59,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | In Progress (ADR accepted; baseline blocker) |
+| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Backlog |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
@@ -129,7 +129,7 @@ Detailed now because they form the first executable path. Only LEM-229 is
 
 ### LEM-229 — Ratify Test Memory architecture and invariants in ADR 0008
 
-- **Status:** In Progress — ADR accepted and DL34 signed; blocked only by the pre-existing `dependency-direction.test.ts` baseline failure recorded in `BOARD.md`
+- **Status:** Done — ADR accepted, DL34 signed, acceptance suite green after LEM-254
 - **Depends on:** LEM-003, LEM-228
 - **Acceptance test I will run:**
 

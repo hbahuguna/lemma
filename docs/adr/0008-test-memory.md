@@ -176,6 +176,7 @@ the orchestrator owns ordering, budget, scoring, and the kill switch.
 | LEM-243 | `pnpm exec vitest run packages/browser/test/checkpoint-resume.test.ts` |
 | LEM-248 | `pnpm exec vitest run packages/agent/test/memory-proposal.test.ts` |
 | LEM-253 | Manual plan: `docs/manual-testing-test-memory.md` |
+| LEM-254 | `pnpm exec vitest run packages/core/test/dependency-direction.test.ts packages/core/test/eval-design/eval-design.test.ts packages/pro/test/steered-plan/steered-plan.test.ts` |
 
 Full gate for the epic: `pnpm install && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:parity && pnpm parity:check`.
 
