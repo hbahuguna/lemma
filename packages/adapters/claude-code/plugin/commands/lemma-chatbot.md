@@ -15,15 +15,21 @@ Run a Lemma **chatbot** assessment for: $ARGUMENTS
    lemma plan --target <TARGET_OR_URL> --intent "Lemma chatbot assessment" --command chatbot
    ```
    Present the comprehensive chatbot plan (objective, preconditions, steps, expected results, automation status, and coverage gaps) before executing checks.
-3. **Execute the plan**: run the selected command(s) and reconcile each plan scenario with observed results.
-4. **Collect live/browser evidence when applicable** (for web/UI or runtime-observable concerns): run
+3. **Run checkpoint gate checks (required on every assessment command)**: run
+   ```bash
+   lemma orchestrate --target <TARGET_OR_URL> --root .lemma --intent "Lemma chatbot assessment" --plan-only
+   lemma orchestrate --target <TARGET_OR_URL> --root .lemma --intent "Lemma chatbot assessment" --approve --approved-by operator
+   ```
+   Record gate results (behavior, evidence_integrity/static.test_integrity, adversarial_review, human_signoff). Review/signoff gates block only when enabled/configured; non-enabled defaults are recorded, not fabricated passes. Gate failure/blocked forces hold.
+4. **Execute the plan**: run the selected command(s) and reconcile each plan scenario with observed results.
+5. **Collect live/browser evidence when applicable** (for web/UI or runtime-observable concerns): run
    ```bash
    lemma browser <URL>
    ```
    from the target workspace in a **headed/visible browser** (never `--headless`, never `--no-browser`; requires Chrome/Chromium). Record command, run ID, status, and evidence paths. If blocked/unavailable, report as a coverage gap.
-5. **Inspect project source/config/artifacts** relevant to **chatbot**: use available tools to read and search code, configs, tests, CI, docs, and existing `.lemma/` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).
-6. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON `test_plan`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **chatbot** intent based on what can be observed.
-7. **Optional CLI status** (if prior runs exist):
+6. **Inspect project source/config/artifacts** relevant to **chatbot**: use available tools to read and search code, configs, tests, CI, docs, and existing `.lemma/` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).
+7. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON `test_plan`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **chatbot** intent based on what can be observed.
+8. **Optional CLI status** (if prior runs exist):
    ```bash
    lemma status --root .
    lemma report --root .

@@ -42,6 +42,8 @@ const HELP_OPERATIONAL_COMMANDS = [
   { name: "lemma-report", description: "Print the latest Lemma report" },
   { name: "lemma-abort", description: "Request abort for the active run" },
   { name: "lemma-verify-evidence", description: "Verify evidence manifests and hashes" },
+  { name: "lemma-orchestrate", description: "Run checkpoint-orchestrated assessment with hard gates" },
+  { name: "lemma-replay", description: "Replay and diff report determinism/evidence provenance" },
 ] as const;
 
 function renderHelpCommandTemplate(cli: string): RenderedCommandTemplate {
@@ -87,7 +89,7 @@ function renderHelpCommandTemplate(cli: string): RenderedCommandTemplate {
 function browserEvidenceStep(cli: string, label: string): string[] {
   if (label === "security") {
     return [
-      "4. **Collect bounded security runtime evidence when a URL is supplied** (security intent only): run",
+      "5. **Collect bounded security runtime evidence when a URL is supplied** (security intent only): run",
       "   ```bash",
       `   ${cli} browser <URL> --no-crawl --check browser.security --check browser.links`,
       "   ```",
@@ -96,7 +98,7 @@ function browserEvidenceStep(cli: string, label: string): string[] {
     ];
   }
   return [
-    "4. **Collect live/browser evidence when applicable** (for web/UI or runtime-observable concerns): run",
+    "5. **Collect live/browser evidence when applicable** (for web/UI or runtime-observable concerns): run",
     "   ```bash",
     `   ${cli} browser <URL>`,
     "   ```",
@@ -119,6 +121,7 @@ export function renderCatalogCommandTemplate(
   if (!command) return null;
   const cli = options.cli ?? "lemma";
   const personasDir = options.personasDir ?? "<personas-dir>";
+  const stateRoot = options.stateRoot ?? ".lemma";
   const kind = getCatalogCommandKind(command.name);
   const intent = lemmaIntent(command.label);
 
@@ -149,6 +152,14 @@ export function renderCatalogCommandTemplate(
       "- Record and report the command, run ID, status, and `.lemma/evidence/<run_id>/` path(s). If it fails or is blocked/unavailable, report the exact error/output as a coverage gap and continue with the best safe alternative.",
       "- **Verify the interaction regression actually ran:** inspect the run's JSON and confirm `observations` includes `browser.steps`, and that `.lemma/evidence/<run_id>/` contains `feature-inventory.json` (source-derived features), `auto-interactions-*-interaction-plan.json`, `auto-interactions-*-interaction-results.json`, and per-step screenshots. If those artifacts are missing, no source-backed clicks/scrolls/form fills/toggles/navigation ran — report a coverage gap and rerun with the exact `browser` command above.",
       "- The browser harness scans the current repo source by default (use `--source <dir>` to point at a different checkout). It generates one unique interaction per discovered feature/route and deduplicates steps across crawled pages — do not rerun the same URL repeatedly to fake coverage.",
+      "",
+      "## Step 3 — run checkpoint gate checks (required on every assessment command)",
+      "Run checkpoint orchestration gates before finalizing the assessment:",
+      "```bash",
+      ` ${cli} orchestrate --target <URL> --root ${stateRoot} --intent "${intent}" --plan-only`,
+      ` ${cli} orchestrate --target <URL> --root ${stateRoot} --intent "${intent}" --approve --approved-by operator`,
+      "```",
+      "- Record gate results (behavior, evidence_integrity/static.test_integrity, adversarial_review, human_signoff). Review/signoff gates block only when enabled/configured; non-enabled defaults are recorded, not fabricated passes. Gate failure/blocked forces hold.",
       "",
       "## Default mission (apply unless user explicitly narrows scope)",
       "- Target the provided reachable `http(s)` URL (e.g. https://testradius.dev) and **test all user-facing features**.",
@@ -197,10 +208,11 @@ export function renderCatalogCommandTemplate(
       "",
       "Behavior:",
       "- First create and show the deterministic demo test plan with `lemma plan --target <TARGET_OR_URL> --intent \"${intent}\" --command demo`.",
+      "- **Run checkpoint gate checks (required on every assessment command)**: `lemma orchestrate --target <TARGET_OR_URL> --root ${stateRoot} --intent \"${intent}\" --plan-only`, then `lemma orchestrate --target <TARGET_OR_URL> --root ${stateRoot} --intent \"${intent}\" --approve --approved-by operator`. Record gate results; review/signoff gates block only when enabled/configured.",
       "- If an `http(s)` URL is provided, run a **live browser** demo assessment with comprehensive browser defaults (no `--no-browser`).",
       "- If no URL is provided, run a **static** demo assessment (`--no-browser`).",
       "- Preserve explicit user flags/overrides and use shared command builders/catalog semantics.",
-      "- Final report must show the plan first, then each scenario's result from `test_plan`, then findings and gaps.",
+      "- Final report must show the plan first, then each scenario's result from `test_plan`, gate results/limitations, then findings and gaps.",
       "",
       "Reference invocations:",
       `- Static (no URL): \`${cli} ${shellArgs(staticInv?.invocation.args ?? [])}\``,
@@ -227,11 +239,17 @@ export function renderCatalogCommandTemplate(
     `   ${cli} plan --target <TARGET_OR_URL> --intent "${intent}" --command ${command.label}`,
     "   ```",
     `   Present the comprehensive ${command.label} plan (objective, preconditions, steps, expected results, automation status, and coverage gaps) before executing checks.`,
-    "3. **Execute the plan**: run the selected command(s) and reconcile each plan scenario with observed results.",
+    "3. **Run checkpoint gate checks (required on every assessment command)**: run",
+    "   ```bash",
+    `   ${cli} orchestrate --target <TARGET_OR_URL> --root ${stateRoot} --intent "${intent}" --plan-only`,
+    `   ${cli} orchestrate --target <TARGET_OR_URL> --root ${stateRoot} --intent "${intent}" --approve --approved-by operator`,
+    "   ```",
+    "   Record gate results (behavior, evidence_integrity/static.test_integrity, adversarial_review, human_signoff). Review/signoff gates block only when enabled/configured; non-enabled defaults are recorded, not fabricated passes. Gate failure/blocked forces hold.",
+    "4. **Execute the plan**: run the selected command(s) and reconcile each plan scenario with observed results.",
     ...browserEvidenceStep(cli, command.label),
-    `5. **Inspect project source/config/artifacts** relevant to **${command.label}**: use available tools to read and search code, configs, tests, CI, docs, and existing \`.lemma/\` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).`,
-    `6. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON \`test_plan\`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **${command.label}** intent based on what can be observed.`,
-    "7. **Optional CLI status** (if prior runs exist):",
+    `6. **Inspect project source/config/artifacts** relevant to **${command.label}**: use available tools to read and search code, configs, tests, CI, docs, and existing \`.lemma/\` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).`,
+    `7. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON \`test_plan\`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **${command.label}** intent based on what can be observed.`,
+    "8. **Optional CLI status** (if prior runs exist):",
     "   ```bash",
     `   ${cli} status --root .`,
     `   ${cli} report --root .`,
@@ -312,6 +330,50 @@ export function renderOperationalCommandTemplate(
     return { name: "lemma-abort", description, markdown: frontmatter(description, body), kind: "operational" };
   }
 
+  if (normalized === "lemma-orchestrate") {
+    const description = options.description ?? "Run checkpoint-orchestrated Lemma assessment with hard gates";
+    const body = [
+      "Run a checkpoint-orchestrated Lemma assessment with hard gates for: $ARGUMENTS",
+      "",
+      "## Behavior",
+      "- Use the core-owned checkpoint orchestrator (LEM-221+). Deterministic `lemma run` executes before any model step.",
+      "- Hard gates are enforced: behavior, evidence_integrity (including static.test_integrity), adversarial_review, and human_signoff when configured/enabled. Coverage gaps/blocked checks never pass.",
+      "- Create/show the plan first with `--plan-only`, then run with explicit approval.",
+      "",
+      "## Commands",
+      "```bash",
+      "# 1) Derive plan (no execution)",
+      `${cli} orchestrate --target <TARGET_OR_URL> --root ${stateRoot} --intent "Assess release readiness" --plan-only`,
+      "",
+      "# 2) Run with explicit approval (required before checkpoint execution)",
+      `${cli} orchestrate --target <TARGET_OR_URL> --root ${stateRoot} --intent "Assess release readiness" --approve --approved-by operator`,
+      "```",
+      "",
+      "## Reporting",
+      "- Report checkpoint plan, gate results, decision, limitations, run ID, and `.lemma/checkpoints/<run_id>/` artifacts.",
+      "- Do not invent findings, scores, decisions, or evidence. Halted runs remain hold and never auto-resume.",
+    ].join("\n");
+    return { name: "lemma-orchestrate", description, markdown: frontmatter(description, body), kind: "operational" };
+  }
+
+  if (normalized === "lemma-replay") {
+    const description = options.description ?? "Replay Lemma report and diff determinism/provenance drift";
+    const body = [
+      "Replay a Lemma report and check determinism/provenance for: $ARGUMENTS",
+      "",
+      "## Commands",
+      "```bash",
+      `${cli} replay --report <path-to-report.json> --evidence <path-to-evidence-dir> --root ${stateRoot}`,
+      "```",
+      "",
+      "## Behavior",
+      "- Recomputes checks/score/gate/decision from recorded artifacts.",
+      "- Exit `0` means equal/no drift; exit `1` means drift/tamper/verification failure.",
+      "- Report field-level diffs; never hide findings/checks/weights/score/gate/decision/blockers/coverage counts.",
+    ].join("\n");
+    return { name: "lemma-replay", description, markdown: frontmatter(description, body), kind: "operational" };
+  }
+
   const description = options.description ?? "Verify Lemma evidence manifests and hashes";
   const body = [
     "Verify evidence manifests and hashes for a Lemma run.",
@@ -345,21 +407,27 @@ export function renderLemmaSkillTemplate(options: CommandTemplateOptions = {}): 
     "## Commands and modes",
     `- Primary CLI: \`${cli}\` (JSON report to stdout for \`run\`; progress/warnings to stderr).`,
     `- Personas dir (configurable): \`${personasDir}\`.`,
-    "- All catalog commands are plan-first: run `lemma plan --target <target> --intent \"<Lemma label assessment>\" --command <label>` and show its comprehensive, intent-specific test plan before executing. The final report must contain that plan plus per-scenario results from `test_plan`.",
+    "- All assessment commands are plan-first and gate-checked: create/show a deterministic plan, then execute through checkpoint-gated orchestration so hard gates run on every assessment command. The final report must contain the plan plus per-scenario results from `test_plan`.",
     "- Catalog assessments: 60 Lemma commands.",
     "  - `lemma-browser`: live browser assessment, requires `http(s)` URL; defaults to desktop, tablet, and mobile viewports via `--mobile-pack`.",
     "  - `lemma-help`: informational command catalog; never runs an assessment.",
     "  - `lemma-demo`: static when no URL, live browser when URL provided.",
     "  - `lemma-security` with a URL adds bounded landing-page runtime evidence (`--no-crawl --check browser.security --check browser.links`), not a full browser regression.",
     "  - Other catalog commands: static intent-driven runs (`Lemma <label> assessment`).",
-    "- Operational commands include status/report/abort/verify-evidence and other management surfaces as available.",
+    "- Operational commands include status/report/abort/verify-evidence/orchestrate/replay and other management surfaces as available.",
+    "",
+    "## Gate checks (required on assessment commands)",
+    "- For every assessment command, after planning run: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent \"<Lemma label assessment>\" --plan-only`, then execute with explicit approval: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent \"<Lemma label assessment>\" --approve --approved-by <operator>`.",
+    "- Hard gates run in fixed order: behavior, evidence_integrity (including static.test_integrity), adversarial_review, human_signoff. Review/signoff are blocking only when enabled/configured; when not enabled they are recorded as non-blocking defaults.",
+    "- Gate failure/blocked state forces hold and prevents later checkpoints; halted runs never auto-resume.",
+    "- Use `lemma replay --report <report.json> --evidence <evidence-dir> --root <state-root>` to verify determinism/provenance drift when needed.",
     "",
     "## Safety and invariants",
     "- Deterministic harness owns execution, evidence, and scoring (fixed phases: Risk Analysis → Test Planning → Execution → Evidence Collection → Confidence Scoring).",
     "- Blocked/skipped/errored/refused checks are coverage gaps (never pass, never raise confidence).",
     "- Evidence must be hashed and attributable; do not claim unobserved behavior.",
     "- Never ask for, echo, or persist raw secrets/tokens/credentials; use secure env/secret references and redaction.",
-    "- Bounded agent behavior: no repeated commands, respect allowlists/caps, report run IDs, executed work, gaps/limitations, and concrete fixes.",
+    "- Bounded agent behavior: no repeated commands, respect allowlists/caps, report run IDs, executed work, gate results, gaps/limitations, and concrete fixes.",
     "",
   ].join("\n");
 }

@@ -80,8 +80,8 @@ reports without writing.
 
 **Assets installed per host (deterministic, template-derived):**
 - 59 assay catalog command templates (from `@lemma/agent` `ASSAY_COMMAND_CATALOG`)
-- 5 operational command templates: `assay`, `assay-status`, `assay-report`,
-  `assay-abort`, `assay-verify-evidence`
+- 7 operational command templates: `assay`, `assay-status`, `assay-report`,
+  `assay-abort`, `assay-verify-evidence`, `assay-orchestrate`, `assay-replay`
 - 1 lemma skill template: `SKILL.md`
 
 | Host | Commands directory | Skill path |

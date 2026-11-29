@@ -732,6 +732,8 @@ export const OPERATIONAL_COMMAND_TEMPLATE_NAMES = [
   "assay-report",
   "assay-abort",
   "assay-verify-evidence",
+  "assay-orchestrate",
+  "assay-replay",
 ] as const;
 
 export type OperationalCommandTemplateName =

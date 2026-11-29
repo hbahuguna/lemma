@@ -1112,7 +1112,7 @@ export const installCommand: CliCommandHandler = async (argv) => {
       assets.push({ relPath: path.join(layout.commandsDir, `${rendered.name}.md`), content: rendered.markdown });
     }
   }
-  for (const name of ["assay", "assay-status", "assay-report", "assay-abort", "assay-verify-evidence"] as const) {
+  for (const name of ["assay", "assay-status", "assay-report", "assay-abort", "assay-verify-evidence", "assay-orchestrate", "assay-replay"] as const) {
     const rendered = renderOperationalCommandTemplate(name, templateOpts);
     assets.push({ relPath: path.join(layout.commandsDir, `${rendered.name}.md`), content: rendered.markdown });
   }

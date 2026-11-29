@@ -87,7 +87,7 @@ describe("LEM-212 Claude Code plugin package", () => {
       );
     }
     const commands = assets.filter((a) => a.relPath.startsWith("commands/"));
-    expect(commands).toHaveLength(65);
+    expect(commands).toHaveLength(67);
     for (const name of ["lemma-browser", "lemma-status", "lemma-report"]) {
       expect(await readFile(path.join(pluginRoot, "commands", `${name}.md`), "utf8")).toContain(
         "lemma ",

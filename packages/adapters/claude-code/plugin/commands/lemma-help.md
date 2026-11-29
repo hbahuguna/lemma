@@ -82,12 +82,14 @@ Show the available Lemma commands for: $ARGUMENTS
 - `/lemma:lemma-pro` — pro
 - `/lemma:lemma-hunt` — hunt
 
-## Operational commands (5)
+## Operational commands (7)
 - `/lemma:lemma` — Run the host-neutral Lemma agent flow
 - `/lemma:lemma-status` — Show persisted Lemma status
 - `/lemma:lemma-report` — Print the latest Lemma report
 - `/lemma:lemma-abort` — Request abort for the active run
 - `/lemma:lemma-verify-evidence` — Verify evidence manifests and hashes
+- `/lemma:lemma-orchestrate` — Run checkpoint-orchestrated assessment with hard gates
+- `/lemma:lemma-replay` — Replay and diff report determinism/evidence provenance
 
 ## Notes
 - Claude Code namespaces plugin components with `lemma:`, so the full command name is `/lemma:lemma-help`.

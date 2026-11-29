@@ -15,16 +15,22 @@ Run a Lemma **security** assessment for: $ARGUMENTS
    lemma plan --target <TARGET_OR_URL> --intent "Lemma security assessment" --command security
    ```
    Present the comprehensive security plan (objective, preconditions, steps, expected results, automation status, and coverage gaps) before executing checks.
-3. **Execute the plan**: run the selected command(s) and reconcile each plan scenario with observed results.
-4. **Collect bounded security runtime evidence when a URL is supplied** (security intent only): run
+3. **Run checkpoint gate checks (required on every assessment command)**: run
+   ```bash
+   lemma orchestrate --target <TARGET_OR_URL> --root .lemma --intent "Lemma security assessment" --plan-only
+   lemma orchestrate --target <TARGET_OR_URL> --root .lemma --intent "Lemma security assessment" --approve --approved-by operator
+   ```
+   Record gate results (behavior, evidence_integrity/static.test_integrity, adversarial_review, human_signoff). Review/signoff gates block only when enabled/configured; non-enabled defaults are recorded, not fabricated passes. Gate failure/blocked forces hold.
+4. **Execute the plan**: run the selected command(s) and reconcile each plan scenario with observed results.
+5. **Collect bounded security runtime evidence when a URL is supplied** (security intent only): run
    ```bash
    lemma browser <URL> --no-crawl --check browser.security --check browser.links
    ```
    - This landing-page-only inspection covers browser-observable security concerns (headers, mixed content, insecure exposure) and link safety. Do **not** run a crawl, `--max-pages 80`, or an interaction regression for `/lemma-security`; full route/feature coverage belongs to `/lemma-browser` and is an explicit gap here unless separately requested.
    - Run from the target workspace in a **headed/visible browser**; never add `--headless` or `--no-browser`. Record command, run ID, status, and evidence paths; unavailable/blocked checks are coverage gaps, never passes.
-5. **Inspect project source/config/artifacts** relevant to **security**: use available tools to read and search code, configs, tests, CI, docs, and existing `.lemma/` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).
-6. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON `test_plan`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **security** intent based on what can be observed.
-7. **Optional CLI status** (if prior runs exist):
+6. **Inspect project source/config/artifacts** relevant to **security**: use available tools to read and search code, configs, tests, CI, docs, and existing `.lemma/` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).
+7. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON `test_plan`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **security** intent based on what can be observed.
+8. **Optional CLI status** (if prior runs exist):
    ```bash
    lemma status --root .
    lemma report --root .

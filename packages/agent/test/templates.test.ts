@@ -60,7 +60,9 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(help?.markdown).toContain("`/lemma:lemma-browser`");
     expect(help?.markdown).toContain("`/lemma:lemma-security`");
     expect(help?.markdown).toContain("`/lemma:lemma-status`");
-    expect(help?.markdown.match(/^- `\/lemma/gm) ?? []).toHaveLength(65);
+    expect(help?.markdown.match(/^- `\/lemma/gm) ?? []).toHaveLength(67);
+    expect(help?.markdown).toContain("`/lemma:lemma-orchestrate`");
+    expect(help?.markdown).toContain("`/lemma:lemma-replay`");
     expect(help?.markdown).not.toContain("lemma plan --target");
     expect(help?.markdown).not.toContain("lemma run --target");
     expect(help?.markdown).not.toContain("lemma browser <URL>");
@@ -115,7 +117,8 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(skill).toContain("`lemma-help`: informational command catalog");
     expect(skill).toContain("desktop, tablet, and mobile viewports via `--mobile-pack`");
     expect(skill).toContain("--no-crawl --check browser.security --check browser.links");
-    expect(skill).toContain("lemma plan --target <target>");
+    expect(skill).toContain("lemma orchestrate --target <TARGET_OR_URL>");
+    expect(skill).toContain("gate-checked");
     expect(skill).toContain("per-scenario results from `test_plan`");
     expect(skill).not.toContain("Context protocol");
     expect(skill).not.toContain("Context gathering");

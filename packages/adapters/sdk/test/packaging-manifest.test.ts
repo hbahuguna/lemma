@@ -45,6 +45,8 @@ describe("LEM-108 host packaging manifest contract", () => {
       "assay-report",
       "assay-abort",
       "assay-verify-evidence",
+      "assay-orchestrate",
+      "assay-replay",
     ]);
   });
 

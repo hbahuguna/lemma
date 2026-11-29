@@ -41,8 +41,8 @@ describe("LEM-107 install command", () => {
       expect(payload.dir).toBe(path.resolve(dir));
       expect(payload.dry_run).toBe(false);
       expect(payload.force).toBe(false);
-      expect(payload.planned).toBe(69); // 60 catalog + 5 operational + 1 skill + 2 plugin assets + 1 launcher
-      expect(payload.written).toBe(69);
+      expect(payload.planned).toBe(71); // 60 catalog + 7 operational + 1 skill + 2 plugin assets + 1 launcher
+      expect(payload.written).toBe(71);
       expect(payload.skipped).toBe(0);
 
       const commandsDir = path.join(dir, ".opencode", "commands");
@@ -55,7 +55,9 @@ describe("LEM-107 install command", () => {
       expect(files).toContain("lemma-report.md");
       expect(files).toContain("lemma-abort.md");
       expect(files).toContain("lemma-verify-evidence.md");
-      expect(files.length).toBe(65);
+      expect(files).toContain("lemma-orchestrate.md");
+      expect(files).toContain("lemma-replay.md");
+      expect(files.length).toBe(67);
 
       const browser = await readFile(path.join(commandsDir, "lemma-browser.md"), "utf8");
       expect(browser).toContain("Require a reachable `http(s)` URL");
@@ -134,7 +136,7 @@ describe("LEM-107 install command", () => {
       expect(dryCode).toBe(EXIT_CODES.pass);
       const dryPayload = parseSingleJson(dry.stdout);
       expect(dryPayload.status).toBe("dry_run");
-      expect(dryPayload.written).toBe(69);
+      expect(dryPayload.written).toBe(71);
       expect(dryPayload.skipped).toBe(0);
       await expect(stat(path.join(dir, ".opencode"))).rejects.toBeTruthy();
 
@@ -149,14 +151,14 @@ describe("LEM-107 install command", () => {
       const skipPayload = parseSingleJson(skip.stdout);
       expect(skipPayload.status).toBe("installed");
       expect(skipPayload.written).toBe(0);
-      expect(skipPayload.skipped).toBe(69);
+      expect(skipPayload.skipped).toBe(71);
       expect(await readFile(cmdPath, "utf8")).toBe(before);
 
       const forced = makeIo();
       const forcedCode = await main(["install", "opencode", "--dir", dir, "--force"], forced.io);
       expect(forcedCode).toBe(EXIT_CODES.pass);
       const forcedPayload = parseSingleJson(forced.stdout);
-      expect(forcedPayload.written).toBe(69);
+      expect(forcedPayload.written).toBe(71);
       expect(forcedPayload.skipped).toBe(0);
     });
   });
