@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-242.** It is the lowest-numbered ready card now that LEM-241 is `Done`.
+**Next: LEM-243.** It is the lowest-numbered ready card now that LEM-242 is `Done`.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-242 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241 | — |
+| LEM-243 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -86,7 +86,7 @@ Backlog: LEM-230–LEM-253.
 | LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Done |
 | LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Done |
 | LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Done |
-| LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Backlog |
+| LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Done |
 
 ### E29: Browser Resume and Robustness
 
@@ -359,6 +359,20 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] No mutation of score, gate, decision, findings, or persisted state.
 - **Verification:** acceptance 1 file / 4 tests PASS; regression 20 files / 88 tests PASS (pre-existing `schemas.test.ts` and `report-contract` failures excluded, tracked as LEM-255); generated schema check PASS (43 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-241-selector-registry-test-output.txt`.
 - **Evidence produced:** `packages/core/src/schemas/selector-registry.ts`, `packages/core/src/memory/selector-registry.ts`, `packages/core/src/memory/policy.ts`, `packages/core/src/memory/store.ts`, `packages/core/test/memory/selector-registry.test.ts`, `schemas/memory/test-selector.v1.schema.json`, `schemas/memory/selector-registry.v1.schema.json`, `schemas/memory/test-memory.v1.schema.json`, Decision Log `DL47`.
+
+### LEM-242 — Generate source-backed interaction recipes as candidates
+
+- **Status:** Done
+- **Depends on:** LEM-241, LEM-233
+- **Acceptance test:** `pnpm exec vitest run packages/core/test/memory/interaction-recipes.test.ts`
+- **Acceptance criteria:**
+  - [x] Add `lemma.interaction-recipe/v1` and `lemma.interaction-recipe-proposal/v1` schemas and a core-owned candidate generator.
+  - [x] Only usable registry selectors with supported actions become `candidate` Test Memory entries.
+  - [x] Heuristic/blocked fallbacks, duplicates, unsupported kinds, and missing selectors become typed skips.
+  - [x] Recipe ids derive from semantic id plus registry fingerprint; labels are hashed and free text redacted.
+  - [x] No promotion, evidence fabrication, score, gate, decision, finding, or existing memory mutation.
+- **Verification:** acceptance 1 file / 4 tests PASS; regression 21 files / 92 tests PASS (pre-existing `schemas.test.ts` and `report-contract` failures excluded, tracked as LEM-255); generated schema check PASS (45 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-242-interaction-recipes-test-output.txt`.
+- **Evidence produced:** `packages/core/src/schemas/interaction-recipes.ts`, `packages/core/src/memory/interaction-recipes.ts`, `packages/core/src/memory/policy.ts`, `packages/core/src/memory/store.ts`, `packages/core/test/memory/interaction-recipes.test.ts`, `schemas/memory/interaction-recipe.v1.schema.json`, `schemas/memory/interaction-recipe-proposal.v1.schema.json`, `schemas/memory/test-memory.v1.schema.json`, Decision Log `DL48`.
 
 ## Definition of Done for Every Card
 

@@ -126,6 +126,7 @@ function toEntryInput(entry: TestMemoryEntryV1): TestMemoryEntryInput {
   if (entry.signature !== undefined) input.signature = entry.signature;
   if (entry.plan_version !== undefined) input.plan_version = entry.plan_version;
   if (entry.selector !== undefined) input.selector = entry.selector;
+  if (entry.recipe !== undefined) input.recipe = entry.recipe;
   return input;
 }
 

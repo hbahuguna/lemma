@@ -492,6 +492,126 @@
                   ],
                   "additionalProperties": true
                 },
+                "recipe": {
+                  "type": "object",
+                  "properties": {
+                    "semantic_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "feature_id": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/semantic_id"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "route",
+                        "button",
+                        "input",
+                        "select",
+                        "toggle",
+                        "form",
+                        "link",
+                        "tab",
+                        "accordion",
+                        "slider"
+                      ]
+                    },
+                    "route": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "navigate",
+                        "click",
+                        "fill",
+                        "select",
+                        "toggle"
+                      ]
+                    },
+                    "selector_hint": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/semantic_id"
+                    },
+                    "selector_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "selector_origin": {
+                      "type": "string",
+                      "enum": [
+                        "source_stable",
+                        "approved_fallback"
+                      ]
+                    },
+                    "approval_entry_id": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/semantic_id"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "step_digest": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/selector_digest"
+                    },
+                    "value_digest": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/selector_digest"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "source_ref": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/semantic_id"
+                        },
+                        "line": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "sha256": {
+                          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe/properties/selector_digest"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "line",
+                        "sha256"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "semantic_id",
+                    "feature_id",
+                    "kind",
+                    "route",
+                    "action",
+                    "selector_hint",
+                    "selector_digest",
+                    "selector_origin",
+                    "approval_entry_id",
+                    "step_digest",
+                    "value_digest",
+                    "source_ref"
+                  ],
+                  "additionalProperties": true
+                },
                 "kind": {
                   "type": "string",
                   "const": "plan"
@@ -568,6 +688,9 @@
                 },
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
+                },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
                 "kind": {
                   "type": "string",
@@ -646,6 +769,9 @@
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
                 },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
                 "kind": {
                   "type": "string",
                   "const": "coverage"
@@ -722,6 +848,9 @@
                 },
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
+                },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
                 "kind": {
                   "type": "string",
@@ -800,6 +929,9 @@
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
                 },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
                 "kind": {
                   "type": "string",
                   "const": "gap"
@@ -876,6 +1008,9 @@
                 },
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
+                },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
                 "kind": {
                   "type": "string",
@@ -954,6 +1089,9 @@
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
                 },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
                 "kind": {
                   "type": "string",
                   "const": "signature"
@@ -1031,6 +1169,9 @@
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
                 },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
                 "kind": {
                   "type": "string",
                   "const": "selector"
@@ -1107,6 +1248,9 @@
                 },
                 "selector": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
+                },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
                 "kind": {
                   "type": "string",

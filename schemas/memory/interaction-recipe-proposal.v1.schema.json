@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/interaction-recipe-proposal.v1.schema.json",
+  "title": "Lemma interaction recipe proposal v1",
+  "$ref": "#/definitions/InteractionRecipeProposalV1",
+  "definitions": {
+    "InteractionRecipeProposalV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.interaction-recipe-proposal/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "registry_fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "candidate_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skip_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "$ref": "#/definitions/InteractionRecipeProposalV1/properties/generated_at"
+              },
+              "semantic_id": {
+                "$ref": "#/definitions/InteractionRecipeProposalV1/properties/generated_at"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "navigate",
+                  "click",
+                  "fill",
+                  "select",
+                  "toggle"
+                ]
+              },
+              "selector_origin": {
+                "type": "string",
+                "enum": [
+                  "source_stable",
+                  "approved_fallback"
+                ]
+              }
+            },
+            "required": [
+              "entry_id",
+              "semantic_id",
+              "action",
+              "selector_origin"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "skips": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "semantic_id": {
+                "$ref": "#/definitions/InteractionRecipeProposalV1/properties/generated_at"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "unusable_selector",
+                  "blocked_fallback",
+                  "unsupported_kind",
+                  "duplicate_recipe",
+                  "duplicate_semantic_id",
+                  "missing_selector",
+                  "invalid_feature"
+                ]
+              }
+            },
+            "required": [
+              "semantic_id",
+              "reason"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "selector_issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_link",
+                  "missing_selector",
+                  "duplicate_semantic_id",
+                  "unknown_semantic_id",
+                  "missing_approval",
+                  "approval_not_validated",
+                  "approval_not_human",
+                  "invalid_approval",
+                  "evidence_missing",
+                  "evidence_verification_failed",
+                  "expired",
+                  "invalidated",
+                  "duplicate_approval"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/InteractionRecipeProposalV1/properties/selector_issues/items/properties/path"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "registry_fingerprint",
+        "candidate_count",
+        "skip_count",
+        "candidates",
+        "skips",
+        "selector_issues"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

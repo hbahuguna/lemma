@@ -16,6 +16,7 @@ export * from "./signatures.js";
 export * from "./plan-versions.js";
 export * from "./delta-planning.js";
 export * from "./selector-registry.js";
+export * from "./interaction-recipes.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -62,6 +63,10 @@ import {
   SelectorRegistryV1Schema,
   TestSelectorLinkV1Schema,
 } from "./selector-registry.js";
+import {
+  InteractionRecipeProposalV1Schema,
+  InteractionRecipeLinkV1Schema,
+} from "./interaction-recipes.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -723,6 +728,18 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/selector-registry.v1.schema.json",
       title: "Lemma selector registry v1",
       ...defs("SelectorRegistryV1", SelectorRegistryV1Schema),
+    },
+    "schemas/memory/interaction-recipe.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/interaction-recipe.v1.schema.json",
+      title: "Lemma interaction recipe v1",
+      ...defs("InteractionRecipeV1", InteractionRecipeLinkV1Schema),
+    },
+    "schemas/memory/interaction-recipe-proposal.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/interaction-recipe-proposal.v1.schema.json",
+      title: "Lemma interaction recipe proposal v1",
+      ...defs("InteractionRecipeProposalV1", InteractionRecipeProposalV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

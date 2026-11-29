@@ -8,6 +8,7 @@ import {
 import { FailureSignatureLinkV1Schema } from "./signatures.js";
 import { TestPlanLinkV1Schema } from "./plan-versions.js";
 import { TestSelectorLinkV1Schema } from "./selector-registry.js";
+import { InteractionRecipeLinkV1Schema } from "./interaction-recipes.js";
 
 export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
 
@@ -72,6 +73,7 @@ const MemoryEntryBaseV1Schema = z.object({
   signature: FailureSignatureLinkV1Schema.optional(),
   plan_version: TestPlanLinkV1Schema.optional(),
   selector: TestSelectorLinkV1Schema.optional(),
+  recipe: InteractionRecipeLinkV1Schema.optional(),
 }).passthrough();
 
 export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
@@ -131,4 +133,5 @@ export interface TestMemoryEntryInput {
   signature?: z.input<typeof FailureSignatureLinkV1Schema>;
   plan_version?: z.input<typeof TestPlanLinkV1Schema>;
   selector?: z.input<typeof TestSelectorLinkV1Schema>;
+  recipe?: z.input<typeof InteractionRecipeLinkV1Schema>;
 }
