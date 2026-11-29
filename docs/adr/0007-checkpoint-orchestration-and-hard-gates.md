@@ -2,7 +2,7 @@
 
 - **Status:** Accepted 2026-11-23 — operator sign-off authorizes LEM-221 first; remaining E25 cards stay in Backlog until promoted
 - **Date:** 2026-11-23
-- **Owners:** LEM-221 (ADR owner), LEM-221–LEM-227 (implementation cards)
+- **Owners:** LEM-221 (ADR owner), LEM-221–LEM-228 (implementation cards)
 - **Related:** `docs/architecture.md`, `BOARD.md` (E25, DL30–DL32), LEM-015, LEM-086, LEM-098, LEM-151, LEM-179, LEM-180, LEM-186, LEM-190
 
 ## Context
@@ -104,6 +104,7 @@ This ADR defines how lemma becomes the generalizable version of that orchestrati
 | LEM-225 | `pnpm exec vitest run packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts` |
 | LEM-226 | `pnpm exec vitest run packages/core/test/replay/replay.test.ts packages/core/test/determinism/full-preset.test.ts` |
 | LEM-227 | `pnpm exec vitest run packages/core/test/release-decision/signoff-gates.test.ts packages/core/test/review/reviewer-distinctness.test.ts` |
+| LEM-228 | `pnpm exec vitest run packages/cli/test/orchestrate-driver.test.ts packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts` |
 
 Full gate: `pnpm install && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:parity && pnpm parity:check`.
 

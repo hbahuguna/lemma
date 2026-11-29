@@ -57,10 +57,12 @@ import {
   saveSettings,
   validateSettings,
   serveStdioMcp,
+  redactText,
   type RunStateDomain,
 } from "@lemma/core";
 
-import { CliUsageError, type CliCommandHandler, type CliCommandSpec } from "./index-types.js";
+import { CliUsageError, type CliCommandHandler, type CliCommandSpec, type CliIO } from "./index-types.js";
+import { createCliCheckpointDriver, readDriverConfig } from "./checkpoint-driver.js";
 import { demoCommand } from "./demo.js";
 import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS, isHostId, type HostId } from "@lemma/adapters-sdk";
 import {
@@ -103,6 +105,24 @@ function toInt(value: string | undefined, flag: string): number {
 function csv(value: string | undefined): string[] {
   if (!value) return [];
   return value.split(",").map((s) => s.trim()).filter(Boolean);
+}
+
+/** Run an agent-proposed harness command without emitting a second CLI report. */
+async function captureHarnessInvocation(args: string[], io: CliIO): Promise<string> {
+  const spec = coreCommandSpecs().find((c) => c.name === args[0]);
+  if (!spec) {
+    throw new CliUsageError(`Model proposed an unavailable harness command: ${args[0] ?? ""}`, {
+      command: args[0] ?? null,
+    });
+  }
+  const stdout: string[] = [];
+  const nestedIo: CliIO = {
+    stdout: (text) => { stdout.push(text); },
+    stderr: (text) => { io.stderr(redactText(text)); },
+  };
+  const result = await spec.handler(args.slice(1), nestedIo);
+  for (const line of result.stderrLines ?? []) io.stderr(redactText(`${line}\n`));
+  return result.stdoutJson !== undefined ? JSON.stringify(result.stdoutJson) : stdout.join("");
 }
 
 function parseArgs(argv: string[]): { flags: Record<string, string | boolean | string[]>; positionals: string[] } {
@@ -407,11 +427,21 @@ export const orchestrateCommand: CliCommandHandler = async (argv, io) => {
     };
   }
 
-  const runResult = await runCommand([...argv.filter((a) => a !== "--plan-only" && a !== "--approve" && a !== "--approve-plan" && a !== "--resume" && !a.startsWith("--approved-by") && !a.startsWith("--run-id")), "--quiet"], io);
+  const runResult = await runCommand([...argv.filter((a) => a !== "--plan-only" && a !== "--approve" && a !== "--approve-plan" && a !== "--resume" && !a.startsWith("--approved-by") && !a.startsWith("--run-id") && !a.startsWith("--driver") && !a.startsWith("--llm-")), "--quiet"], io);
   const store = new StateStore(root);
   const state = (await store.loadProgress<unknown>()) as RunStateDomain;
+  const driverConfig = readDriverConfig(flags);
+  const personasDir = resolvePersonasDir(root, getString(flags, "personas-dir"));
+  const driver = createCliCheckpointDriver({
+    config: driverConfig,
+    cwd: root,
+    personasDir,
+    io,
+    runHarness: (args) => captureHarnessInvocation([...args, "--root", root], io),
+  });
   const orchestrator = new CheckpointOrchestrator({
     store,
+    ...(driver ? { driver } : {}),
     runDeterministic: () => Promise.resolve({
       run_id: state.run_id,
       status: state.status,
@@ -431,6 +461,10 @@ export const orchestrateCommand: CliCommandHandler = async (argv, io) => {
       command: "orchestrate",
       mode: "run",
       checkpoint_plan: result.plan,
+      driver: {
+        configured: driver !== null,
+        kind: driverConfig?.kind ?? null,
+      },
     },
   };
 };

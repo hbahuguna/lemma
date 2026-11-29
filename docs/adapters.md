@@ -84,6 +84,12 @@ reports without writing.
   `assay-abort`, `assay-verify-evidence`, `assay-orchestrate`, `assay-replay`
 - 1 lemma skill template: `SKILL.md`
 
+`lemma orchestrate` injects a bounded agent-backed model port when configured:
+`--driver <executable> [--driver-arg <arg> ...]` (prompt on stdin, one JSON decision
+on stdout) or `LEMMA_LLM_API_KEY` in the environment (optional `LEMMA_LLM_BASE_URL`,
+`LEMMA_LLM_MODEL`, `LEMMA_LLM_DRIVER_TIMEOUT_MS`). Without either, model-required
+checkpoints stay blocked with `model_invocation_unavailable`; no pass is fabricated.
+
 | Host | Commands directory | Skill path |
 | --- | --- | --- |
 | `opencode` | `.opencode/commands` | `.opencode/skills/lemma/SKILL.md` |

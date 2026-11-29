@@ -340,6 +340,61 @@ pass
 blocked
 ```
 
+## LEM-228 — Agent-backed checkpoint driver in `lemma orchestrate`
+
+The CLI now injects `@lemma/agent`'s bounded `CheckpointDriver` into the core
+orchestrator. Without an explicit model port the old fail-closed behavior is
+unchanged; with one, `investigate`/`verify` can complete instead of blocking.
+
+### 1. Acceptance tests
+
+```bash
+pnpm exec vitest run \
+  packages/cli/test/orchestrate-driver.test.ts \
+  packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts
+```
+
+Expected: configured bridge and opt-in API both produce a driver response; no
+driver produces `model_invocation_unavailable` with `hold`; bridge/API failures
+are typed and redacted; the core still owns gates/score/decision.
+
+### 2. Real CLI run with a local bridge
+
+Create a bridge that reads the prompt on stdin and writes one JSON decision on
+stdout:
+
+```bash
+printf '%s\n' '#!/bin/sh' 'cat >/dev/null' \
+  "printf '%s\\n' '{\"done\":true,\"summary\":\"bridge reviewed checkpoint\"}'" \
+  > "$TMPROOT/driver.sh"
+chmod 755 "$TMPROOT/driver.sh"
+
+node "$LEMMA" orchestrate \
+  --target "$TMPROOT" --root "$TMPROOT" \
+  --intent "Assess release readiness" \
+  --approve --approved-by operator \
+  --driver "$TMPROOT/driver.sh" > "$TMPROOT/orchestrate.json"
+```
+
+Expected: one JSON line on stdout with `status: "completed"`,
+`driver.configured: true`, `driver.kind: "command"`, `limitations: []`, and
+`baseline`, `investigate`, `verify` all `completed` with the four fixed gates.
+The model never sets a gate, score, severity, or decision.
+
+### 3. Opt-in API port (no flag needed)
+
+```bash
+export LEMMA_LLM_API_KEY='fake-key-from-your-secret-store'
+export LEMMA_LLM_BASE_URL='https://llm.example.test/v1'
+export LEMMA_LLM_MODEL='your-model'
+node "$LEMMA" orchestrate --target "$TMPROOT" --root "$TMPROOT" \
+  --intent "Assess release readiness" --approve --approved-by operator
+```
+
+Expected: the same three completed checkpoints; the key stays in the env and is
+never echoed in stdout, stderr, state, or evidence. Unset the key to return to
+the fail-closed limitation.
+
 ## Cleanup
 
 ```bash

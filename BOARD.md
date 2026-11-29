@@ -560,6 +560,7 @@ land first.
 | LEM-225 | Enforce model bounds in code and record model-unavailable limitations | P1 | 5 | LEM-221 | Backlog |
 | LEM-226 | Add the `--deterministic` preset and `lemma replay` proof | P1 | 8 | LEM-224, LEM-225 | Backlog |
 | LEM-227 | Wire independent review and human sign-off gates into the default decision path | P2 | 5 | LEM-223, LEM-226 | Done |
+| LEM-228 | Wire an injectable agent-backed checkpoint driver into `lemma orchestrate` | P1 | 5 | LEM-221, LEM-225, LEM-227 | Done |
 
 ---
 
@@ -3599,6 +3600,24 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** `pnpm exec vitest run packages/core/test/release-decision/signoff-gates.test.ts packages/core/test/review/reviewer-distinctness.test.ts` (9 passed).
 - **Evidence:** `packages/core/src/checkpoints/gates.ts`, `packages/core/src/checkpoints/orchestrator.ts`, `packages/core/src/report.ts`, `packages/core/src/review.ts`, `packages/core/src/release-decision.ts`, `packages/core/src/schemas/report.ts`, `packages/core/test/review/reviewer-distinctness.test.ts`, `packages/core/test/release-decision/signoff-gates.test.ts`, `docs/parity/evidence/LEM-227-signoff-gates-test-output.txt`.
 
+### LEM-228 — Wire an injectable agent-backed checkpoint driver into `lemma orchestrate`
+
+- **Epic:** E25 Deterministic Checkpoint Orchestration
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-221, LEM-225, LEM-227
+- **Status:** Done
+- **Claimed:** 2026-11-29 — operator requested the CLI `orchestrate` path to stop blocking `investigate`/`verify` on `model_invocation_unavailable`. Acceptance test: `pnpm exec vitest run packages/cli/test/orchestrate-driver.test.ts packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts`.
+- **Description:** Give the CLI's `CheckpointOrchestrator` a bounded `CheckpointDriver` backed by `@lemma/agent`'s strict-judge loop. The model port is configured explicitly via a local command bridge or an opt-in OpenAI-compatible API key; without either, the existing fail-closed `model_invocation_unavailable` behavior is unchanged. Core ordering, gates, scoring, and decision ownership are unchanged.
+- **Acceptance Criteria:**
+  - [x] `lemma orchestrate --approve` with a configured driver invokes `createAgentCheckpointDriver`; `investigate` and `verify` receive a driver response instead of `model_invocation_unavailable`.
+  - [x] Without a configured driver, all model-required checkpoints remain blocked with `model_invocation_unavailable`; no pass or score is fabricated.
+  - [x] The model port is explicit and bounded: prompt on stdin (command bridge) or an OpenAI-compatible request with a secret kept in an env reference only; timeouts/failures become `ModelInvocationUnavailableError`, never a pass.
+  - [x] The agent may only propose allowlisted harness commands; the core still owns gate results, score, decision, and evidence. One JSON report remains on stdout.
+  - [x] Unit/contract tests cover configured completion, unconfigured fail-closed behavior, redaction, and API/bridge failure degradation.
+- **Verification:** Acceptance suite — **PASS** (2 files, 9 tests). Combined driver/template/plugin/install suite — **PASS** (6 files, 26 tests). Built-CLI smoke run with a local bridge — status `completed`, decision `review`, `limitations: []`, all three checkpoints completed with four gates each, one JSON line on stdout. `pnpm --filter @lemma/cli... build` — PASS. ESLint on new files — PASS. Broader agent/CLI/adapter regression — 43 files/155 tests pass; 2 pre-existing stale-asset-count failures in `claude-code-adapter.test.ts`/`claude-code-e2e.test.ts` (unchanged by this card, same baseline noted in LEM-220). `pnpm --filter @lemma/cli typecheck` still reports pre-existing test-file errors outside this change (`auto`, `continuous`, `forever`, `pro-*`); no new errors.
+- **Evidence:** `packages/cli/src/checkpoint-driver.ts`, `packages/cli/src/commands.ts`, `packages/cli/test/orchestrate-driver.test.ts`, `packages/agent/src/templates.ts`, regenerated Claude Code plugin command/skill, `docs/manual-testing-e25-lem-221-227.md`, `docs/adapters.md`, `docs/parity/evidence/LEM-228-orchestrate-driver-test-output.txt`. Decision log `DL33`.
+
 ---
 
 ## Blockers
@@ -3651,6 +3670,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL30 | 2026-11-23 | **Accepted 2026-11-23:** lemma's checkpoint orchestrator owns the workflow and the agent becomes an injected, bounded tool; E25 (LEM-221–LEM-227) is additive, post-parity scope and no card may be claimed until ADR 0007 is Accepted with operator sign-off. | Today adapters register commands/prompts and the host agent calls `lemma run`; `runStrictJudgeLoop` is invoked only by manager-session/tests. That inverts the Roast/Helix pattern. A core-owned orchestrator with injected driver/gate/state/evidence ports keeps core host-neutral and preserves the fixed five phases while adding hard gates. | Ratify or reject via ADR 0007; if rejected, keep LEM-221–LEM-227 in Backlog and record the reason here. |
 | DL31 | 2026-11-23 | **Accepted 2026-11-23:** gate priority is behavior → evidence integrity → review → human sign-off; the behavior gate and test-corpus integrity are mandatory in the free core, visual diff is not a default blocking gate, and review/sign-off annotate and downgrade only. | Independent Helix analysis found only the automated test gate statistically improved quality. Leading with AI reviewers or visual diff would add overhead without improving the release signal, and any review gate that could raise a score would violate the no-fabricated-pass invariant. | Revisit if a labeled corpus shows another gate materially changes outcomes; any change needs a new ADR, not a severity tweak. |
 | DL32 | 2026-11-23 | **Accepted 2026-11-23:** evidence/score provenance becomes fail-closed on the default run path (validated hashed paths, default-path quarantine, harness-held signing key, pre-report manifest verification and score recomputation), with a `--deterministic` preset and `lemma replay` as the external proof. | Library-only provenance checks leave `lemma run` able to report evidence-less findings and a copied score; an HMAC key derived from the run ID is not a secret. Replay makes the deterministic harness result, not the agent transcript, the verification source of truth. Report additions are additive and parity with assay is unchanged. | Revisit normalization rules only with documented volatile-field evidence; never normalize away a finding, gate, decision, blocker, or coverage count. |
+| DL33 | 2026-11-29 | `lemma orchestrate` accepts an explicit, bounded model port: a local `--driver` bridge (stdin prompt/stdout JSON) or an opt-in OpenAI-compatible API key held only in `LEMMA_LLM_API_KEY`. Without either, model-required checkpoints stay blocked with `model_invocation_unavailable`. | The CLI path previously had no `CheckpointDriver`, so host command templates could not make `investigate`/`verify` complete. Wiring `@lemma/agent`'s strict-judge loop into the CLI keeps ordering, gates, scoring, and decision ownership in core; no host SDK or model client enters core, and no secret is written to state or stdout. | Replace the bridge with a host-native model-invoke capability if a conformance-tested adapter exposes one; never remove the fail-closed default or give the model gate/decision fields. |
 
 ## Done
 

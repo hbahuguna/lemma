@@ -1,0 +1,30 @@
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/adapters/sdk/test/packaging-manifest.test.ts (2 tests) 12ms
+ ✓ packages/agent/test/templates.test.ts (5 tests) 12ms
+ ✓ packages/agent/test/checkpoint-orchestrator/orchestrator.test.ts (3 tests) 549ms
+   ✓ LEM-221 agent checkpoint driver > lets the core orchestrator drive the agent after the deterministic baseline  529ms
+ ✓ packages/adapters/claude-code/test/claude-code-plugin.test.ts (5 tests) 654ms
+   ✓ LEM-212 Claude Code plugin package > launches the resolved CLI with the MCP subcommand  565ms
+ ✓ packages/cli/test/cli-install.test.ts (5 tests) 348ms
+ ✓ packages/cli/test/orchestrate-driver.test.ts (6 tests) 3657ms
+   ✓ LEM-228 CLI agent-backed checkpoint driver > uses a command bridge as the bounded model port  517ms
+   ✓ LEM-228 CLI agent-backed checkpoint driver > degrades a failing bridge to model_invocation_unavailable without copying secrets  436ms
+   ✓ LEM-228 CLI agent-backed checkpoint driver > completes model-required checkpoints through an explicit bridge  1874ms
+   ✓ LEM-228 CLI agent-backed checkpoint driver > keeps the fail-closed default when no driver is configured  817ms
+
+ Test Files  6 passed (6)
+      Tests  26 passed (26)
+   Start at  14:12:07
+   Duration  6.95s (transform 1.85s, setup 0ms, collect 9.37s, tests 5.23s, environment 3ms, prepare 2.05s)
+
+
+CLI smoke run (built dist, temp project, local bridge):
+  status=completed decision=review driver.kind=command limitations=[]
+  checkpoints=baseline,investigate,verify (all completed; four gates each)
+  stdout JSON lines=1
+Build: pnpm --filter @lemma/cli... build -> PASS
+Typecheck: pnpm --filter @lemma/cli typecheck -> only pre-existing unrelated test-file errors remain
+Lint: eslint new files -> PASS
+Broader regression: pnpm exec vitest run packages/agent/test packages/cli/test packages/adapters/claude-code/test packages/adapters/sdk/test --testTimeout 30000 -> 43 files/155 tests pass; 2 pre-existing stale-asset-count failures (claude-code-adapter.test.ts, claude-code-e2e.test.ts), unchanged by this card.

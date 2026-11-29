@@ -18,6 +18,12 @@ lemma orchestrate --target <TARGET_OR_URL> --root .lemma --intent "Assess releas
 lemma orchestrate --target <TARGET_OR_URL> --root .lemma --intent "Assess release readiness" --approve --approved-by operator
 ```
 
+## Model driver
+- Without an explicit model port, `investigate`/`verify` stay blocked with `model_invocation_unavailable`; no pass is fabricated.
+- To let them complete, set `LEMMA_LLM_API_KEY` in the environment (optional `LEMMA_LLM_BASE_URL`, `LEMMA_LLM_MODEL`, `LEMMA_LLM_DRIVER_TIMEOUT_MS`) for an opt-in OpenAI-compatible driver.
+- Or pass `--driver <executable> [--driver-arg <arg> ...]` for a local bridge that reads a prompt on stdin and writes one JSON decision on stdout.
+- Keep keys in env references only; never echo or persist them.
+
 ## Reporting
 - Report checkpoint plan, gate results, decision, limitations, run ID, and `.lemma/checkpoints/<run_id>/` artifacts.
 - Do not invent findings, scores, decisions, or evidence. Halted runs remain hold and never auto-resume.

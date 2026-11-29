@@ -23,6 +23,7 @@ Use Lemma to run deterministic, evidence-backed quality/release assessments. The
 - For every assessment command, after planning run: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent "<Lemma label assessment>" --plan-only`, then execute with explicit approval: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent "<Lemma label assessment>" --approve --approved-by <operator>`.
 - Hard gates run in fixed order: behavior, evidence_integrity (including static.test_integrity), adversarial_review, human_signoff. Review/signoff are blocking only when enabled/configured; when not enabled they are recorded as non-blocking defaults.
 - Gate failure/blocked state forces hold and prevents later checkpoints; halted runs never auto-resume.
+- To let model-required checkpoints complete, configure the CLI model port before executing: `LEMMA_LLM_API_KEY` (env-only, optional base URL/model) or `--driver <executable> [--driver-arg ...]`; without it those checkpoints stay blocked with `model_invocation_unavailable`.
 - Use `lemma replay --report <report.json> --evidence <evidence-dir> --root <state-root>` to verify determinism/provenance drift when needed.
 
 ## Safety and invariants
