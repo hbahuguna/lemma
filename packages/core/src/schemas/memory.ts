@@ -66,16 +66,27 @@ export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("recipe") }),
 ]);
 
+export const MemoryTransitionV1Schema = z.object({
+  from: z.enum(TEST_MEMORY_STATUSES),
+  to: z.enum(TEST_MEMORY_STATUSES),
+  reason: z.string().min(1),
+  fields: z.array(z.string()).optional(),
+  at: z.string().min(1),
+}).passthrough();
+
 export const TestMemoryRecordV1Schema = z.object({
   schema_version: z.literal(TEST_MEMORY_SCHEMA_VERSION),
   entry: TestMemoryEntryV1Schema,
   entry_hash: Sha256Schema,
+  supersedes: Sha256Schema.optional(),
+  transition: MemoryTransitionV1Schema.optional(),
 }).strict();
 
 export type TestMemoryKind = (typeof TEST_MEMORY_KINDS)[number];
 export type TestMemoryStatus = (typeof TEST_MEMORY_STATUSES)[number];
 export type TestMemoryEntryV1 = z.infer<typeof TestMemoryEntryV1Schema>;
 export type TestMemoryRecordV1 = z.infer<typeof TestMemoryRecordV1Schema>;
+export type MemoryTransitionV1 = z.infer<typeof MemoryTransitionV1Schema>;
 
 /**
  * Caller-supplied fields. `schema_version` is added by the store; `created_at`

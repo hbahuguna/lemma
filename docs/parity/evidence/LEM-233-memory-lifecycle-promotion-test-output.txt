@@ -1,0 +1,87 @@
+$ pnpm exec vitest run packages/core/test/memory/promotion.test.ts packages/core/test/memory/store.test.ts packages/core/test/memory/schema.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/schema.test.ts (4 tests) 28ms
+ ✓ packages/core/test/memory/store.test.ts (5 tests) 1401ms
+   ✓ LEM-230 append-only Test Memory store > serializes concurrent appends and preserves clock order in the log  712ms
+ ✓ packages/core/test/memory/promotion.test.ts (7 tests) 1773ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > rejects promotion for missing, out-of-scope, unmanifested, mismatched, and tampered evidence  811ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > records scope drift as stale and never silently reuses it  322ms
+
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+   Start at  18:06:34
+   Duration  4.23s (transform 1.10s, setup 0ms, collect 4.24s, tests 3.20s, environment 1ms, prepare 719ms)
+
+
+$ pnpm exec vitest run packages/core/test/memory/promotion.test.ts packages/core/test/memory/store.test.ts packages/core/test/memory/schema.test.ts packages/core/test/memory/redaction.test.ts packages/core/test/memory/scope.test.ts packages/core/test/replay/memory-digest.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/schema.test.ts (4 tests) 33ms
+ ✓ packages/core/test/memory/redaction.test.ts (2 tests) 1446ms
+   ✓ LEM-231 Test Memory redaction > redacts before hashing or persistence and writes no secret to stdout or stderr  1441ms
+ ✓ packages/core/test/memory/scope.test.ts (4 tests) 1632ms
+   ✓ LEM-231 Test Memory scope validation > rejects every mismatched scope field with a typed, machine-readable error  677ms
+   ✓ LEM-231 Test Memory scope validation > fails closed when a persisted entry's scope drifts  314ms
+   ✓ LEM-231 Test Memory scope validation > remains usable for callers that do not supply a run context  343ms
+ ✓ packages/core/test/memory/store.test.ts (5 tests) 2570ms
+   ✓ LEM-230 append-only Test Memory store > does not expose a half-written entry when the atomic rename crashes  559ms
+   ✓ LEM-230 append-only Test Memory store > serializes concurrent appends and preserves clock order in the log  1288ms
+ ✓ packages/core/test/memory/promotion.test.ts (7 tests) 3329ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > promotes a candidate only with verified manifest-backed evidence  870ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > rejects promotion for missing, out-of-scope, unmanifested, mismatched, and tampered evidence  1284ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > records scope drift as stale and never silently reuses it  462ms
+ ✓ packages/core/test/replay/memory-digest.test.ts (6 tests) 6710ms
+   ✓ LEM-232 memory digest in determinism proof and replay > adds a schema-valid empty-snapshot digest and replays cleanly  2405ms
+   ✓ LEM-232 memory digest in determinism proof and replay > uses the canonical verified snapshot digest and replays a populated store  1189ms
+   ✓ LEM-232 memory digest in determinism proof and replay > fails replay on memory drift with a field-level diff and CLI exit 1  1567ms
+   ✓ LEM-232 memory digest in determinism proof and replay > fails closed on tampered memory in both report building and replay  768ms
+   ✓ LEM-232 memory digest in determinism proof and replay > treats a legacy report without memory_digest as equal only to an empty store  778ms
+
+ Test Files  6 passed (6)
+      Tests  28 passed (28)
+   Start at  18:06:40
+   Duration  10.37s (transform 2.04s, setup 0ms, collect 11.71s, tests 15.72s, environment 3ms, prepare 3.57s)
+
+
+$ pnpm exec eslint packages/core/src/memory/lifecycle.ts packages/core/src/memory/store.ts packages/core/src/schemas/memory.ts packages/core/src/errors.ts packages/core/src/index.ts packages/core/src/memory.ts packages/core/test/memory/promotion.test.ts
+
+$ pnpm exec vitest run packages/core/test/dependency-direction.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/dependency-direction.test.ts (3 tests) 33ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:07:00
+   Duration  1.32s (transform 75ms, setup 0ms, collect 58ms, tests 33ms, environment 0ms, prepare 535ms)
+
+
+$ pnpm --filter @lemma/core build
+DTS dist/models-iT1TnGDk.d.ts          8.14 KB
+DTS dist/errors-Bhn1OxqU.d.ts          5.30 KB
+DTS dist/steps-CRi5m4Po.d.ts           3.42 KB
+DTS dist/determinism-76kU6cJu.d.ts     2.20 KB
+DTS dist/browser-command-3-TPgmnw.d.ts 4.72 KB
+DTS dist/state-store-DlMdjXju.d.ts     47.69 KB
+DTS dist/outcomes-BGdq4pN_.d.ts        7.53 KB
+DTS dist/more-BTZA8iac.d.ts            4.49 KB
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS

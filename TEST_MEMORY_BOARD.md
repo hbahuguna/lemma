@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Start with LEM-229.** It is the only `Ready` card.
+**Next: LEM-234.** It is the lowest-numbered `Ready` card now that LEM-233 is `Done`.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233 | — |
+| LEM-234 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -63,7 +63,7 @@ Backlog: LEM-230–LEM-253.
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Done |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Done |
-| LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
+| LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Done |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
 
 ### E27: Coverage Ledger and Gap Accounting
@@ -233,6 +233,20 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Replay normalization preserves findings, gates, decisions, blockers, gaps, and coverage counts.
   - [x] Existing report and replay contracts remain backward compatible.
 - **Evidence to produce:** `packages/core/src/memory/store.ts`, `packages/core/src/report.ts`, `packages/core/src/replay.ts`, `packages/core/src/schemas/report.ts`, `packages/cli/src/commands.ts`, `packages/core/test/replay/memory-digest.test.ts`, Decision Log `DL38`.
+
+### LEM-233 — Define candidate/validated/stale lifecycle with evidence-backed promotion
+
+- **Status:** Done — 2026-11-29. Acceptance 3 files / 16 tests PASS; combined memory/replay regression 6 files / 28 tests PASS; targeted ESLint, dependency direction, core build, and parity check PASS.
+- **Depends on:** LEM-231, LEM-224
+- **Acceptance criteria:**
+  - [x] Typed proposals can only create `candidate` entries.
+  - [x] Promotion verifies manifest signature, path containment under `.lemma/evidence/<run_id>/`, and SHA-256 match before `candidate → validated`.
+  - [x] Missing, out-of-scope, unmanifested, hash-mismatched, or tampered evidence rejects promotion with typed errors.
+  - [x] Scope drift records `candidate → stale` or `validated → stale`; stale entries are never reused as passes.
+  - [x] `retire()` requires a reason and preserves history.
+  - [x] Duplicate ids are valid only for append-only, schema-checked transitions; verification fails closed otherwise.
+  - [x] Existing `lemma.test-memory/v1` records and replay digests remain valid.
+- **Evidence:** `packages/core/src/memory/lifecycle.ts`, `packages/core/src/memory/store.ts`, `packages/core/src/schemas/memory.ts`, `packages/core/test/memory/promotion.test.ts`, `docs/parity/evidence/LEM-233-memory-lifecycle-promotion-test-output.txt`, Decision Log `DL39`.
 
 ## Definition of Done for Every Card
 

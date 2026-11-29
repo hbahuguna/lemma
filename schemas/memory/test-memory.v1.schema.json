@@ -545,6 +545,53 @@
         },
         "entry_hash": {
           "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope/properties/root_hash"
+        },
+        "supersedes": {
+          "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope/properties/root_hash"
+        },
+        "transition": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "enum": [
+                "candidate",
+                "validated",
+                "stale",
+                "retired"
+              ]
+            },
+            "to": {
+              "type": "string",
+              "enum": [
+                "candidate",
+                "validated",
+                "stale",
+                "retired"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "at": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "reason",
+            "at"
+          ],
+          "additionalProperties": true
         }
       },
       "required": [

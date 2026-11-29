@@ -100,6 +100,25 @@ export class MemoryValidationError extends HarnessError {
   }
 }
 
+/** A memory lifecycle transition was rejected by core policy. */
+export class MemoryLifecycleError extends MemoryValidationError {
+  constructor(reason: string, details: Record<string, unknown> = {}) {
+    super("Test Memory lifecycle transition rejected", {
+      reason,
+      ...details,
+    });
+    this.name = "MemoryLifecycleError";
+  }
+}
+
+/** Evidence-backed promotion was rejected. */
+export class MemoryPromotionError extends MemoryLifecycleError {
+  constructor(reason: string, details: Record<string, unknown> = {}) {
+    super(reason, details);
+    this.name = "MemoryPromotionError";
+  }
+}
+
 /** A memory entry's scope disagrees with the active run context. */
 export class MemoryScopeError extends MemoryValidationError {
   constructor(fields: ReadonlyArray<string>, details: Record<string, unknown> = {}) {
