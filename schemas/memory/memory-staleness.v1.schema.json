@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/memory-staleness.v1.schema.json",
+  "title": "Lemma memory staleness report v1",
+  "$ref": "#/definitions/MemoryStalenessReportV1",
+  "definitions": {
+    "MemoryStalenessReportV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.memory-staleness/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "root_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "build_sha": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viewport": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "persona": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registry_fingerprint": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "root_hash",
+            "target",
+            "build_sha",
+            "viewport",
+            "persona"
+          ],
+          "additionalProperties": true
+        },
+        "entry_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stale_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transitioned_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "from_status": {
+                "type": "string",
+                "enum": [
+                  "candidate",
+                  "validated"
+                ]
+              },
+              "drift": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "root_hash",
+                    "target",
+                    "build_sha",
+                    "viewport",
+                    "persona",
+                    "registry_fingerprint"
+                  ]
+                },
+                "minItems": 1
+              },
+              "stale": {
+                "type": "boolean",
+                "const": true
+              },
+              "transitioned": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "from_status",
+              "drift",
+              "stale",
+              "transitioned"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "scope",
+        "entry_count",
+        "stale_count",
+        "transitioned_count",
+        "entries"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

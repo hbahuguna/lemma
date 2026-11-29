@@ -61,6 +61,17 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "registry_fingerprint": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [

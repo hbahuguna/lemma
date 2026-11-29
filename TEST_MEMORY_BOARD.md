@@ -33,10 +33,10 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-237.** It is the lowest-numbered ready card now that LEM-236 is `Done`.
+**Next: LEM-238.** It is the lowest-numbered ready card now that LEM-237 is `Done`.
 
 ```text
-LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-250 -> LEM-253
+LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-250 -> LEM-253
                   \-> LEM-232 -------------> LEM-243 -> LEM-244 -> LEM-246
                   \-> LEM-247 -> LEM-248 -> LEM-249
 ```
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-237 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236 | — |
+| LEM-238 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -74,7 +74,7 @@ Backlog: LEM-230–LEM-253.
 | --- | --- | --- | --- | --- | --- |
 | LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Done |
 | LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Done |
-| LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
+| LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Done |
 | LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
 
 ### E28: Planning Intelligence
@@ -287,6 +287,21 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Redaction before persistence, tamper fail-closed, and no score/gate/finding mutation.
 - **Verification:** acceptance 1 file / 6 tests PASS; regression 13 files / 69 tests PASS; generated schema check PASS; targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-236-gaps-suppressions-ledger-test-output.txt`.
 - **Evidence produced:** `packages/core/src/schemas/gaps-suppressions.ts`, `packages/core/src/memory/gaps-suppressions.ts`, `packages/core/test/memory/gaps-suppressions.test.ts`, `schemas/memory/test-gap.v1.schema.json`, `schemas/memory/test-suppression.v1.schema.json`, `schemas/memory/gaps-suppressions-ledger.v1.schema.json`, Decision Log `DL42`.
+
+### LEM-237 — Detect stale memory on source/target/build drift
+
+- **Status:** Done
+- **Depends on:** LEM-235, LEM-021
+- **Acceptance test:** `pnpm exec vitest run packages/core/test/memory/staleness.test.ts`
+- **Acceptance criteria:**
+  - [x] Optional `registry_fingerprint` scope dimension is additive; legacy entries remain valid.
+  - [x] `lemma.memory-staleness/v1` and `detectStaleMemory()` report field-level drift deterministically.
+  - [x] `sweepStaleMemory()` appends `candidate|validated → stale` transitions via the shared lifecycle.
+  - [x] `memoryScopeFromRunState()` derives scope from run state and LEM-021 registry fingerprint options.
+  - [x] Stale entries cannot be promoted or reused; tampering fails closed; no secret values leak.
+  - [x] No score/gate/decision/finding/evidence mutation.
+- **Verification:** acceptance 1 file / 5 tests PASS; regression 16 files / 80 tests PASS; generated schema check PASS (36 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-237-staleness-detection-test-output.txt`.
+- **Evidence produced:** `packages/core/src/schemas/staleness.ts`, `packages/core/src/memory/staleness.ts`, `packages/core/test/memory/staleness.test.ts`, `schemas/memory/memory-staleness.v1.schema.json`, `schemas/memory/test-memory.v1.schema.json`, Decision Log `DL43`.
 
 ## Definition of Done for Every Card
 

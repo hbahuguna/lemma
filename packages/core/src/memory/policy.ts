@@ -18,6 +18,8 @@ export interface MemoryScopeContext {
   build_sha: string | null;
   viewport: string | null;
   persona: string | null;
+  /** LEM-021 registry fingerprint. Optional for legacy entries and direct core callers. */
+  registry_fingerprint?: string | null | undefined;
 }
 
 export const MEMORY_SCOPE_FIELDS = [
@@ -26,6 +28,7 @@ export const MEMORY_SCOPE_FIELDS = [
   "build_sha",
   "viewport",
   "persona",
+  "registry_fingerprint",
 ] as const;
 
 function redactNullable(value: string | null): string | null {
@@ -45,6 +48,7 @@ export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
     build_sha: redactNullable(scope.build_sha),
     viewport: redactNullable(scope.viewport),
     persona: redactNullable(scope.persona),
+    registry_fingerprint: redactNullable(scope.registry_fingerprint ?? null),
   };
 }
 

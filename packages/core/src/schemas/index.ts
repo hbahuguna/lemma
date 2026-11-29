@@ -11,6 +11,7 @@ export * from "./checkpoints.js";
 export * from "./memory.js";
 export * from "./coverage.js";
 export * from "./gaps-suppressions.js";
+export * from "./staleness.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -43,6 +44,7 @@ import {
   TestGapLinkV1Schema,
   TestSuppressionLinkV1Schema,
 } from "./gaps-suppressions.js";
+import { MemoryStalenessReportV1Schema } from "./staleness.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -656,6 +658,12 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/gaps-suppressions-ledger.v1.schema.json",
       title: "Lemma gaps and suppressions ledger v1",
       ...defs("GapsSuppressionsLedgerV1", GapsSuppressionsLedgerV1Schema),
+    },
+    "schemas/memory/memory-staleness.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/memory-staleness.v1.schema.json",
+      title: "Lemma memory staleness report v1",
+      ...defs("MemoryStalenessReportV1", MemoryStalenessReportV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

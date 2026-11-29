@@ -80,8 +80,8 @@ the orchestrator owns ordering, budget, scoring, and the kill switch.
 - A `candidate` is inspectable but never used as evidence and never raises
   confidence.
 - An entry becomes `stale` when its scope no longer matches the run context:
-  source hash, target, build SHA, viewport, or persona drift. A stale pass is
-  never silently reused.
+  source hash, target, build SHA, viewport, persona, or the LEM-021 registry
+  fingerprint drift. A stale pass is never silently reused.
 - `retired` is an explicit human/core decision with a reason; it does not delete
   history.
 
@@ -173,6 +173,7 @@ the orchestrator owns ordering, budget, scoring, and the kill switch.
 | LEM-234 | `pnpm exec vitest run packages/cli/test/memory-commands.test.ts` |
 | LEM-235 | `pnpm exec vitest run packages/core/test/memory/coverage-ledger.test.ts` |
 | LEM-236 | `pnpm exec vitest run packages/core/test/memory/gaps-suppressions.test.ts` |
+| LEM-237 | `pnpm exec vitest run packages/core/test/memory/staleness.test.ts` |
 | LEM-243 | `pnpm exec vitest run packages/browser/test/checkpoint-resume.test.ts` |
 | LEM-248 | `pnpm exec vitest run packages/agent/test/memory-proposal.test.ts` |
 | LEM-253 | Manual plan: `docs/manual-testing-test-memory.md` |

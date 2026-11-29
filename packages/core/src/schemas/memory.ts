@@ -34,6 +34,7 @@ export const MemoryScopeV1Schema = z.object({
   build_sha: z.string().nullable(),
   viewport: z.string().nullable(),
   persona: z.string().nullable(),
+  registry_fingerprint: z.string().min(1).nullable().optional(),
 }).passthrough();
 
 export const MemoryRefV1Schema = z.object({
