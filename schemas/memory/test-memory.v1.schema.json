@@ -203,6 +203,90 @@
                   ],
                   "additionalProperties": true
                 },
+                "gap": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "blocked",
+                        "skipped",
+                        "errored",
+                        "refused"
+                      ]
+                    },
+                    "owner": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "detail": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                    },
+                    "unblock_action": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                    },
+                    "check_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "owner",
+                    "detail",
+                    "unblock_action",
+                    "check_id"
+                  ],
+                  "additionalProperties": true
+                },
+                "suppression": {
+                  "type": "object",
+                  "properties": {
+                    "fingerprint": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                    },
+                    "owner": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                    },
+                    "reason": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                    },
+                    "evidence_paths": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                      },
+                      "minItems": 1
+                    },
+                    "expires_at": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invalidation_triggers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap/properties/owner"
+                      }
+                    }
+                  },
+                  "required": [
+                    "fingerprint",
+                    "owner",
+                    "reason",
+                    "evidence_paths",
+                    "expires_at",
+                    "invalidation_triggers"
+                  ],
+                  "additionalProperties": true
+                },
                 "kind": {
                   "type": "string",
                   "const": "plan"
@@ -264,6 +348,12 @@
                 },
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
+                },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
                 "kind": {
                   "type": "string",
@@ -327,6 +417,12 @@
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
                 },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
                 "kind": {
                   "type": "string",
                   "const": "coverage"
@@ -388,6 +484,12 @@
                 },
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
+                },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
                 "kind": {
                   "type": "string",
@@ -451,6 +553,12 @@
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
                 },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
                 "kind": {
                   "type": "string",
                   "const": "gap"
@@ -512,6 +620,12 @@
                 },
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
+                },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
                 "kind": {
                   "type": "string",
@@ -575,6 +689,12 @@
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
                 },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
                 "kind": {
                   "type": "string",
                   "const": "signature"
@@ -636,6 +756,12 @@
                 },
                 "coverage": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
+                },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
                 },
                 "kind": {
                   "type": "string",

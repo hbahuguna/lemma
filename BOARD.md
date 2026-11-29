@@ -581,7 +581,7 @@ remain in Backlog until promoted.
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Done |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Done |
 | LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Done |
-| LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
+| LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Done |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
 | LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
 | LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Backlog |
@@ -3804,6 +3804,25 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 6 tests PASS; regression 11 files / 59 tests PASS; generated schema check PASS; targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Repository-wide baseline schema-test failures remain unchanged. Evidence: `docs/parity/evidence/LEM-235-coverage-ledger-test-output.txt`.
 - **Evidence:** `packages/core/src/schemas/memory.ts`, `packages/core/src/schemas/coverage.ts`, `packages/core/src/memory/coverage.ts`, `packages/core/src/memory/policy.ts`, `packages/core/test/memory/coverage-ledger.test.ts`, `schemas/memory/test-coverage.v1.schema.json`, `schemas/memory/coverage-ledger.v1.schema.json`, `docs/parity/evidence/LEM-235-coverage-ledger-test-output.txt`. Decision Log `DL41`.
 
+### LEM-236 — Add gap and suppression ledgers with owner, reason, expiry
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-235, LEM-069
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-235. Acceptance test: `pnpm exec vitest run packages/core/test/memory/gaps-suppressions.test.ts`. Completed with 1 file / 6 tests passing; memory/suppression/replay + CLI regression 13 files / 69 tests passing.
+- **Description:** Add first-class, core-owned gap and suppression ledgers to Test Memory. Gaps record `blocked`, `skipped`, `errored`, or `refused` work with owner, reason, and unblock action and can never be a pass. Suppressions record owner, reason, evidence reference, and expiry or invalidation trigger, annotate/downgrade only, and never lower a severity to force a gate to pass. A deterministic snapshot is built from verified memory plus the existing LEM-069 store as a read-only legacy source.
+- **Acceptance Criteria:**
+  - [x] Additive `lemma.test-gap/v1`, `lemma.test-suppression/v1`, and `lemma.gaps-suppressions-ledger/v1` schemas are zod-checked and emitted as generated JSON Schemas.
+  - [x] Gap records carry `blocked|skipped|errored|refused` reason, owner, detail, unblock action, and `counts_as_pass: false`; suppression records carry owner, reason, evidence, expiry or invalidation trigger, and `severity_override_allowed: false`.
+  - [x] `buildGapsSuppressionsLedger()` reads verified memory with an injected clock and emits deterministic records with active/expired/invalidated suppression state and typed issues for broken links.
+  - [x] Existing LEM-069 suppressions are read as a legacy source without mutating them and are never marked validated because they lack memory evidence.
+  - [x] Free text is redacted before hashing/persistence; tampered memory fails closed; legacy entries without gap/suppression links remain valid.
+  - [x] The ledger does not mutate score, gate, decision, findings, or persisted state.
+- **Verification:** acceptance 1 file / 6 tests PASS; regression 13 files / 69 tests PASS; generated schema check PASS; targeted ESLint and new-file typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-236-gaps-suppressions-ledger-test-output.txt`.
+- **Evidence:** `packages/core/src/schemas/gaps-suppressions.ts`, `packages/core/src/memory/gaps-suppressions.ts`, `packages/core/src/memory/policy.ts`, `packages/core/src/memory/store.ts`, `packages/core/test/memory/gaps-suppressions.test.ts`, `schemas/memory/test-gap.v1.schema.json`, `schemas/memory/test-suppression.v1.schema.json`, `schemas/memory/gaps-suppressions-ledger.v1.schema.json`, `docs/parity/evidence/LEM-236-gaps-suppressions-ledger-test-output.txt`. Decision Log `DL42`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3884,6 +3903,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL39 | 2026-11-29 | LEM-233 lifecycle: `propose()` creates only `candidate`; `promote()` verifies the recorded run's evidence manifest signature, path containment under `.lemma/evidence/<run_id>/`, and SHA-256 match before an append-only `candidate → validated` transition; `markStale()` records scope drift; `retire()` requires a reason. Transitions are additive record fields (`supersedes`, `transition`), preserve prior records, and are validated by `inspectMemoryRaw()`. Rejections use `MemoryLifecycleError`/`MemoryPromotionError` with reason codes and no artifact content. | Keeps promotion authority in core, prevents model memory from becoming evidence or a score input, and keeps the v1 store backward compatible. Fail-closed verification rejects duplicate ids without a valid transition. | Revisit if a new status or transition is added; it must be a versioned schema change with a conformance test. |
 | DL40 | 2026-11-29 | LEM-234 adds read-only `lemma memory status|show|verify|diff` commands. All emit one JSON object; `verify` checks schema, hashes, optional `--scope-json`, and evidence manifests for validated entries; `diff` compares a baseline root/log or report digest and emits field paths with SHA-256 value summaries. Core owns the diff logic in `src/memory/diff.ts`; the CLI only parses flags and renders JSON. | Operators can inspect durable memory without mutating it, and diffs cannot leak secret values through raw field content. Legacy report digests remain equal only to the empty snapshot, matching `lemma replay`. | Revisit if a new scope dimension or report digest field is added; scope contract stays versioned with `lemma.test-memory/v1`. |
 | DL41 | 2026-11-29 | LEM-235 adds an additive `lemma.test-coverage/v1` link to `lemma.test-memory/v1` entries and a `lemma.coverage-ledger/v1` snapshot built on demand by `buildCoverageLedger()`. Coverage entries live in the existing hashed NDJSON log, so memory digest and replay cover them without a second store. Links are verified against existing `test_case` entries, evidence refs/ manifests, and an optional report's finding ids and decision; broken links become typed issues. | The ledger explains coverage without becoming a second scoring engine; candidate/stale/retired links are visible but never count as validated coverage. All link free text is redacted before hashing and persistence. | Revisit if coverage needs persisted snapshots or new link kinds; that requires a versioned schema change and a new task. |
+| DL42 | 2026-11-29 | LEM-236 adds additive `lemma.test-gap/v1` and `lemma.test-suppression/v1` links plus a `lemma.gaps-suppressions-ledger/v1` snapshot built by `buildGapsSuppressionsLedger()`. Gaps carry blocked/skipped/errored/refused reason, owner, detail, unblock action, and `counts_as_pass: false`; suppressions carry owner, reason, evidence, expiry or invalidation trigger, and `severity_override_allowed: false`. The LEM-069 `.lemma/suppressions.json` store is read as a legacy source without mutation and never marked validated. | Gap and suppression ledgers explain coverage gaps and annotations only; they cannot create passes, lower severity, change score/gate/decision, or mutate findings. Free text is redacted before hashing and persistence, and tampered memory fails closed. | Revisit if suppression expiry semantics or invalidation triggers change; that requires a versioned schema change and a new task. |
 
 ## Done
 

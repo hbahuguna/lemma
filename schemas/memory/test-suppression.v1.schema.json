@@ -1,0 +1,55 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/test-suppression.v1.schema.json",
+  "title": "Lemma test suppression link v1",
+  "$ref": "#/definitions/TestSuppressionLinkV1",
+  "definitions": {
+    "TestSuppressionLinkV1": {
+      "type": "object",
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "$ref": "#/definitions/TestSuppressionLinkV1/properties/fingerprint"
+        },
+        "reason": {
+          "$ref": "#/definitions/TestSuppressionLinkV1/properties/fingerprint"
+        },
+        "evidence_paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TestSuppressionLinkV1/properties/fingerprint"
+          },
+          "minItems": 1
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invalidation_triggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/TestSuppressionLinkV1/properties/fingerprint"
+          }
+        }
+      },
+      "required": [
+        "fingerprint",
+        "owner",
+        "reason",
+        "evidence_paths",
+        "expires_at",
+        "invalidation_triggers"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

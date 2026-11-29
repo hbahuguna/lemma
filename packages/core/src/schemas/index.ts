@@ -10,6 +10,7 @@ export * from "./cloud.js";
 export * from "./checkpoints.js";
 export * from "./memory.js";
 export * from "./coverage.js";
+export * from "./gaps-suppressions.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -37,6 +38,11 @@ import {
 import { CheckpointPlanV1Schema } from "./checkpoints.js";
 import { TestMemoryRecordV1Schema } from "./memory.js";
 import { CoverageLinkV1Schema, CoverageLedgerV1Schema } from "./coverage.js";
+import {
+  GapsSuppressionsLedgerV1Schema,
+  TestGapLinkV1Schema,
+  TestSuppressionLinkV1Schema,
+} from "./gaps-suppressions.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -632,6 +638,24 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/coverage-ledger.v1.schema.json",
       title: "Lemma coverage ledger v1",
       ...defs("CoverageLedgerV1", CoverageLedgerV1Schema),
+    },
+    "schemas/memory/test-gap.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/test-gap.v1.schema.json",
+      title: "Lemma test gap link v1",
+      ...defs("TestGapLinkV1", TestGapLinkV1Schema),
+    },
+    "schemas/memory/test-suppression.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/test-suppression.v1.schema.json",
+      title: "Lemma test suppression link v1",
+      ...defs("TestSuppressionLinkV1", TestSuppressionLinkV1Schema),
+    },
+    "schemas/memory/gaps-suppressions-ledger.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/gaps-suppressions-ledger.v1.schema.json",
+      title: "Lemma gaps and suppressions ledger v1",
+      ...defs("GapsSuppressionsLedgerV1", GapsSuppressionsLedgerV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

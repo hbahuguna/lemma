@@ -13,6 +13,7 @@ export * from "./memory/policy.js";
 export * from "./memory/lifecycle.js";
 export * from "./memory/diff.js";
 export * from "./memory/coverage.js";
+export * from "./memory/gaps-suppressions.js";
 export * from "./workflows.js";
 export * from "./models.js";
 export * from "./checks.js";

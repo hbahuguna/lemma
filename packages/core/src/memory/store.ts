@@ -121,6 +121,8 @@ function toEntryInput(entry: TestMemoryEntryV1): TestMemoryEntryInput {
   if (entry.tags !== undefined) input.tags = entry.tags;
   if (entry.metadata !== undefined) input.metadata = entry.metadata;
   if (entry.coverage !== undefined) input.coverage = entry.coverage;
+  if (entry.gap !== undefined) input.gap = entry.gap;
+  if (entry.suppression !== undefined) input.suppression = entry.suppression;
   return input;
 }
 

@@ -33,10 +33,10 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-236.** It is the lowest-numbered ready card now that LEM-235 is `Done`.
+**Next: LEM-237.** It is the lowest-numbered ready card now that LEM-236 is `Done`.
 
 ```text
-LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-250 -> LEM-253
+LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-250 -> LEM-253
                   \-> LEM-232 -------------> LEM-243 -> LEM-244 -> LEM-246
                   \-> LEM-247 -> LEM-248 -> LEM-249
 ```
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-236 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235 | — |
+| LEM-237 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -73,7 +73,7 @@ Backlog: LEM-230–LEM-253.
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Done |
-| LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
+| LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Done |
 | LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
 | LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
 
@@ -273,6 +273,20 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Existing v1 records stay valid and coverage entries participate in memory digest/replay.
   - [x] Free text is redacted before hashing or persistence.
 - **Evidence:** `packages/core/src/schemas/coverage.ts`, `packages/core/src/memory/coverage.ts`, `packages/core/test/memory/coverage-ledger.test.ts`, `schemas/memory/test-coverage.v1.schema.json`, `schemas/memory/coverage-ledger.v1.schema.json`, `docs/parity/evidence/LEM-235-coverage-ledger-test-output.txt`, Decision Log `DL41`.
+
+### LEM-236 — Add gap and suppression ledgers with owner, reason, expiry
+
+- **Status:** Done
+- **Depends on:** LEM-235, LEM-069
+- **Acceptance criteria:**
+  - [x] `lemma.test-gap/v1`, `lemma.test-suppression/v1`, and `lemma.gaps-suppressions-ledger/v1` schemas are versioned and generated.
+  - [x] Gap records carry blocked/skipped/errored/refused reason, owner, unblock action, and `counts_as_pass: false`.
+  - [x] Suppression records carry owner, reason, evidence, expiry or invalidation trigger, and `severity_override_allowed: false`.
+  - [x] Builder emits deterministic active/expired/invalidated records with typed issues for broken links.
+  - [x] Legacy LEM-069 suppressions are read only and never validated.
+  - [x] Redaction before persistence, tamper fail-closed, and no score/gate/finding mutation.
+- **Verification:** acceptance 1 file / 6 tests PASS; regression 13 files / 69 tests PASS; generated schema check PASS; targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-236-gaps-suppressions-ledger-test-output.txt`.
+- **Evidence produced:** `packages/core/src/schemas/gaps-suppressions.ts`, `packages/core/src/memory/gaps-suppressions.ts`, `packages/core/test/memory/gaps-suppressions.test.ts`, `schemas/memory/test-gap.v1.schema.json`, `schemas/memory/test-suppression.v1.schema.json`, `schemas/memory/gaps-suppressions-ledger.v1.schema.json`, Decision Log `DL42`.
 
 ## Definition of Done for Every Card
 

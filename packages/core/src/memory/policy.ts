@@ -3,6 +3,10 @@ import type { z } from "zod";
 import { redactText, redactUnknown, sanitizeUrl } from "../redaction.js";
 import type { CoverageLinkV1Schema } from "../schemas/coverage.js";
 import type {
+  TestGapLinkV1Schema,
+  TestSuppressionLinkV1Schema,
+} from "../schemas/gaps-suppressions.js";
+import type {
   MemoryRefV1Schema,
   MemoryScopeV1Schema,
   TestMemoryEntryInput,
@@ -30,6 +34,8 @@ function redactNullable(value: string | null): string | null {
 
 type MemoryScopeInput = z.input<typeof MemoryScopeV1Schema>;
 type CoverageLinkInput = z.input<typeof CoverageLinkV1Schema>;
+type TestGapLinkInput = z.input<typeof TestGapLinkV1Schema>;
+type TestSuppressionLinkInput = z.input<typeof TestSuppressionLinkV1Schema>;
 
 /** Normalize a scope through the LEM-008 engine before comparing or persisting. */
 export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
@@ -52,14 +58,58 @@ function redactMetadata(metadata: Record<string, unknown>): Record<string, unkno
   return out;
 }
 
+const COVERAGE_LINK_FIELDS = [
+  "feature_id", "test_id", "evidence_paths", "finding_ids", "decision",
+] as const;
+const GAP_LINK_FIELDS = [
+  "reason", "owner", "detail", "unblock_action", "check_id",
+] as const;
+const SUPPRESSION_LINK_FIELDS = [
+  "fingerprint", "owner", "reason", "evidence_paths", "expires_at", "invalidation_triggers",
+] as const;
+
+function redactPassthroughFields(
+  link: Record<string, unknown>,
+  knownFields: readonly string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(link)) {
+    if (!knownFields.includes(key)) out[key] = redactUnknown(value, key);
+  }
+  return out;
+}
+
 function redactCoverageLink(link: CoverageLinkInput): CoverageLinkInput {
   return {
-    ...link,
+    ...redactPassthroughFields(link, COVERAGE_LINK_FIELDS),
     feature_id: redactText(link.feature_id),
     test_id: redactText(link.test_id),
     evidence_paths: link.evidence_paths.map((value) => redactText(value)),
     finding_ids: link.finding_ids.map((value) => redactText(value)),
     decision: redactText(link.decision),
+  };
+}
+
+function redactGapLink(link: TestGapLinkInput): TestGapLinkInput {
+  return {
+    ...redactPassthroughFields(link, GAP_LINK_FIELDS),
+    reason: link.reason,
+    owner: redactText(link.owner),
+    detail: redactText(link.detail),
+    unblock_action: redactText(link.unblock_action),
+    check_id: redactNullable(link.check_id),
+  };
+}
+
+function redactSuppressionLink(link: TestSuppressionLinkInput): TestSuppressionLinkInput {
+  return {
+    ...redactPassthroughFields(link, SUPPRESSION_LINK_FIELDS),
+    fingerprint: redactText(link.fingerprint),
+    owner: redactText(link.owner),
+    reason: redactText(link.reason),
+    evidence_paths: link.evidence_paths.map((value) => redactText(value)),
+    expires_at: redactNullable(link.expires_at),
+    invalidation_triggers: link.invalidation_triggers.map((value) => redactText(value)),
   };
 }
 
@@ -86,6 +136,8 @@ export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryE
   if (input.tags !== undefined) result.tags = input.tags.map((tag) => redactText(tag));
   if (input.metadata !== undefined) result.metadata = redactMetadata(input.metadata);
   if (input.coverage !== undefined) result.coverage = redactCoverageLink(input.coverage);
+  if (input.gap !== undefined) result.gap = redactGapLink(input.gap);
+  if (input.suppression !== undefined) result.suppression = redactSuppressionLink(input.suppression);
   return result;
 }
 

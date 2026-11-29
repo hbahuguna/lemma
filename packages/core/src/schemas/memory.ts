@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { CoverageLinkV1Schema } from "./coverage.js";
+import {
+  TestGapLinkV1Schema,
+  TestSuppressionLinkV1Schema,
+} from "./gaps-suppressions.js";
 
 export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
 
@@ -58,6 +62,8 @@ const MemoryEntryBaseV1Schema = z.object({
   tags: z.array(z.string()).optional(),
   metadata: z.record(z.unknown()).optional(),
   coverage: CoverageLinkV1Schema.optional(),
+  gap: TestGapLinkV1Schema.optional(),
+  suppression: TestSuppressionLinkV1Schema.optional(),
 }).passthrough();
 
 export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
@@ -111,4 +117,6 @@ export interface TestMemoryEntryInput {
   tags?: string[];
   metadata?: Record<string, unknown>;
   coverage?: z.input<typeof CoverageLinkV1Schema>;
+  gap?: z.input<typeof TestGapLinkV1Schema>;
+  suppression?: z.input<typeof TestSuppressionLinkV1Schema>;
 }

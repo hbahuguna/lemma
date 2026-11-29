@@ -1,0 +1,237 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/gaps-suppressions-ledger.v1.schema.json",
+  "title": "Lemma gaps and suppressions ledger v1",
+  "$ref": "#/definitions/GapsSuppressionsLedgerV1",
+  "definitions": {
+    "GapsSuppressionsLedgerV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.gaps-suppressions-ledger/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "now": {
+          "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+        },
+        "entry_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gap_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suppression_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "blocked",
+                  "skipped",
+                  "errored",
+                  "refused"
+                ]
+              },
+              "owner": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "detail": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "unblock_action": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "check_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "counts_as_pass": {
+                "type": "boolean",
+                "const": false
+              },
+              "validated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "entry_id",
+              "reason",
+              "owner",
+              "detail",
+              "unblock_action",
+              "check_id",
+              "counts_as_pass",
+              "validated"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "suppressions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "fingerprint": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "owner": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "reason": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "expires_at": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "invalidation_triggers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+                }
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "expired",
+                  "invalidated",
+                  "missing_evidence"
+                ]
+              },
+              "severity_override_allowed": {
+                "type": "boolean",
+                "const": false
+              },
+              "validated": {
+                "type": "boolean"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "memory",
+                  "legacy"
+                ]
+              }
+            },
+            "required": [
+              "entry_id",
+              "fingerprint",
+              "owner",
+              "reason",
+              "evidence",
+              "expires_at",
+              "invalidation_triggers",
+              "status",
+              "severity_override_allowed",
+              "validated",
+              "source"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_gap",
+                  "gap_not_validated",
+                  "invalid_suppression",
+                  "suppression_not_validated",
+                  "missing_evidence",
+                  "evidence_verification_failed",
+                  "invalid_expiry",
+                  "legacy_incomplete",
+                  "expired",
+                  "invalidated",
+                  "duplicate_fingerprint"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/GapsSuppressionsLedgerV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "now",
+        "entry_count",
+        "gap_count",
+        "suppression_count",
+        "gaps",
+        "suppressions",
+        "issues"
+      ],
+      "additionalProperties": true
+    }
+  }
+}
