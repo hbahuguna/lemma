@@ -75,7 +75,7 @@ All adapters implement the shared `AgentHost` contract and capability manifest, 
 | `personas` | Frontmatter parsing, contract loading, schema validation, ownership derivation/disjointness enforcement |
 | `static` | Source inventory, git-aware scanning, secret/unsafe/a11y rules |
 | `evidence` | Hashed artifact store, checkpoint manifest, signing, verification |
-| `memory` | Versioned `lemma.test-memory/v1` zod contract and append-only `.lemma/memory/entries.ndjson` store with hashed records and typed verification (LEM-230); plans, test cases, coverage ledger, gaps/suppressions, failure signatures, interaction recipes; LEM-008 redaction and active-run scope validation before persistence (LEM-231); evidence-backed promotion, staleness detection, and replay digest (LEM-229–LEM-253, ADR 0008) |
+| `memory` | Versioned `lemma.test-memory/v1` zod contract and append-only `.lemma/memory/entries.ndjson` store with hashed records and typed verification (LEM-230); plans, test cases, coverage ledger, gaps/suppressions, failure signatures, interaction recipes; LEM-008 redaction and active-run scope validation before persistence (LEM-231); canonical snapshot digest in `determinism.proof` replayed by `lemma replay` (LEM-232); evidence-backed promotion and staleness detection (LEM-229–LEM-253, ADR 0008) |
 | `scoring` | `weighted-coverage-v1` math, caps, gate policy |
 | `report` | `lemma.report/v1` builder and JSON Schema validation |
 | `state` | Atomic progress, events, history, retention, kill file |

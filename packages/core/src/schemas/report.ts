@@ -15,6 +15,12 @@ export const DeterminismSchema = z
     seed: z.number().int().nullable(),
     clock_mode: z.string(),
     entropy: z.string(),
+    proof: z
+      .object({
+        memory_digest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+      })
+      .passthrough()
+      .optional(),
   })
   .passthrough();
 

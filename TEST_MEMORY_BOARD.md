@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -62,7 +62,7 @@ Backlog: LEM-230–LEM-253.
 | LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Done |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
-| LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
+| LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Done |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
 
@@ -221,6 +221,19 @@ Detailed now because they form the first executable path. Only LEM-229 is
 
 ---
 
+### LEM-232 — Include memory digest in determinism proof and `lemma replay`
+
+- **Status:** Done — acceptance suite 2 files / 9 tests passing; combined replay/memory/redaction regression 7 files / 29 tests passing; evidence `docs/parity/evidence/LEM-232-memory-digest-replay-test-output.txt`.
+- **Depends on:** LEM-231, LEM-226
+- **Acceptance criteria:**
+  - [x] `determinism.proof.memory_digest` is additive and schema-valid; empty memory has a stable digest.
+  - [x] `lemma replay` verifies report, evidence, and memory together and exits `0` only when all agree.
+  - [x] Drift, tamper, verification failure, or a missing digest against populated memory returns a field-level diff and nonzero result.
+  - [x] A legacy report without the digest replays clean only against an empty store.
+  - [x] Replay normalization preserves findings, gates, decisions, blockers, gaps, and coverage counts.
+  - [x] Existing report and replay contracts remain backward compatible.
+- **Evidence to produce:** `packages/core/src/memory/store.ts`, `packages/core/src/report.ts`, `packages/core/src/replay.ts`, `packages/core/src/schemas/report.ts`, `packages/cli/src/commands.ts`, `packages/core/test/replay/memory-digest.test.ts`, Decision Log `DL38`.
+
 ## Definition of Done for Every Card
 
 - Acceptance criteria pass in a command another agent can rerun.
@@ -243,6 +256,7 @@ Detailed now because they form the first executable path. Only LEM-229 is
 | --- | --- | --- | --- | --- |
 | DL34 | 2026-11-29 | Accepted: ADR 0008 ratifies core-owned Test Memory; LLM proposes only; no vector DB dependency; candidate entries never raise confidence. | Keeps memory evidence-backed, replayable, and inside existing invariants. | Via new ADR/Decision Log if the memory boundary or scoring posture changes. |
 | DL37 | 2026-11-29 | LEM-231 redacts every free-text memory field with LEM-008 before hashing/persistence and binds scope to the active run; mismatches raise typed `MemoryScopeError` with field names only. | Prevents secret leakage and stale/out-of-scope reuse; extends the shared corpus instead of duplicating it. | Add any new scope dimension to `MEMORY_SCOPE_FIELDS` and the v1 schema together. |
+| DL38 | 2026-11-29 | LEM-232 adds an additive canonical memory digest to `determinism.proof` and verifies report + evidence + memory in `lemma replay`; legacy reports are equal only to an empty store. | Makes memory part of the deterministic proof without changing score, gate, findings, or coverage. | Revisit only with a versioned change if the snapshot or digest definition changes. |
 
 ## Non-Goals for This Board
 

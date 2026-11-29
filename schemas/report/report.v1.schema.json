@@ -41,6 +41,16 @@
             },
             "entropy": {
               "type": "string"
+            },
+            "proof": {
+              "type": "object",
+              "properties": {
+                "memory_digest": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "additionalProperties": true
             }
           },
           "required": [

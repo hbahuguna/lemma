@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { now } from "./determinism.js";
 import { EvidenceStore } from "./evidence.js";
 import { applyEvidenceLevelsToFindings } from "./evidence-level.js";
+import { EMPTY_MEMORY_DIGEST, inspectMemorySync } from "./memory/store.js";
 import {
   CheckStatus,
   Severity,
@@ -388,6 +389,32 @@ export function buildReport(
       provenanceProof.manifest_verified = false;
       (provenanceProof.failures as string[]).push("manifest_root_unavailable");
     }
+
+    let memoryDigest = EMPTY_MEMORY_DIGEST;
+    if (root) {
+      try {
+        const memoryOptions: { stateDirName?: string } = {};
+        if (buildOptions.stateDirName !== undefined) memoryOptions.stateDirName = buildOptions.stateDirName;
+        const memory = inspectMemorySync(root, memoryOptions);
+        memoryDigest = memory.digest;
+        provenanceProof.memory_verified = memory.ok;
+        provenanceProof.memory = {
+          checked: true,
+          entry_count: memory.entry_count,
+          digest: memory.digest,
+          issues: memory.issues,
+        };
+        if (!memory.ok) (provenanceProof.failures as string[]).push("memory_verification_failed");
+      } catch (e) {
+        provenanceProof.memory_verified = false;
+        provenanceProof.memory_error = e instanceof Error ? e.message : String(e);
+        (provenanceProof.failures as string[]).push("memory_verification_error");
+      }
+    } else {
+      provenanceProof.memory_verified = false;
+      (provenanceProof.failures as string[]).push("memory_root_unavailable");
+    }
+    provenanceProof.memory_digest = memoryDigest;
 
     if (!manifestOk) (provenanceProof.failures as string[]).push("manifest_verification_failed");
     if (!scoreMatch) (provenanceProof.failures as string[]).push("score_recomputation_mismatch");

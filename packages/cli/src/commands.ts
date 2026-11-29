@@ -652,6 +652,7 @@ export const replayCommand: CliCommandHandler = async (argv) => {
       diffs: result.diffs,
       recomputed: result.recomputed,
       reported: result.reported,
+      memory: result.memory,
       evidence: result.evidence,
     },
     exitCode: result.ok ? 0 : 1,

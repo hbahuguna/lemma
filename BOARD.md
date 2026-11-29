@@ -577,7 +577,7 @@ remain in Backlog until promoted.
 | LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Done |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Done |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Done |
-| LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
+| LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Done |
 | LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
 | LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
 | LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Backlog |
@@ -609,6 +609,7 @@ declared optional peers, and `core↛pro` remains absolute (DL17, ADR 0007).
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | LEM-254 | Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports | P1 | 5 | LEM-004 | Done |
+| LEM-255 | Regenerate and repair the stale report JSON Schema contract baseline | P1 | 3 | LEM-073, LEM-227 | Backlog |
 
 ---
 
@@ -3726,6 +3727,25 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** **PASS** — redaction + scope + LEM-008 corpus 3 files / 11 tests; ESLint clean; dependency-direction 3/3; `pnpm parity:check` PASS (281 assets). Evidence `docs/parity/evidence/LEM-231-memory-redaction-scope-test-output.txt`.
 - **Evidence:** `packages/core/src/memory/policy.ts`, `packages/core/src/errors.ts` (`MemoryScopeError`), `packages/core/test/memory/redaction.test.ts`, `packages/core/test/memory/scope.test.ts`, extended `packages/core/test/redaction/fixtures/redaction-corpus.json`, refreshed `docs/parity/evidence/LEM-123-redaction-artifact-scan.json` (36 entries, `leaked_count: 0`).
 
+### LEM-232 — Include memory digest in determinism proof and `lemma replay`
+
+- **Epic:** E26 Test Memory Foundation
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-231, LEM-226
+- **Status:** Done
+- **Claimed:** 2026-11-29 — lowest-numbered ready card after LEM-231. Acceptance test: `pnpm exec vitest run packages/core/test/replay/memory-digest.test.ts packages/core/test/replay/replay.test.ts` plus `pnpm exec eslint packages/core/src/memory packages/core/src/replay.ts packages/core/src/report.ts packages/cli/src/commands.ts` and `pnpm parity:check`. Completed with 2 files / 9 tests passing; combined regression 7 files / 29 tests passing.
+- **Description:** Add an additive `determinism.proof.memory_digest` to reports and make `lemma replay` verify report, evidence, and memory together. The digest is the canonical SHA-256 of the verified memory snapshot; drift, tamper, or verification failure is a field-level diff and a nonzero replay result. Replay normalization must not hide findings, gates, decisions, blockers, gaps, or coverage counts.
+- **Acceptance Criteria:**
+  - [x] `determinism.proof.memory_digest` is an additive, schema-valid canonical SHA-256 of the verified memory snapshot; without a memory log it is the empty-snapshot digest.
+  - [x] `lemma replay` compares the reported digest with the current verified store and exits `0` only when report, evidence, and memory agree.
+  - [x] Memory drift, tamper, verification failure, or a missing digest against a populated store yields a field-level diff and a nonzero result.
+  - [x] Legacy reports without `memory_digest` replay clean only against an empty store; no silent equivalence with populated memory.
+  - [x] Replay normalization does not remove a finding, gate, decision, blocker, gap, or coverage count.
+  - [x] Existing `lemma.report/v1` consumers remain valid and existing replay behavior is unchanged for equal/tampered evidence.
+- **Verification:** **PASS** — acceptance suite 2 files / 9 tests; combined replay/memory/redaction regression 7 files / 29 tests; ESLint clean on new and changed core memory files; dependency-direction 3/3; `@lemma/core` build PASS; `pnpm parity:check` PASS (281 assets). Evidence `docs/parity/evidence/LEM-232-memory-digest-replay-test-output.txt`. Pre-existing `report-contract.test.ts`/`schemas.test.ts` failures (5) were confirmed at `HEAD` and captured as LEM-255 rather than folded into this story.
+- **Evidence:** `packages/core/src/memory/store.ts` (`resolveMemoryLogPath`, `inspectMemorySync`, `digestMemorySync`, `EMPTY_MEMORY_DIGEST`), `packages/core/src/report.ts`, `packages/core/src/replay.ts`, `packages/core/src/schemas/report.ts`, `schemas/report/report.v1.schema.json`, `packages/cli/src/commands.ts`, `packages/core/test/replay/memory-digest.test.ts`. Decision Log `DL38`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -3802,6 +3822,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL35 | 2026-11-29 | Dependency-direction conformance: static imports of forbidden packages stay banned in core; dynamic imports are allowed only for declared optional peers (`@lemma/browser`, `@lemma/cloud`); `core↛pro` remains absolute. `/plan` and model-eval now use injected Pro ports instead of core dynamic imports. | The previous test rejected every `import()`, contradicting ADR 0001 and `AGENTS.md` optional-dynamic-import rule, while two core files still dynamically imported `@lemma/pro` against DL17. Injecting ports keeps optionality without a hidden core→pro edge. | Revisit if a host-native Pro capability requires a documented peer; never reintroduce a core static or dynamic `@lemma/pro` import. |
 | DL36 | 2026-11-29 | LEM-230 storage contract: `.lemma/memory/entries.ndjson` is the single append-only log; each line is a versioned record with a canonical-JSON SHA-256 of its entry; appends use the shared LEM-010 lock and atomic write; verification fails closed with typed `MemoryValidationError` (`memory_validation`). | Makes memory tamper-evident and crash-safe without a database. The hash covers the entry only so future envelope metadata can be additive without invalidating older entries. No redaction, scope binding, promotion, replay digest, or CLI surface is added in this card. | Version bump required before removing or retyping any `lemma.test-memory/v1` field; envelope metadata may be additive. LEM-232 will consume the snapshot digest. |
 | DL37 | 2026-11-29 | LEM-231 policy: every free-text memory field is redacted through the LEM-008 engine before hashing or persistence; scope is normalized with `sanitizeUrl` + `redactText` and must match the active run context when one is supplied. Mismatches raise `MemoryScopeError` (`memory_validation`) with field names only, never values. | Prevents secrets from reaching the log and prevents stale/out-of-scope memory from being reused. Extending the shared corpus keeps one redaction authority. Scope remains optional only for direct core callers; run/CLI wiring must supply it. | Revisit if a new scope dimension is added; add it to `MEMORY_SCOPE_FIELDS` and the schema in the same versioned change. |
+| DL38 | 2026-11-29 | LEM-232 adds additive `determinism.proof.memory_digest` (canonical SHA-256 of the verified memory snapshot, with a stable empty-snapshot digest) and makes `lemma replay` verify report + evidence + memory. Drift, tamper, verification failure, or a missing digest against populated memory is a `determinism.proof.memory_digest` diff and nonzero result; a legacy report without the digest is equal only to an empty store. | Makes memory part of the deterministic proof without letting it change score, gate, or findings. Legacy reports are not silently treated as equal to populated memory. | Revisit if the digest algorithm or snapshot definition changes; that requires a versioned report field, not retyping the existing one. |
 
 ## Done
 

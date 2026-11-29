@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { EvidenceStore } from "./evidence.js";
+import { EMPTY_MEMORY_DIGEST, inspectMemorySync } from "./memory/store.js";
 import { type Check, type Finding } from "./models.js";
 import { scoreConfidence } from "./scoring.js";
 
@@ -130,6 +131,17 @@ export interface ReplayResult {
     gate_status: string;
     decision: string;
   };
+  memory: {
+    checked: boolean;
+    digest_present: boolean;
+    legacy_absent: boolean;
+    reported: string | null;
+    current: string;
+    equal: boolean;
+    entry_count: number | null;
+    issues: unknown[];
+    error: string | null;
+  };
   evidence: Record<string, unknown>;
 }
 
@@ -137,6 +149,7 @@ export function replayReport(input: {
   report: Record<string, unknown>;
   evidenceDir: string;
   root?: string;
+  stateDirName?: string;
   signingKey?: Uint8Array | Buffer | string;
 }): ReplayResult {
   const report = input.report;
@@ -180,12 +193,47 @@ export function replayReport(input: {
     decision: String(reportedDecision.decision ?? ""),
   };
 
+  const determinism = isRecord(report.determinism) ? report.determinism : {};
+  const proof = isRecord(determinism.proof) ? determinism.proof : {};
+  const reportedDigest = typeof proof.memory_digest === "string" ? proof.memory_digest : null;
+  const legacyAbsent = reportedDigest === null;
+
+  let currentDigest = EMPTY_MEMORY_DIGEST;
+  let memoryEntryCount: number | null = null;
+  let memoryIssues: unknown[] = [];
+  let memoryChecked = false;
+  let memoryError: string | null = null;
+  try {
+    const memoryOptions: { stateDirName?: string } = {};
+    if (input.stateDirName !== undefined) memoryOptions.stateDirName = input.stateDirName;
+    const memory = inspectMemorySync(root, memoryOptions);
+    memoryChecked = true;
+    currentDigest = memory.digest;
+    memoryEntryCount = memory.entry_count;
+    memoryIssues = memory.issues;
+    if (!memory.ok) memoryError = "memory_verification_failed";
+  } catch (error) {
+    memoryError = error instanceof Error ? error.message : String(error);
+  }
+
+  // A legacy report with no memory_digest is only equivalent to an empty store.
+  const memoryEqual =
+    memoryError === null &&
+    (legacyAbsent ? currentDigest === EMPTY_MEMORY_DIGEST : reportedDigest === currentDigest);
+
   const cleanDiffs: ReplayDiff[] = [];
   if (verification.tampered) {
     cleanDiffs.push({
       path: "evidence.manifest",
       expected: "verified",
       actual: verification.signature_error || "tampered",
+    });
+  }
+  if (!memoryEqual) {
+    cleanDiffs.push({
+      path: "determinism.proof.memory_digest",
+      expected: legacyAbsent ? "empty-memory" : currentDigest,
+      actual: memoryError ?? reportedDigest ?? "absent",
     });
   }
   if (recomputed.score !== reportedVals.score) cleanDiffs.push({ path: "confidence.score", expected: recomputed.score, actual: reportedVals.score });
@@ -200,6 +248,17 @@ export function replayReport(input: {
     diffs: cleanDiffs,
     recomputed,
     reported: reportedVals,
+    memory: {
+      checked: memoryChecked,
+      digest_present: reportedDigest !== null,
+      legacy_absent: legacyAbsent,
+      reported: reportedDigest,
+      current: currentDigest,
+      equal: memoryEqual,
+      entry_count: memoryEntryCount,
+      issues: memoryIssues,
+      error: memoryError,
+    },
     evidence: {
       checked: verification.checked,
       signature_valid: verification.signature_valid,
