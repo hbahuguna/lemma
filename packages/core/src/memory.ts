@@ -7,6 +7,7 @@ export * from "./schemas/plan-versions.js";
 export * from "./schemas/delta-planning.js";
 export * from "./schemas/selector-registry.js";
 export * from "./schemas/interaction-recipes.js";
+export * from "./schemas/browser-checkpoints.js";
 export * from "./memory/store.js";
 export * from "./memory/policy.js";
 export * from "./memory/lifecycle.js";

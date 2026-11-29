@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-243.** It is the lowest-numbered ready card now that LEM-242 is `Done`.
+**Next: LEM-244.** It is the lowest-numbered ready card after LEM-243; LEM-245 is also unblocked but lower priority.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-243 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -94,7 +94,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-243 | Browser checkpoint/resume ledger per route and viewport | P1 | 8 | LEM-232, LEM-219 | Backlog |
+| LEM-243 | Browser checkpoint/resume ledger per route and viewport | P1 | 8 | LEM-232, LEM-219 | Done |
 | LEM-244 | Stream progress to stderr and write partial report on timeout | P1 | 5 | LEM-243 | Backlog |
 | LEM-245 | Clean up CDP sessions and detect stale profiles | P1 | 5 | LEM-243, LEM-050 | Backlog |
 | LEM-246 | Browser trace replay with drift/tamper detection | P2 | 8 | LEM-244, LEM-226 | Backlog |
@@ -373,6 +373,20 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] No promotion, evidence fabrication, score, gate, decision, finding, or existing memory mutation.
 - **Verification:** acceptance 1 file / 4 tests PASS; regression 21 files / 92 tests PASS (pre-existing `schemas.test.ts` and `report-contract` failures excluded, tracked as LEM-255); generated schema check PASS (45 schemas); targeted ESLint/typecheck clean; core build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-242-interaction-recipes-test-output.txt`.
 - **Evidence produced:** `packages/core/src/schemas/interaction-recipes.ts`, `packages/core/src/memory/interaction-recipes.ts`, `packages/core/src/memory/policy.ts`, `packages/core/src/memory/store.ts`, `packages/core/test/memory/interaction-recipes.test.ts`, `schemas/memory/interaction-recipe.v1.schema.json`, `schemas/memory/interaction-recipe-proposal.v1.schema.json`, `schemas/memory/test-memory.v1.schema.json`, Decision Log `DL48`.
+
+### LEM-243 — Browser checkpoint/resume ledger per route and viewport
+
+- **Status:** Done — 2026-11-29
+- **Depends on:** LEM-232, LEM-219
+- **Acceptance test:** `pnpm exec vitest run packages/browser/test/checkpoint-resume.test.ts`
+- **Acceptance criteria:**
+  - [x] Add checkpoint link, ledger, and resume-plan schemas with generated JSON Schemas.
+  - [x] `recordBrowserCheckpoint()` promotes completed checkpoints only with verified evidence; incomplete states never pass.
+  - [x] `buildBrowserCheckpointLedger()` groups by canonical route/viewport and flags invalid or conflicting entries.
+  - [x] `buildBrowserResumePlan()` refuses halted runs and seed/scope mismatch, and returns only pending targets for rerun.
+  - [x] Checkpoints join `memory_digest` and replay; score/gate/decision/findings are untouched.
+- **Verification:** acceptance 1 file / 5 tests PASS; regression 22 files / 97 tests PASS (LEM-255 failures excluded); generated schema check PASS (48 schemas); core and browser builds PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-243-browser-checkpoint-ledger-test-output.txt`.
+- **Evidence:** `packages/core/src/schemas/browser-checkpoints.ts`, `packages/browser/src/checkpoint-ledger.ts`, `packages/browser/test/checkpoint-resume.test.ts`, `schemas/memory/browser-checkpoint.v1.schema.json`, `schemas/memory/browser-checkpoint-ledger.v1.schema.json`, `schemas/memory/browser-resume-plan.v1.schema.json`, Decision Log `DL49`.
 
 ## Definition of Done for Every Card
 

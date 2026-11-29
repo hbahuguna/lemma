@@ -1,0 +1,201 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/browser-checkpoint-ledger.v1.schema.json",
+  "title": "Lemma browser checkpoint ledger v1",
+  "$ref": "#/definitions/BrowserCheckpointLedgerV1",
+  "definitions": {
+    "BrowserCheckpointLedgerV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.browser-checkpoint-ledger/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+        },
+        "run_status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "interrupted",
+            "halted"
+          ]
+        },
+        "seed_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "root_hash": {
+              "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/seed_digest"
+            },
+            "target": {
+              "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+            },
+            "build_sha": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viewport": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "persona": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registry_fingerprint": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "root_hash",
+            "target",
+            "build_sha",
+            "viewport",
+            "persona",
+            "registry_fingerprint"
+          ],
+          "additionalProperties": true
+        },
+        "checkpoint_digest": {
+          "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/seed_digest"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+              },
+              "run_id": {
+                "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+              },
+              "route_key": {
+                "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+              },
+              "viewport_key": {
+                "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "completed",
+                  "interrupted",
+                  "not_started",
+                  "halted"
+                ]
+              },
+              "counts_as_pass": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/seed_digest"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "seed_digest": {
+                "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/seed_digest"
+              }
+            },
+            "required": [
+              "entry_id",
+              "run_id",
+              "route_key",
+              "viewport_key",
+              "status",
+              "counts_as_pass",
+              "evidence",
+              "seed_digest"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_link",
+                  "conflicting_checkpoint",
+                  "seed_mismatch",
+                  "scope_mismatch",
+                  "evidence_verification_failed"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/BrowserCheckpointLedgerV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "run_id",
+        "run_status",
+        "seed_digest",
+        "scope",
+        "checkpoint_digest",
+        "routes",
+        "issues"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

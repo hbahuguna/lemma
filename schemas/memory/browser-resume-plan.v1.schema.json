@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/browser-resume-plan.v1.schema.json",
+  "title": "Lemma browser resume plan v1",
+  "$ref": "#/definitions/BrowserResumePlanV1",
+  "definitions": {
+    "BrowserResumePlanV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.browser-resume-plan/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "$ref": "#/definitions/BrowserResumePlanV1/properties/generated_at"
+        },
+        "resume": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "complete",
+            "halted",
+            "context_mismatch",
+            "empty"
+          ]
+        },
+        "seed_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "registry_fingerprint": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BrowserResumePlanV1/properties/generated_at"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "route_key": {
+                "$ref": "#/definitions/BrowserResumePlanV1/properties/generated_at"
+              },
+              "viewport_key": {
+                "$ref": "#/definitions/BrowserResumePlanV1/properties/generated_at"
+              }
+            },
+            "required": [
+              "route_key",
+              "viewport_key"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "pending": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BrowserResumePlanV1/properties/completed/items"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "run_id",
+        "resume",
+        "reason",
+        "seed_digest",
+        "registry_fingerprint",
+        "completed",
+        "pending"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

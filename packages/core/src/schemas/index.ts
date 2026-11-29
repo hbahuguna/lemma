@@ -17,6 +17,7 @@ export * from "./plan-versions.js";
 export * from "./delta-planning.js";
 export * from "./selector-registry.js";
 export * from "./interaction-recipes.js";
+export * from "./browser-checkpoints.js";
 
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { ReportV1Schema } from "./report.js";
@@ -67,6 +68,11 @@ import {
   InteractionRecipeProposalV1Schema,
   InteractionRecipeLinkV1Schema,
 } from "./interaction-recipes.js";
+import {
+  BrowserCheckpointLedgerV1Schema,
+  BrowserCheckpointLinkV1Schema,
+  BrowserResumePlanV1Schema,
+} from "./browser-checkpoints.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -740,6 +746,24 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/interaction-recipe-proposal.v1.schema.json",
       title: "Lemma interaction recipe proposal v1",
       ...defs("InteractionRecipeProposalV1", InteractionRecipeProposalV1Schema),
+    },
+    "schemas/memory/browser-checkpoint.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/browser-checkpoint.v1.schema.json",
+      title: "Lemma browser checkpoint v1",
+      ...defs("BrowserCheckpointV1", BrowserCheckpointLinkV1Schema),
+    },
+    "schemas/memory/browser-checkpoint-ledger.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/browser-checkpoint-ledger.v1.schema.json",
+      title: "Lemma browser checkpoint ledger v1",
+      ...defs("BrowserCheckpointLedgerV1", BrowserCheckpointLedgerV1Schema),
+    },
+    "schemas/memory/browser-resume-plan.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/browser-resume-plan.v1.schema.json",
+      title: "Lemma browser resume plan v1",
+      ...defs("BrowserResumePlanV1", BrowserResumePlanV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

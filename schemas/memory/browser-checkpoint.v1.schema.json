@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/browser-checkpoint.v1.schema.json",
+  "title": "Lemma browser checkpoint v1",
+  "$ref": "#/definitions/BrowserCheckpointV1",
+  "definitions": {
+    "BrowserCheckpointV1": {
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route_key": {
+          "$ref": "#/definitions/BrowserCheckpointV1/properties/run_id"
+        },
+        "viewport_key": {
+          "$ref": "#/definitions/BrowserCheckpointV1/properties/run_id"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "interrupted",
+            "not_started",
+            "halted"
+          ]
+        },
+        "seed_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "evidence_paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BrowserCheckpointV1/properties/run_id"
+          }
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "route_key",
+        "viewport_key",
+        "status",
+        "seed_digest",
+        "evidence_paths",
+        "detail"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

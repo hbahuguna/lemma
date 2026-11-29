@@ -9,6 +9,7 @@ import { FailureSignatureLinkV1Schema } from "./signatures.js";
 import { TestPlanLinkV1Schema } from "./plan-versions.js";
 import { TestSelectorLinkV1Schema } from "./selector-registry.js";
 import { InteractionRecipeLinkV1Schema } from "./interaction-recipes.js";
+import { BrowserCheckpointLinkV1Schema } from "./browser-checkpoints.js";
 
 export const TEST_MEMORY_SCHEMA_VERSION = "lemma.test-memory/v1" as const;
 
@@ -22,6 +23,7 @@ export const TEST_MEMORY_KINDS = [
   "signature",
   "selector",
   "recipe",
+  "checkpoint",
 ] as const;
 
 export const TEST_MEMORY_STATUSES = [
@@ -74,6 +76,7 @@ const MemoryEntryBaseV1Schema = z.object({
   plan_version: TestPlanLinkV1Schema.optional(),
   selector: TestSelectorLinkV1Schema.optional(),
   recipe: InteractionRecipeLinkV1Schema.optional(),
+  checkpoint: BrowserCheckpointLinkV1Schema.optional(),
 }).passthrough();
 
 export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
@@ -86,6 +89,7 @@ export const TestMemoryEntryV1Schema = z.discriminatedUnion("kind", [
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("signature") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("selector") }),
   MemoryEntryBaseV1Schema.extend({ kind: z.literal("recipe") }),
+  MemoryEntryBaseV1Schema.extend({ kind: z.literal("checkpoint") }),
 ]);
 
 export const MemoryTransitionV1Schema = z.object({
@@ -134,4 +138,5 @@ export interface TestMemoryEntryInput {
   plan_version?: z.input<typeof TestPlanLinkV1Schema>;
   selector?: z.input<typeof TestSelectorLinkV1Schema>;
   recipe?: z.input<typeof InteractionRecipeLinkV1Schema>;
+  checkpoint?: z.input<typeof BrowserCheckpointLinkV1Schema>;
 }

@@ -612,6 +612,56 @@
                   ],
                   "additionalProperties": true
                 },
+                "checkpoint": {
+                  "type": "object",
+                  "properties": {
+                    "run_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "route_key": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint/properties/run_id"
+                    },
+                    "viewport_key": {
+                      "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint/properties/run_id"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "completed",
+                        "interrupted",
+                        "not_started",
+                        "halted"
+                      ]
+                    },
+                    "seed_digest": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "evidence_paths": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint/properties/run_id"
+                      }
+                    },
+                    "detail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "run_id",
+                    "route_key",
+                    "viewport_key",
+                    "status",
+                    "seed_digest",
+                    "evidence_paths",
+                    "detail"
+                  ],
+                  "additionalProperties": true
+                },
                 "kind": {
                   "type": "string",
                   "const": "plan"
@@ -691,6 +741,9 @@
                 },
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
                 },
                 "kind": {
                   "type": "string",
@@ -772,6 +825,9 @@
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
+                },
                 "kind": {
                   "type": "string",
                   "const": "coverage"
@@ -851,6 +907,9 @@
                 },
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
                 },
                 "kind": {
                   "type": "string",
@@ -932,6 +991,9 @@
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
+                },
                 "kind": {
                   "type": "string",
                   "const": "gap"
@@ -1011,6 +1073,9 @@
                 },
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
                 },
                 "kind": {
                   "type": "string",
@@ -1092,6 +1157,9 @@
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
+                },
                 "kind": {
                   "type": "string",
                   "const": "signature"
@@ -1171,6 +1239,9 @@
                 },
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
                 },
                 "kind": {
                   "type": "string",
@@ -1252,9 +1323,95 @@
                 "recipe": {
                   "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
                 },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
+                },
                 "kind": {
                   "type": "string",
                   "const": "recipe"
+                }
+              },
+              "required": [
+                "schema_version",
+                "id",
+                "status",
+                "scope",
+                "source_refs",
+                "evidence_refs",
+                "provenance",
+                "created_at",
+                "title",
+                "body",
+                "kind"
+              ],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "schema_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/schema_version"
+                },
+                "id": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/id"
+                },
+                "status": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/status"
+                },
+                "scope": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/scope"
+                },
+                "source_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/source_refs"
+                },
+                "evidence_refs": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/evidence_refs"
+                },
+                "provenance": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/provenance"
+                },
+                "created_at": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/created_at"
+                },
+                "title": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/title"
+                },
+                "body": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/body"
+                },
+                "tags": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/tags"
+                },
+                "metadata": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/metadata"
+                },
+                "coverage": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/coverage"
+                },
+                "gap": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/gap"
+                },
+                "suppression": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/suppression"
+                },
+                "signature": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/signature"
+                },
+                "plan_version": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/plan_version"
+                },
+                "selector": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/selector"
+                },
+                "recipe": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/recipe"
+                },
+                "checkpoint": {
+                  "$ref": "#/definitions/TestMemoryRecordV1/properties/entry/anyOf/0/properties/checkpoint"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "checkpoint"
                 }
               },
               "required": [

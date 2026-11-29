@@ -127,6 +127,7 @@ function toEntryInput(entry: TestMemoryEntryV1): TestMemoryEntryInput {
   if (entry.plan_version !== undefined) input.plan_version = entry.plan_version;
   if (entry.selector !== undefined) input.selector = entry.selector;
   if (entry.recipe !== undefined) input.recipe = entry.recipe;
+  if (entry.checkpoint !== undefined) input.checkpoint = entry.checkpoint;
   return input;
 }
 

@@ -10,6 +10,7 @@ import type { FailureSignatureLinkV1Schema } from "../schemas/signatures.js";
 import type { TestPlanLinkV1Schema } from "../schemas/plan-versions.js";
 import type { TestSelectorLinkV1Schema } from "../schemas/selector-registry.js";
 import type { InteractionRecipeLinkV1Schema } from "../schemas/interaction-recipes.js";
+import type { BrowserCheckpointLinkV1Schema } from "../schemas/browser-checkpoints.js";
 import type {
   MemoryRefV1Schema,
   MemoryScopeV1Schema,
@@ -47,6 +48,7 @@ type FailureSignatureLinkInput = z.input<typeof FailureSignatureLinkV1Schema>;
 type TestPlanLinkInput = z.input<typeof TestPlanLinkV1Schema>;
 type TestSelectorLinkInput = z.input<typeof TestSelectorLinkV1Schema>;
 type InteractionRecipeLinkInput = z.input<typeof InteractionRecipeLinkV1Schema>;
+type BrowserCheckpointLinkInput = z.input<typeof BrowserCheckpointLinkV1Schema>;
 
 /** Normalize a scope through the LEM-008 engine before comparing or persisting. */
 export function redactMemoryScope(scope: MemoryScopeContext): MemoryScopeInput {
@@ -98,6 +100,9 @@ const RECIPE_LINK_FIELDS = [
   "value_digest", "source_ref",
 ] as const;
 const RECIPE_SOURCE_REF_FIELDS = ["path", "line", "sha256"] as const;
+const CHECKPOINT_LINK_FIELDS = [
+  "run_id", "route_key", "viewport_key", "status", "seed_digest", "evidence_paths", "detail",
+] as const;
 
 function redactPassthroughFields(
   link: Record<string, unknown>,
@@ -214,6 +219,19 @@ function redactRecipeLink(link: InteractionRecipeLinkInput): InteractionRecipeLi
   };
 }
 
+function redactCheckpointLink(link: BrowserCheckpointLinkInput): BrowserCheckpointLinkInput {
+  return {
+    ...redactPassthroughFields(link, CHECKPOINT_LINK_FIELDS),
+    run_id: redactText(link.run_id),
+    route_key: redactText(link.route_key),
+    viewport_key: redactText(link.viewport_key),
+    status: link.status,
+    seed_digest: redactText(link.seed_digest),
+    evidence_paths: link.evidence_paths.map((value) => redactText(value)),
+    detail: redactNullable(link.detail),
+  };
+}
+
 /**
  * Apply the shared LEM-008 engine to every free-text field before hashing,
  * validation, or persistence. Identifiers and hashes are redacted defensively
@@ -243,6 +261,7 @@ export function redactMemoryEntryInput(input: TestMemoryEntryInput): TestMemoryE
   if (input.plan_version !== undefined) result.plan_version = redactPlanLink(input.plan_version);
   if (input.selector !== undefined) result.selector = redactSelectorLink(input.selector);
   if (input.recipe !== undefined) result.recipe = redactRecipeLink(input.recipe);
+  if (input.checkpoint !== undefined) result.checkpoint = redactCheckpointLink(input.checkpoint);
   return result;
 }
 
