@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-229 | — | — | — |
+| — | LEM-229 | Accepted ADR 0008 / DL34 | Pre-existing dependency-direction failure |
 
 Backlog: LEM-230–LEM-253.
 
@@ -59,7 +59,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | Ready |
+| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | In Progress (ADR accepted; baseline blocker) |
 | LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Backlog |
 | LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
 | LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
@@ -129,7 +129,7 @@ Detailed now because they form the first executable path. Only LEM-229 is
 
 ### LEM-229 — Ratify Test Memory architecture and invariants in ADR 0008
 
-- **Status:** Ready
+- **Status:** In Progress — ADR accepted and DL34 signed; blocked only by the pre-existing `dependency-direction.test.ts` baseline failure recorded in `BOARD.md`
 - **Depends on:** LEM-003, LEM-228
 - **Acceptance test I will run:**
 
@@ -139,24 +139,25 @@ Detailed now because they form the first executable path. Only LEM-229 is
   ```
 
 - **Acceptance criteria:**
-  - [ ] `docs/adr/0008-test-memory.md` exists with status `Accepted` and operator
-        sign-off recorded.
-  - [ ] ADR states that `core` owns `.lemma/memory/`; no host SDK and no vector
-        database dependency is added.
-  - [ ] ADR states that the LLM may read a compiled, redacted context package and
-        propose candidates, but may not promote, score, or write directly to
-        validated memory.
-  - [ ] ADR states that every `validated` entry has hashed evidence under
+  - [x] `docs/adr/0008-test-memory.md` exists with complete decisions and is
+        `Proposed` pending operator sign-off.
+  - [x] ADR status is `Accepted 2026-11-29` with explicit operator sign-off recorded in DL34.
+  - [x] ADR states that `core` owns `.lemma/memory/`; no host SDK, LLM client,
+        and no vector database dependency is added.
+  - [x] ADR states that the LLM may read a compiled, redacted context package and
+        propose candidates, but may not promote, score, suppress, or write
+        directly to validated memory.
+  - [x] ADR states that every `validated` entry has hashed evidence under
         `.lemma/evidence/<run_id>/`; `candidate` entries never raise confidence.
-  - [ ] ADR states redaction-before-persistence, scope binding
+  - [x] ADR states redaction-before-persistence, scope binding
         (`root_hash`/`target`/`build_sha`/`viewport`/`persona`), staleness on
-        drift, and a `determinism.proof.memory_digest` replay field.
-  - [ ] `docs/architecture.md` module map gains `core/memory` without changing
+        drift, and an additive `determinism.proof.memory_digest` replay field.
+  - [x] `docs/architecture.md` module map gains `core/memory` without changing
         dependency direction (`core` imports no `agent`, `cli`, `browser`,
         `cloud`, or adapter).
-  - [ ] `docs/parity/assay-feature-inventory.md` gains a row for this ADR and the
+  - [x] `docs/parity/assay-feature-inventory.md` gains a row for this ADR and the
         architecture update.
-  - [ ] Decision Log row `DL34` records the operator sign-off.
+  - [x] Decision Log row `DL34` records the operator sign-off (2026-11-29).
 
 - **Evidence to produce:**
   `docs/adr/0008-test-memory.md`, `docs/architecture.md`,
@@ -240,7 +241,7 @@ Detailed now because they form the first executable path. Only LEM-229 is
 
 | ID | Date | Decision | Why | Revisit |
 | --- | --- | --- | --- | --- |
-| DL34 | pending LEM-229 | Pending: ratify ADR 0008 for core-owned Test Memory; LLM proposes only; no vector DB dependency; candidate entries never raise confidence. | Keeps memory evidence-backed, replayable, and inside existing invariants. | Via new ADR/Decision Log if the memory boundary or scoring posture changes. |
+| DL34 | 2026-11-29 | Accepted: ADR 0008 ratifies core-owned Test Memory; LLM proposes only; no vector DB dependency; candidate entries never raise confidence. | Keeps memory evidence-backed, replayable, and inside existing invariants. | Via new ADR/Decision Log if the memory boundary or scoring posture changes. |
 
 ## Non-Goals for This Board
 

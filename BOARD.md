@@ -562,6 +562,44 @@ land first.
 | LEM-227 | Wire independent review and human sign-off gates into the default decision path | P2 | 5 | LEM-223, LEM-226 | Done |
 | LEM-228 | Wire an injectable agent-backed checkpoint driver into `lemma orchestrate` | P1 | 5 | LEM-221, LEM-225, LEM-227 | Done |
 
+### E26: Core-owned Test Memory (proposed, post-parity)
+
+**Outcome:** Lemma remembers verified testing facts, not LLM recollections. A
+core-owned `.lemma/memory/` store holds versioned plans, test cases, coverage
+ledgers, gaps, suppressions, failure signatures, and interaction recipes. The
+LLM may read a redacted context package and propose candidates; only core may
+validate, promote, score, and persist. Governed by `docs/adr/0008-test-memory.md`
+(Accepted 2026-11-29, DL34). Mirrored from `TEST_MEMORY_BOARD.md`; E26 cards
+remain in Backlog until promoted.
+
+| ID | Task | Pri | Pts | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| LEM-229 | Ratify Test Memory architecture and invariants in ADR 0008 | P0 | 3 | LEM-003, LEM-228 | In Progress |
+| LEM-230 | Add versioned Test Memory schema and atomic append-only store | P0 | 8 | LEM-229, LEM-010 | Backlog |
+| LEM-231 | Enforce redaction and scope validation on every memory entry | P0 | 5 | LEM-230, LEM-008 | Backlog |
+| LEM-232 | Include memory digest in determinism proof and `lemma replay` | P1 | 5 | LEM-231, LEM-226 | Backlog |
+| LEM-233 | Define candidate/validated/stale lifecycle with evidence-backed promotion | P0 | 5 | LEM-231, LEM-224 | Backlog |
+| LEM-234 | Add `lemma memory status\|show\|verify\|diff` read commands | P1 | 5 | LEM-232, LEM-233 | Backlog |
+| LEM-235 | Build coverage ledger linking feature → test → evidence → finding → decision | P1 | 8 | LEM-233, LEM-234 | Backlog |
+| LEM-236 | Add gap and suppression ledgers with owner, reason, expiry | P1 | 5 | LEM-235, LEM-069 | Backlog |
+| LEM-237 | Detect stale memory on source/target/build drift | P1 | 5 | LEM-235, LEM-021 | Backlog |
+| LEM-238 | Add failure-signature catalog and dedupe | P2 | 5 | LEM-235, LEM-045 | Backlog |
+| LEM-239 | Version test plans and add `lemma memory plan diff` | P1 | 5 | LEM-234, LEM-216 | Backlog |
+| LEM-240 | Delta test planning from changed files and routes | P1 | 8 | LEM-237, LEM-239 | Backlog |
+| LEM-241 | Stable semantic test IDs and selector registry with approval-gated fallbacks | P1 | 8 | LEM-235, LEM-208 | Backlog |
+| LEM-242 | Generate source-backed interaction recipes as candidates | P2 | 5 | LEM-241, LEM-233 | Backlog |
+| LEM-243 | Browser checkpoint/resume ledger per route and viewport | P1 | 8 | LEM-232, LEM-219 | Backlog |
+| LEM-244 | Stream progress to stderr and write partial report on timeout | P1 | 5 | LEM-243 | Backlog |
+| LEM-245 | Clean up CDP sessions and detect stale profiles | P1 | 5 | LEM-243, LEM-050 | Backlog |
+| LEM-246 | Browser trace replay with drift/tamper detection | P2 | 8 | LEM-244, LEM-226 | Backlog |
+| LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Backlog |
+| LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Backlog |
+| LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Backlog |
+| LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
+| LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Backlog |
+| LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
+| LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
+
 ---
 
 ## Ready / Sprint 0 — Foundation
@@ -3618,6 +3656,28 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** Acceptance suite — **PASS** (2 files, 9 tests). Combined driver/template/plugin/install suite — **PASS** (6 files, 26 tests). Built-CLI smoke run with a local bridge — status `completed`, decision `review`, `limitations: []`, all three checkpoints completed with four gates each, one JSON line on stdout. `pnpm --filter @lemma/cli... build` — PASS. ESLint on new files — PASS. Broader agent/CLI/adapter regression — 43 files/155 tests pass; 2 pre-existing stale-asset-count failures in `claude-code-adapter.test.ts`/`claude-code-e2e.test.ts` (unchanged by this card, same baseline noted in LEM-220). `pnpm --filter @lemma/cli typecheck` still reports pre-existing test-file errors outside this change (`auto`, `continuous`, `forever`, `pro-*`); no new errors.
 - **Evidence:** `packages/cli/src/checkpoint-driver.ts`, `packages/cli/src/commands.ts`, `packages/cli/test/orchestrate-driver.test.ts`, `packages/agent/src/templates.ts`, regenerated Claude Code plugin command/skill, `docs/manual-testing-e25-lem-221-227.md`, `docs/adapters.md`, `docs/parity/evidence/LEM-228-orchestrate-driver-test-output.txt`. Decision log `DL33`.
 
+### LEM-229 — Ratify Test Memory architecture and invariants in ADR 0008
+
+- **Epic:** E26 Core-owned Test Memory
+- **Priority:** P0
+- **Points:** 3
+- **Depends on:** LEM-003, LEM-228
+- **Status:** In Progress — ADR accepted and DL34 signed; only the pre-existing `dependency-direction.test.ts` baseline blocker remains
+- **Claimed:** 2026-11-29 — operator requested LEM-229 after approving the Test Memory board commit `8a6dfc6`. Acceptance test: `pnpm exec vitest run packages/core/test/dependency-direction.test.ts && pnpm parity:check`. Operator approved ADR 0008 on 2026-11-29 (DL34).
+- **Description:** Ratify that Test Memory is a core-owned, evidence-backed store beside the LLM. The LLM may read a compiled redacted context package and propose candidates; it may not promote, score, suppress, or write durable state. Add `core/memory` to the architecture module map and a parity inventory row. ADR 0008 accepted 2026-11-29 with operator sign-off in DL34.
+- **Acceptance Criteria:**
+  - [x] `docs/adr/0008-test-memory.md` exists with a complete context/decisions/non-goals/consequences/verification/alternatives structure.
+  - [x] ADR status is `Accepted 2026-11-29` with explicit operator sign-off recorded in DL34.
+  - [x] ADR states that `core` owns `.lemma/memory/`; no host SDK, LLM client, or vector database dependency is added.
+  - [x] ADR states that the LLM may propose candidates but may not promote, score, suppress, or write validated memory.
+  - [x] ADR states that every validated entry has hashed evidence under `.lemma/evidence/<run_id>/`; candidate entries never raise confidence.
+  - [x] ADR states redaction-before-persistence, scope binding, staleness on drift, and an additive `determinism.proof.memory_digest` replay field.
+  - [x] `docs/architecture.md` module map gains `core/memory` and the package graph/dependency direction is unchanged.
+  - [x] `docs/parity/assay-feature-inventory.md` gains a row for the lemma-only Test Memory extension.
+  - [x] Decision Log row `DL34` records operator sign-off (2026-11-29).
+- **Verification:** acceptance run saved to `docs/parity/evidence/LEM-229-test-memory-adr-test-output.txt`: `pnpm parity:check` **PASS** (281 assets); `pnpm exec vitest run packages/core/test/dependency-direction.test.ts` **FAIL** on four pre-existing forbidden imports in untouched files (`browser-command.ts`, `dashboard.ts`, `default-handlers.ts`, `eval-design.ts`), the same baseline recorded in ADR 0007. This card changed only docs/board files. Blocker recorded above; LEM-229 remains `In Progress`.
+- **Evidence:** `docs/adr/0008-test-memory.md`, `docs/architecture.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-229-test-memory-adr-test-output.txt`, `TEST_MEMORY_BOARD.md`. Decision log `DL34` pending sign-off.
+
 ---
 
 ## Blockers
@@ -3633,6 +3693,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | The Pro tier requires an entitlement/licensing decision and a signed npm package with provenance; neither exists yet. | LEM-156–LEM-164 cannot ship until the commercial tier boundary ADR (LEM-156) is signed off and LEM-134 (signed npm publishing with provenance) lands. | Ratify ADR 0006 before claiming LEM-157; block the Pro tier release on LEM-134 in the same gate as the rest of the release. |
 | The Pro tier's cloud workflows (LEM-196–LEM-206) require the cloud package boundary and metering contracts (LEM-113–LEM-122) to be complete; they do not exist yet. | LEM-196–LEM-206 cannot ship until LEM-119 (tenant queue) and LEM-115 (quota) are Done, and the packaging ADR (LEM-156) classifies cloud execution as Pro-tier. | Block the cloud-tier release on LEM-115, LEM-119, and the ADR sign-off; the core-tier workflows (LEM-165–LEM-195) are not blocked by this. |
 | The fine-tuned QA model API (LEM-203) requires a training-data provenance and evaluation decision that the board has not yet recorded. | LEM-203 cannot claim conformance without documenting training data, evaluation, and known limits. | Write the provenance/evaluation ADR alongside LEM-203's initial scope; block LEM-203's release on it. |
+| `dependency-direction.test.ts` fails on four pre-existing forbidden imports in `browser-command.ts`, `dashboard.ts`, `default-handlers.ts`, and `eval-design.ts` (baseline noted in ADR 0007). | The LEM-229 acceptance command is not green; no downstream card may claim a clean full gate. | Fix or formally scope those four imports via a new higher-numbered task with an ADR/Decision Log entry; re-run `pnpm exec vitest run packages/core/test/dependency-direction.test.ts`. LEM-229 changed only docs, so these violations are unchanged by this card. |
 
 ## Decision Log
 
@@ -3671,6 +3732,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL31 | 2026-11-23 | **Accepted 2026-11-23:** gate priority is behavior → evidence integrity → review → human sign-off; the behavior gate and test-corpus integrity are mandatory in the free core, visual diff is not a default blocking gate, and review/sign-off annotate and downgrade only. | Independent Helix analysis found only the automated test gate statistically improved quality. Leading with AI reviewers or visual diff would add overhead without improving the release signal, and any review gate that could raise a score would violate the no-fabricated-pass invariant. | Revisit if a labeled corpus shows another gate materially changes outcomes; any change needs a new ADR, not a severity tweak. |
 | DL32 | 2026-11-23 | **Accepted 2026-11-23:** evidence/score provenance becomes fail-closed on the default run path (validated hashed paths, default-path quarantine, harness-held signing key, pre-report manifest verification and score recomputation), with a `--deterministic` preset and `lemma replay` as the external proof. | Library-only provenance checks leave `lemma run` able to report evidence-less findings and a copied score; an HMAC key derived from the run ID is not a secret. Replay makes the deterministic harness result, not the agent transcript, the verification source of truth. Report additions are additive and parity with assay is unchanged. | Revisit normalization rules only with documented volatile-field evidence; never normalize away a finding, gate, decision, blocker, or coverage count. |
 | DL33 | 2026-11-29 | `lemma orchestrate` accepts an explicit, bounded model port: a local `--driver` bridge (stdin prompt/stdout JSON) or an opt-in OpenAI-compatible API key held only in `LEMMA_LLM_API_KEY`. Without either, model-required checkpoints stay blocked with `model_invocation_unavailable`. | The CLI path previously had no `CheckpointDriver`, so host command templates could not make `investigate`/`verify` complete. Wiring `@lemma/agent`'s strict-judge loop into the CLI keeps ordering, gates, scoring, and decision ownership in core; no host SDK or model client enters core, and no secret is written to state or stdout. | Replace the bridge with a host-native model-invoke capability if a conformance-tested adapter exposes one; never remove the fail-closed default or give the model gate/decision fields. |
+| DL34 | 2026-11-29 | **Accepted 2026-11-29:** operator sign-off for ADR 0008 — core-owned Test Memory under `.lemma/memory/`; LLM proposes candidates only; no vector DB in core; candidate entries never raise confidence; replay verifies `memory_digest`. | Keeps durable testing knowledge evidence-backed, redacted, versioned, and replayable instead of making model recollection an authority. | Revisit only via new ADR if the memory boundary or scoring posture changes. |
 
 ## Done
 

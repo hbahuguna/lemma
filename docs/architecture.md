@@ -44,6 +44,11 @@ Rules:
   peers assertions) and `packages/core/test/workspace.test.ts`.
 - Schemas are the contract. Packages exchange inferred TypeScript types, not
   hand-maintained interfaces.
+- Test Memory is a core module under `.lemma/memory/` (ADR 0008). The LLM may
+  read a compiled, redacted context package and propose candidates through a
+  typed port; only core may validate, promote, score, or write durable entries.
+  No vector database, embedding dependency, host SDK, or LLM client is added to
+  `@lemma/core`.
 
 ### Adapter ownership and ship order
 
@@ -70,6 +75,7 @@ All adapters implement the shared `AgentHost` contract and capability manifest, 
 | `personas` | Frontmatter parsing, contract loading, schema validation, ownership derivation/disjointness enforcement |
 | `static` | Source inventory, git-aware scanning, secret/unsafe/a11y rules |
 | `evidence` | Hashed artifact store, checkpoint manifest, signing, verification |
+| `memory` | Versioned, append-only Test Memory: plans, test cases, coverage ledger, gaps/suppressions, failure signatures, interaction recipes; evidence-backed promotion, redaction, scope validation, staleness detection, and replay digest (LEM-229–LEM-253, ADR 0008) |
 | `scoring` | `weighted-coverage-v1` math, caps, gate policy |
 | `report` | `lemma.report/v1` builder and JSON Schema validation |
 | `state` | Atomic progress, events, history, retention, kill file |
