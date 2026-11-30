@@ -8,6 +8,7 @@ import {
   type Check,
   type FindingDraft,
   type Target,
+  redactText,
 } from "@lemma/core";
 
 import {
@@ -26,6 +27,7 @@ import {
   runAutomaticBrowserInteractionsForUrl,
   type BrowserRuntimeOptions,
 } from "./runtime.js";
+import { browserSessionDigest } from "./session-cleanup.js";
 
 export interface BrowserInspectionEvidenceStore {
   saveJson(name: string, payload: unknown, kind?: string, description?: string, checkId?: string): Promise<string> | string;
@@ -348,6 +350,11 @@ export async function runBrowserInspectionInBrowser(input: BrowserInspectionInpu
   const usesInjectedViews = (Array.isArray(input.pageViews) && input.pageViews.length > 0) || !!input.pageView;
   const captureOptions: BrowserRuntimeOptions = {
     ...options,
+    sessionRunId: options.sessionRunId ?? runId,
+    sessionSeedDigest: options.sessionSeedDigest
+      ?? browserSessionDigest(redactText(String(options.sessionRunId ?? runId))),
+    sessionScopeDigest: options.sessionScopeDigest
+      ?? browserSessionDigest(redactText(JSON.stringify({ target, scope: input.scope ?? null }))),
     ...(sourceScan.publicRoutes.length > 0 ? { extraRoutes: sourceScan.publicRoutes } : {}),
   };
   if (!usesInjectedViews) {
@@ -362,6 +369,7 @@ export async function runBrowserInspectionInBrowser(input: BrowserInspectionInpu
     if (sharedSession) await sharedSession.close().catch(() => {});
     sharedSession = null;
   };
+  try {
   if (usesInjectedViews) {
     if (Array.isArray(input.pageViews) && input.pageViews.length > 0) views = input.pageViews.map(normalizePageView);
     else if (input.pageView) views = [normalizePageView(input.pageView)];
@@ -369,7 +377,6 @@ export async function runBrowserInspectionInBrowser(input: BrowserInspectionInpu
     try {
       views = await captureWithPlaywright(url, probe.playwright, captureOptions, input.evidence as any);
     } catch (err) {
-      await finishSession();
       const reason = err instanceof BrowserUnavailableError ? err.reason : (err instanceof Error ? err.message : String(err));
       const observations = selected.map((check) => toObservation(check, blockedBrowserOutcome(check, reason), null, reason));
       const blocker = observations[0]?.blocker;
@@ -510,7 +517,6 @@ export async function runBrowserInspectionInBrowser(input: BrowserInspectionInpu
   );
   const anyBlocked = summary.blocked > 0 && summary.failed === 0 && summary.passed === 0;
 
-  await finishSession();
   return {
     schema_version: "lemma.browser_inspection/v1",
     run_id: runId,
@@ -524,4 +530,7 @@ export async function runBrowserInspectionInBrowser(input: BrowserInspectionInpu
     summary,
     deterministic: { fix_prompts: "check-derived" },
   };
+  } finally {
+    await finishSession();
+  }
 }

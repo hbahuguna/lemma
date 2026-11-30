@@ -1,0 +1,95 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/browser-profile-cleanup.v1.schema.json",
+  "title": "Lemma browser profile cleanup v1",
+  "$ref": "#/definitions/BrowserProfileCleanupV1",
+  "definitions": {
+    "BrowserProfileCleanupV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.browser-profile-cleanup/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_root_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "profile_name": {
+                "$ref": "#/definitions/BrowserProfileCleanupV1/properties/generated_at"
+              },
+              "run_id": {
+                "$ref": "#/definitions/BrowserProfileCleanupV1/properties/generated_at"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "removed",
+                  "preserved",
+                  "skipped"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "process_exited",
+                  "halted_run",
+                  "interrupted_run",
+                  "unknown_run",
+                  "no_ledger",
+                  "tampered_marker",
+                  "invalid_marker",
+                  "active_process",
+                  "closed_session",
+                  "outside_root"
+                ]
+              }
+            },
+            "required": [
+              "profile_name",
+              "run_id",
+              "action",
+              "reason"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "preserved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BrowserProfileCleanupV1/properties/removed/items"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/BrowserProfileCleanupV1/properties/removed/items"
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "profile_root_digest",
+        "scanned",
+        "removed",
+        "preserved",
+        "skipped"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

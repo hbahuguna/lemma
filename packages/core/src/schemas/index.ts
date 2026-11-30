@@ -18,6 +18,7 @@ export * from "./delta-planning.js";
 export * from "./selector-registry.js";
 export * from "./interaction-recipes.js";
 export * from "./browser-checkpoints.js";
+export * from "./browser-sessions.js";
 export * from "./run-progress.js";
 export * from "./partial-report.js";
 
@@ -77,6 +78,11 @@ import {
 } from "./browser-checkpoints.js";
 import { RunProgressV1Schema } from "./run-progress.js";
 import { PartialReportV1Schema } from "./partial-report.js";
+import {
+  BrowserProfileCleanupV1Schema,
+  BrowserProfileStalenessV1Schema,
+  BrowserSessionV1Schema,
+} from "./browser-sessions.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -780,6 +786,24 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/report/partial-report.v1.schema.json",
       title: "Lemma partial report v1",
       ...defs("PartialReportV1", PartialReportV1Schema),
+    },
+    "schemas/memory/browser-session.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/browser-session.v1.schema.json",
+      title: "Lemma browser session v1",
+      ...defs("BrowserSessionV1", BrowserSessionV1Schema),
+    },
+    "schemas/memory/browser-profile-staleness.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/browser-profile-staleness.v1.schema.json",
+      title: "Lemma browser profile staleness v1",
+      ...defs("BrowserProfileStalenessV1", BrowserProfileStalenessV1Schema),
+    },
+    "schemas/memory/browser-profile-cleanup.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/browser-profile-cleanup.v1.schema.json",
+      title: "Lemma browser profile cleanup v1",
+      ...defs("BrowserProfileCleanupV1", BrowserProfileCleanupV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

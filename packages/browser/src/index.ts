@@ -11,6 +11,7 @@ export * from "./runtime.js";
 export * from "./scenarios.js";
 export * from "./interactions.js";
 export * from "./checkpoint-ledger.js";
+export * from "./session-cleanup.js";
 
 export * from "./inspection.js";
 

@@ -15,6 +15,7 @@ import {
   type ScenarioExecutionResult,
   type ScenarioPlan,
   type SourceFeature,
+  redactText,
 } from "@lemma/core";
 
 import {
@@ -29,6 +30,12 @@ import {
 // capture evidence store types are satisfied via BrowserEvidenceStoreLike in this module.
 import { executeScenarioPlan, loadScenarioPlan, loadScenarioPlanFromFile, type BrowserScenarioPageLike } from "./scenarios.js";
 import { runAutomaticInteractions } from "./interactions.js";
+import {
+  browserSessionTextDigest,
+  closeCdpSessionResources,
+  writeBrowserSessionMarker,
+  type BrowserSessionCleanupDeps,
+} from "./session-cleanup.js";
 
 /** Legacy type kept for API compatibility (Playwright removed; CDP runtime handle used internally). */
 export interface PlaywrightModuleLike {
@@ -91,6 +98,12 @@ export interface BrowserRuntimeOptions {
   playwrightLoader?: () => Promise<PlaywrightModuleLike>;
   runtimeValidator?: (runtime: PlaywrightModuleLike) => Promise<void> | void;
   chromePath?: string;
+  /** Redacted session marker inputs; no raw URL or scope reaches the marker. */
+  sessionRunId?: string;
+  sessionSeedDigest?: string;
+  sessionScopeDigest?: string;
+  /** Deterministic cleanup seams for tests and hosts. */
+  sessionCleanup?: BrowserSessionCleanupDeps;
 }
 
 export const DEFAULT_BROWSER_VIEWPORT = "1440x900" as const;
@@ -363,7 +376,8 @@ async function launchChromeAndGetWsUrl(chromePath: string, headless: boolean, us
     await wait(50);
   }
   try { proc.kill(); } catch {}
-  const detail = spawnError || (stderr.trim() ? `stderr: ${stderr.trim().slice(0, 300)}` : "No DevTools endpoint found.");
+  const detail = redactText(spawnError)
+    || (stderr.trim() ? `stderr: ${redactText(stderr.trim()).slice(0, 300)}` : "No DevTools endpoint found.");
   throw new BrowserUnavailableError(`Failed to start Chrome DevTools endpoint. ${detail}`);
 }
 
@@ -372,6 +386,9 @@ export interface CdpBrowserSession {
   on: (fn: (msg: any) => void) => () => void;
   sessionId: string | undefined;
   targetId: string | undefined;
+  /** Browser-owned profile path, available only to the owning runtime. */
+  profileDir?: string;
+  runId?: string;
   close: () => Promise<void>;
 }
 
@@ -383,12 +400,26 @@ export async function openCdpBrowserSession(options?: BrowserRuntimeOptions): Pr
   const timeoutMs = options?.timeoutMs ?? 30000;
   const viewport = resolveBrowserViewport(options);
   const userDataDir = mkdtempSync(join(tmpdir(), "lemma-cdp-session-"));
+  const sessionRunId = options?.sessionRunId ?? "browser-session";
+  const seedDigest = options?.sessionSeedDigest
+    ?? browserSessionTextDigest(redactText(sessionRunId));
+  const scopeDigest = options?.sessionScopeDigest
+    ?? browserSessionTextDigest(redactText(`scope:${sessionRunId}`));
   let proc: ChildProcess | null = null;
   let ws: WebSocket | null = null;
   let cdp: FlatCdp | null = null;
+  let markerWritten = false;
   try {
     const launched = await launchChromeAndGetWsUrl(chromePath, headless, userDataDir, Math.max(timeoutMs, 15000));
     proc = launched.proc;
+    await writeBrowserSessionMarker(userDataDir, {
+      run_id: sessionRunId,
+      session_id: `cdp-${proc.pid ?? "unknown"}`,
+      pid: proc.pid ?? 1,
+      seed_digest: seedDigest,
+      scope_digest: scopeDigest,
+    }, options?.sessionCleanup);
+    markerWritten = true;
     ws = new WebSocket(launched.wsUrl);
     await new Promise<void>((resolve, reject) => {
       const t = setTimeout(() => reject(new BrowserUnavailableError("CDP websocket connect timeout")), 10000);
@@ -425,26 +456,44 @@ export async function openCdpBrowserSession(options?: BrowserRuntimeOptions): Pr
       );
     } catch {}
     let closed = false;
+    const closeResources = async (): Promise<void> => {
+      await closeCdpSessionResources({
+        profileDir: userDataDir,
+        pid: proc?.pid ?? 0,
+        closeTransport: () => {
+          try { cdp?.close(); } catch {}
+          try { ws?.close(); } catch {}
+        },
+        deps: options?.sessionCleanup,
+      });
+    };
     return {
       call: (m, p, s) => cdp!.call(m, p, s ?? sessionId),
       on: (fn) => cdp!.on(fn),
       sessionId,
       targetId,
+      profileDir: userDataDir,
+      runId: sessionRunId,
       close: async () => {
         if (closed) return;
         closed = true;
-        try { cdp?.close(); } catch {}
-        try { ws?.close(); } catch {}
-        try { proc?.kill(); } catch {}
-        await wait(80);
-        try { rmSync(userDataDir, { recursive: true, force: true }); } catch {}
+        await closeResources();
       },
     };
   } catch (err) {
     try { cdp?.close(); } catch {}
     try { ws?.close(); } catch {}
     try { proc?.kill(); } catch {}
-    try { rmSync(userDataDir, { recursive: true, force: true }); } catch {}
+    if (markerWritten) {
+      await closeCdpSessionResources({
+        profileDir: userDataDir,
+        pid: proc?.pid ?? 0,
+        closeTransport: () => undefined,
+        deps: options?.sessionCleanup,
+      }).catch(() => undefined);
+    } else {
+      try { rmSync(userDataDir, { recursive: true, force: true }); } catch {}
+    }
     throw err;
   }
 }

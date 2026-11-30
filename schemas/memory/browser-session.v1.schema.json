@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/browser-session.v1.schema.json",
+  "title": "Lemma browser session v1",
+  "$ref": "#/definitions/BrowserSessionV1",
+  "definitions": {
+    "BrowserSessionV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.browser-session/v1"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_name": {
+          "$ref": "#/definitions/BrowserSessionV1/properties/run_id"
+        },
+        "session_id": {
+          "$ref": "#/definitions/BrowserSessionV1/properties/run_id"
+        },
+        "pid": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "seed_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope_digest": {
+          "$ref": "#/definitions/BrowserSessionV1/properties/seed_digest"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "closing",
+            "closed",
+            "failed"
+          ]
+        },
+        "created_at": {
+          "$ref": "#/definitions/BrowserSessionV1/properties/run_id"
+        },
+        "updated_at": {
+          "$ref": "#/definitions/BrowserSessionV1/properties/run_id"
+        },
+        "marker_digest": {
+          "$ref": "#/definitions/BrowserSessionV1/properties/seed_digest"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "profile_name",
+        "session_id",
+        "pid",
+        "seed_digest",
+        "scope_digest",
+        "status",
+        "created_at",
+        "updated_at",
+        "marker_digest"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

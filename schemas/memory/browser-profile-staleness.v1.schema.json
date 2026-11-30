@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/browser-profile-staleness.v1.schema.json",
+  "title": "Lemma browser profile staleness v1",
+  "$ref": "#/definitions/BrowserProfileStalenessV1",
+  "definitions": {
+    "BrowserProfileStalenessV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.browser-profile-staleness/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_root_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scanned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "profile_name": {
+                "$ref": "#/definitions/BrowserProfileStalenessV1/properties/generated_at"
+              },
+              "run_id": {
+                "$ref": "#/definitions/BrowserProfileStalenessV1/properties/generated_at"
+              },
+              "pid": {
+                "type": "integer",
+                "exclusiveMinimum": 0
+              },
+              "marker_digest": {
+                "$ref": "#/definitions/BrowserProfileStalenessV1/properties/profile_root_digest"
+              },
+              "disposition": {
+                "type": "string",
+                "enum": [
+                  "stale",
+                  "active",
+                  "ambiguous"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "process_exited",
+                  "halted_run",
+                  "interrupted_run",
+                  "unknown_run",
+                  "no_ledger",
+                  "tampered_marker",
+                  "invalid_marker",
+                  "active_process",
+                  "closed_session",
+                  "outside_root"
+                ]
+              },
+              "remove_allowed": {
+                "type": "boolean"
+              },
+              "counts_as_pass": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "profile_name",
+              "run_id",
+              "pid",
+              "marker_digest",
+              "disposition",
+              "reason",
+              "remove_allowed",
+              "counts_as_pass"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "profile_root_digest",
+        "scanned",
+        "entries"
+      ],
+      "additionalProperties": true
+    }
+  }
+}
