@@ -133,7 +133,13 @@ status (including provisional/unverified host API surfaces) are documented in
 ## CI and automation
 
 - **CI matrix and checks:** `.github/workflows/ci.yml` (core verify matrix across
-  Node 20/22 and macOS/Linux/Windows, parity job, and browser blocked/enabled legs)
+  Node 20/22 and macOS/Linux/Windows, parity job, browser blocked/enabled legs,
+  and a confidence-bundle job that builds a deterministic run in an isolated
+  root and verifies replay, evidence, and Test Memory before uploading the bundle)
+- **Confidence-bundle verifier:** `node scripts/ci/verify-confidence-bundle.mjs --bundle <dir>`
+  runs the read-only `replay`, `verify-evidence`, `memory verify`, and `memory diff`
+  checks and emits one hash-only JSON summary; it never changes score, gate,
+  findings, decisions, evidence, or memory
 - **Provenance-ready release workflows:** `.github/workflows/release-dry-run.yml`
   and `.github/workflows/release.yml` (npm publish with provenance configured;
   real registry publish requires credentials/org setup)

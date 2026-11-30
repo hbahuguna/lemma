@@ -66,6 +66,8 @@ All adapters implement the shared `AgentHost` contract and capability manifest, 
 
 Shared host command/skill templates include one additive `/lemma-memory` operational command that exposes only `lemma memory status|show|verify|diff` and is propagated through every packaging manifest, installer, and generated plugin asset (LEM-251, DL57). It has no mutation, score, gate, finding, decision, evidence, or memory-write authority.
 
+CI builds a confidence bundle from a frozen, seeded `lemma run` in an isolated root and verifies it with `scripts/ci/verify-confidence-bundle.mjs` (LEM-252, DL58). The verifier is a read-only CLI consumer: it runs `replay`, `verify-evidence`, `memory verify`, and `memory diff`, then emits one `lemma.ci.confidence-bundle/v1` summary containing hashes, typed reason codes, and logical field paths only. It never writes state, sets score/gate/finding/severity/decision/evidence authority, or exposes raw paths, artifact content, or secrets.
+
 ## Core modules
 
 | Module | Responsibility |

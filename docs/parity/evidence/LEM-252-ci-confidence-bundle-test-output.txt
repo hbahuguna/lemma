@@ -1,0 +1,32 @@
+LEM-252 — CI confidence-bundle verification
+Date: 2026-11-30
+
+Acceptance command:
+  pnpm --filter @lemma/cli build && pnpm exec vitest run packages/cli/test/ci-confidence-bundle.test.ts && pnpm parity:check
+
+Acceptance result:
+  @lemma/cli build PASS (tsup ESM + DTS)
+  packages/cli/test/ci-confidence-bundle.test.ts: 1 file / 5 tests PASS
+  parity:check PASS (281 assets; no new uncovered asset kinds)
+
+Regression command:
+  pnpm exec vitest run --testTimeout 20000 packages/cli/test packages/core/test/replay packages/core/test/memory
+
+Regression result:
+  Test Files 38 passed (38)
+  Tests 153 passed (153)
+  Includes clean-bundle, evidence-tamper, memory-drift, missing/malformed bundle,
+  workflow wiring, no-mutation, and no-secret-leak assertions.
+
+Targeted lint:
+  pnpm exec eslint packages/cli/src/ci-confidence-bundle.ts packages/cli/src/index.ts packages/cli/test/ci-confidence-bundle.test.ts scripts/ci/verify-confidence-bundle.mjs
+  PASS (0 errors)
+
+Verified properties:
+  - CI creates a frozen/seeded deterministic bundle in an isolated root and uploads it.
+  - Verifier runs only replay, verify-evidence, memory verify, and memory diff.
+  - Summary schema: lemma.ci.confidence-bundle/v1; only hashes, typed reason codes, and logical field paths.
+  - Missing, malformed, tampered, and drifted bundles fail closed with nonzero exit.
+  - Verification never mutates the bundle; tree SHA-256 is unchanged before/after.
+  - No raw absolute path, artifact content, source marker, or synthetic secret appears in verifier stdout.
+  - No core report schema, lemma run stdout, score, gate, finding, decision, evidence, or memory-write behavior changed.

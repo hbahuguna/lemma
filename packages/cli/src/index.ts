@@ -21,6 +21,16 @@ export {
   runCommandWithDeps,
   type RunCommandDeps,
 } from "./commands.js";
+export {
+  CONFIDENCE_BUNDLE_SCHEMA_VERSION,
+  createCliBundleRunner,
+  verifyConfidenceBundle,
+  type BundleCheck,
+  type BundleCommandResult,
+  type BundleCommandRunner,
+  type ConfidenceBundleVerification,
+  type VerifyConfidenceBundleOptions,
+} from "./ci-confidence-bundle.js";
 
 export function createCommandRegistry(specs: CliCommandSpec[] = []): Map<string, CliCommandSpec> {
   const registry = new Map<string, CliCommandSpec>();

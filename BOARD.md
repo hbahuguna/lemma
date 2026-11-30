@@ -597,7 +597,7 @@ remain in Backlog until promoted.
 | LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Done |
 | LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Done |
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
-| LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
+| LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Done |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
 
 ### E27: Dependency Boundary Conformance
@@ -4113,6 +4113,24 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 4 files / 16 tests PASS; regression 4 files / 28 tests PASS; targeted ESLint PASS on changed agent/CLI/plugin test and source files; SDK typecheck PASS; agent, SDK, Claude Code adapter, and CLI builds PASS; `pnpm parity:check` PASS. Pre-existing typecheck failures in unrelated agent/CLI/Claude Code test files and LEM-213 stale host-e2e assertions remain out of scope; LEM-251 adds direct all-host install coverage instead. Evidence: `docs/parity/evidence/LEM-251-memory-command-templates-test-output.txt`. Decision Log `DL57`.
 - **Evidence:** `packages/agent/src/templates.ts`, `packages/agent/test/memory-command-templates.test.ts`, `packages/adapters/sdk/src/index.ts`, `packages/cli/src/commands.ts`, `packages/cli/test/cli-install.test.ts`, `packages/adapters/claude-code/plugin/commands/lemma-memory.md`, `docs/parity/evidence/LEM-251-memory-command-templates-test-output.txt`.
 
+### LEM-252 — Add CI confidence-bundle verification
+
+- **Epic:** E31 Host and CI Surface
+- **Priority:** P1
+- **Points:** 3
+- **Depends on:** LEM-232, LEM-234
+- **Status:** Done
+- **Claimed:** 2026-11-30 — lowest-numbered ready card after LEM-251. Acceptance test: `pnpm --filter @lemma/cli build && pnpm exec vitest run packages/cli/test/ci-confidence-bundle.test.ts && pnpm parity:check`.
+- **Description:** Add a deterministic CI job that builds a confidence bundle from a frozen, seeded `lemma run` and a read-only verifier that checks the report, evidence manifest/artifacts, and Test Memory digest. Verification reuses `lemma replay`, `lemma verify-evidence`, `lemma memory verify`, and `lemma memory diff`; it fails closed on missing, malformed, tampered, or drifted inputs.
+- **Acceptance Criteria:**
+  - [x] CI builds a deterministic bundle (`report.json`, `.lemma/evidence/<run_id>/`, `.lemma/memory/entries.ndjson`) in an isolated root and uploads it as an artifact.
+  - [x] A read-only verifier runs the four existing CLI checks and emits one additive versioned JSON summary with only hashes, typed reason codes, and logical field paths.
+  - [x] Missing, malformed, tampered, or drifted bundle inputs fail closed with nonzero exit and no silent pass.
+  - [x] Verification does not mutate the bundle, add score/gate/finding/severity/decision/evidence authority, change `lemma.report/v1` or `lemma run` stdout, or expose raw paths/artifact content/secrets.
+  - [x] Deterministic tests parse the workflow wiring, verify a clean generated bundle, prove tamper/drift/missing failure, and assert no mutation or secret leakage.
+- **Verification:** acceptance 1 file / 5 tests PASS; regression 38 files / 153 tests PASS with `--testTimeout 20000` (pre-existing 5s contention timeouts in unrelated CLI/replay tests otherwise); targeted ESLint PASS; CLI build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-252-ci-confidence-bundle-test-output.txt`. Decision Log `DL58`.
+- **Evidence:** `.github/workflows/ci.yml`, `packages/cli/src/ci-confidence-bundle.ts`, `packages/cli/src/index.ts`, `scripts/ci/verify-confidence-bundle.mjs`, `packages/cli/test/ci-confidence-bundle.test.ts`, `docs/architecture.md`, `docs/adr/0008-test-memory.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-252-ci-confidence-bundle-test-output.txt`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -4209,6 +4227,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL55 | 2026-11-30 | LEM-249 adds `lemma.summary-citation-result/v1` and a core verifier that admits only opaque citation tokens from validated coverage records whose refs pass manifest, path, signature, and SHA-256 verification. The agent gate withholds rejected model prose before `sendFinal`, manager summary recording, and checkpoint responses. | Model prose with missing, unknown, malformed, secret-bearing, or uncovered claims is never displayed or persisted as verified. Results carry only reason codes, sentence indices, opaque ids, and a redacted digest. Deterministic report/brief output is unchanged. | Revisit when citations gain score/gate/finding/decision/evidence authority, when raw paths or artifact content enter results, or when deterministic summaries are made subject to model citations; each requires a new task and security review. |
 | DL56 | 2026-11-30 | LEM-250 adds additive `lemma.score-explanation/v1`, a read-only core projection of already-computed confidence plus verified coverage and LEM-236 gap/suppression ledgers, with opaque LEM-249-style citation tokens and non-scored counterfactual unblock metadata. | The builder copies score facts from the authoritative report, never calls the scoring engine, and emits no projected score, weight, band, gate, severity, decision, finding, or suppression. Only validated gaps with manifest-verified evidence become claims; non-validated, legacy, expired, invalidated, and unverifiable records remain typed issues. All strings are re-redacted, raw paths and artifact content are excluded, no model prose is accepted, and `lemma run` stdout and `report.v1` are unchanged. | Revisit when explanations gain score/gate/finding/decision/evidence authority, emit numeric counterfactuals, accept ungated prose, expose raw paths, or add a report field; each requires a new task and versioned contract review. |
 | DL57 | 2026-11-30 | LEM-251 adds one additive `/lemma-memory` operational command to shared `@lemma/agent` host templates, all host packaging manifests, CLI installers, and generated plugin assets. It exposes only the read-only LEM-234 `status`, `show`, `verify`, and `diff` commands. | No append, promote, propose, retire, or sweep command is installed. The template carries no score, gate, finding, decision, evidence, or memory-write authority; it states the one-JSON-object contract, exit codes, and redaction requirements. Host manifests remain backward compatible because validation does not pin the operational name list. | Revisit when the command gains mutation, score/gate/finding/decision/evidence authority, raw paths, artifact content, or secret-bearing examples; each requires a new task and security review. |
+| DL58 | 2026-11-30 | LEM-252 adds a CI `confidence-bundle` job and a read-only `lemma.ci.confidence-bundle/v1` verifier. CI builds a frozen, seeded `lemma run` bundle in an isolated root, uploads it, and verifies it through existing `replay`, `verify-evidence`, `memory verify`, and `memory diff` CLI commands. | The verifier consumes only report metadata, manifest hashes, memory digests, and typed exit/result codes. Its one JSON summary emits hashes, reason codes, and logical field paths only; no raw absolute paths, artifact content, model prose, or secrets. It never writes state, sets score/gate/severity/finding/decision/evidence/suppression authority, resumes a run, changes `lemma.report/v1` or `lemma run` stdout, or adds a runtime dependency. Missing, malformed, tampered, and drifted inputs fail closed. The summary is a CI-only versioned contract validated in the verifier, not a new release asset. | Revisit when the verifier gains mutation, resume, score/gate/finding/decision/evidence authority, raw paths or artifact content, or when the bundle layout changes; each requires a new task and security review. |
 
 ## Done
 

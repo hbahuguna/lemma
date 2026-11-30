@@ -118,7 +118,7 @@ Backlog: LEM-230–LEM-253.
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
-| LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
+| LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Done |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
 
 ---
@@ -505,6 +505,19 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Generated Claude Code plugin assets match shared output byte-for-byte and include `commands/lemma-memory.md`.
   - [x] Tests prove read-only behavior for all five hosts with no score/gate/finding/decision/evidence authority.
 - **Evidence:** acceptance 4 files / 16 tests PASS; regression 4 files / 28 tests PASS; targeted ESLint PASS; SDK typecheck PASS; agent, SDK, Claude Code adapter, and CLI builds PASS; `pnpm parity:check` PASS. Pre-existing typecheck failures in unrelated agent/CLI/Claude Code test files and LEM-213 stale host-e2e assertions remain out of scope. See `docs/parity/evidence/LEM-251-memory-command-templates-test-output.txt` and Decision Log `DL57`.
+
+### LEM-252 — Add CI confidence-bundle verification
+
+- **Status:** Done
+- **Depends on:** LEM-232, LEM-234
+- **Acceptance test:** `pnpm --filter @lemma/cli build && pnpm exec vitest run packages/cli/test/ci-confidence-bundle.test.ts && pnpm parity:check`
+- **Acceptance criteria:**
+  - [x] CI builds a deterministic report/evidence/memory bundle in an isolated root and uploads it.
+  - [x] Read-only verifier reuses replay, evidence verification, memory verify, and memory diff.
+  - [x] Missing, malformed, tampered, or drifted inputs fail closed.
+  - [x] No mutation, score/gate/finding/decision/evidence authority, report schema change, raw path, artifact content, or secret in output.
+  - [x] Deterministic tests cover workflow wiring, clean/tampered/drifted/missing bundles, and no mutation/leakage.
+- **Evidence:** `docs/parity/evidence/LEM-252-ci-confidence-bundle-test-output.txt` (acceptance 1 file / 5 tests PASS; regression 38 files / 153 tests PASS with `--testTimeout 20000`; CLI build, targeted ESLint, and `pnpm parity:check` PASS). Decision Log `DL58`.
 
 ## Definition of Done for Every Card
 

@@ -74,6 +74,32 @@ jobs:
       - name: Parity tests
         run: pnpm test:parity
 
+  confidence-bundle:
+    name: confidence bundle (ubuntu-latest, node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Create deterministic confidence bundle
+        run: node packages/cli/dist/cli.js run --target . --intent "CI confidence bundle" --deterministic --no-browser --root confidence-bundle --output confidence-bundle/report.json --quiet
+      - name: Verify confidence bundle
+        run: node scripts/ci/verify-confidence-bundle.mjs --bundle confidence-bundle
+      - name: Upload confidence bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lemma-confidence-bundle-${{ github.run_id }}
+          path: confidence-bundle
+          if-no-files-found: warn
+
   browser-blocked:
     name: browser blocked-degradation (ubuntu-latest, node 22)
     runs-on: ubuntu-latest
