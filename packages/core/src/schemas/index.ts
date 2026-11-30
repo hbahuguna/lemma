@@ -19,6 +19,7 @@ export * from "./selector-registry.js";
 export * from "./interaction-recipes.js";
 export * from "./browser-checkpoints.js";
 export * from "./browser-sessions.js";
+export * from "./browser-trace-replay.js";
 export * from "./run-progress.js";
 export * from "./partial-report.js";
 
@@ -83,6 +84,10 @@ import {
   BrowserProfileStalenessV1Schema,
   BrowserSessionV1Schema,
 } from "./browser-sessions.js";
+import {
+  BrowserTraceFactsV1Schema,
+  BrowserTraceReplayV1Schema,
+} from "./browser-trace-replay.js";
 
 export function buildJsonSchemas(): Record<string, unknown> {
   const defs = (name: string, schema: Parameters<typeof zodToJsonSchema>[0]) =>
@@ -804,6 +809,18 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/browser-profile-cleanup.v1.schema.json",
       title: "Lemma browser profile cleanup v1",
       ...defs("BrowserProfileCleanupV1", BrowserProfileCleanupV1Schema),
+    },
+    "schemas/browser/browser-trace-facts.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/browser/browser-trace-facts.v1.schema.json",
+      title: "Lemma browser trace facts v1",
+      ...defs("BrowserTraceFactsV1", BrowserTraceFactsV1Schema),
+    },
+    "schemas/browser/browser-trace-replay.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/browser/browser-trace-replay.v1.schema.json",
+      title: "Lemma browser trace replay v1",
+      ...defs("BrowserTraceReplayV1", BrowserTraceReplayV1Schema),
     },
     "schemas/metering/index.json": {
       schema_version: "lemma.metering.schemas/v1",

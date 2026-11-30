@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-246.** It is the lowest-numbered ready card after LEM-245.
+**Next: no ready Test Memory card remains in this chain.** LEM-246 is complete.
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -97,7 +97,7 @@ Backlog: LEM-230–LEM-253.
 | LEM-243 | Browser checkpoint/resume ledger per route and viewport | P1 | 8 | LEM-232, LEM-219 | Done |
 | LEM-244 | Stream progress to stderr and write partial report on timeout | P1 | 5 | LEM-243 | Done |
 | LEM-245 | Clean up CDP sessions and detect stale profiles | P1 | 5 | LEM-243, LEM-050 | Done |
-| LEM-246 | Browser trace replay with drift/tamper detection | P2 | 8 | LEM-244, LEM-226 | Backlog |
+| LEM-246 | Browser trace replay with drift/tamper detection | P2 | 8 | LEM-244, LEM-226 | Done |
 
 ### E30: LLM Boundary
 
@@ -415,6 +415,21 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Cleanup removes only confirmed stale dirs and returns a deterministic machine-readable report.
   - [x] Inspection closes its shared session on success and error; tests launch no real Chrome and use injected seams.
 - **Evidence:** acceptance 3 files / 13 tests PASS; regression 7 files / 29 tests PASS; schema generation 53 files; targeted ESLint PASS; browser, CLI, and core builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-245-cdp-cleanup-test-output.txt` and Decision Log `DL51`.
+
+### LEM-246 — Browser trace replay with drift/tamper detection
+
+- **Status:** Done
+- **Depends on:** LEM-244, LEM-226
+- **Acceptance test:** `pnpm exec vitest run packages/browser/test/trace-replay.test.ts packages/core/test/replay/replay.test.ts packages/browser/test/cdp-cleanup.test.ts`
+- **Acceptance criteria:**
+  - [x] Add `lemma.browser-trace-facts/v1` and `lemma.browser-trace-replay/v1` schemas and generated JSON Schemas.
+  - [x] Evidence verification runs before comparison; tamper/missing/hash/signature failures produce typed non-equal diffs.
+  - [x] Only redacted canonical digests are compared; raw trace bodies, URLs, cookies, headers, tokens, and stderr never persist.
+  - [x] Seed, scope, viewport, and step drift produce field-level diffs; volatile normalization never hides semantic drift.
+  - [x] LEM-245 profile markers are read-only; missing, removed, tampered, or run-mismatched profiles become gaps with no resurrection.
+  - [x] Halted or resume-not-allowed states stay ambiguous gaps; replay sets no score/gate/finding/decision/evidence values.
+  - [x] Tests use frozen clock and synthetic secrets, launch no real Chrome, and assert no secret leaks.
+- **Evidence:** acceptance 3 files / 12 tests PASS; regression 8 files / 34 tests PASS; schema generation 55 files; targeted ESLint and typecheck PASS; browser, CLI, and core builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-246-trace-replay-test-output.txt` and Decision Log `DL52`.
 
 ## Definition of Done for Every Card
 

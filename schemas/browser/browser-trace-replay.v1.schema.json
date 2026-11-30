@@ -1,0 +1,299 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/browser/browser-trace-replay.v1.schema.json",
+  "title": "Lemma browser trace replay v1",
+  "$ref": "#/definitions/BrowserTraceReplayV1",
+  "definitions": {
+    "BrowserTraceReplayV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.browser-trace-replay/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run_id": {
+          "$ref": "#/definitions/BrowserTraceReplayV1/properties/generated_at"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "equal": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "equal",
+            "drift",
+            "tampered",
+            "missing",
+            "ambiguous"
+          ]
+        },
+        "recorded_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "replayed_digest": {
+          "$ref": "#/definitions/BrowserTraceReplayV1/properties/recorded_digest"
+        },
+        "evidence": {
+          "type": "object",
+          "properties": {
+            "verified": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tampered": {
+              "type": "boolean"
+            },
+            "affected_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "verified",
+            "checked",
+            "tampered",
+            "affected_count"
+          ],
+          "additionalProperties": false
+        },
+        "profile": {
+          "type": "object",
+          "properties": {
+            "profile_name": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/BrowserTraceReplayV1/properties/generated_at"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "marker_status": {
+              "type": "string",
+              "enum": [
+                "not_checked",
+                "ok",
+                "missing",
+                "invalid",
+                "tampered"
+              ]
+            },
+            "run_id_match": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "removed": {
+              "type": "boolean"
+            },
+            "resurrection_attempted": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "profile_name",
+            "marker_status",
+            "run_id_match",
+            "removed",
+            "resurrection_attempted"
+          ],
+          "additionalProperties": false
+        },
+        "steps": {
+          "type": "object",
+          "properties": {
+            "recorded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "replayed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "matched": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gaps": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "recorded",
+            "replayed",
+            "matched",
+            "gaps"
+          ],
+          "additionalProperties": false
+        },
+        "diffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/BrowserTraceReplayV1/properties/generated_at"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "evidence_tampered",
+                  "hash_mismatch",
+                  "signature_invalid",
+                  "artifact_missing",
+                  "seed_drift",
+                  "scope_drift",
+                  "viewport_drift",
+                  "trace_drift",
+                  "step_added",
+                  "step_missing",
+                  "action_drift",
+                  "target_drift",
+                  "outcome_drift",
+                  "profile_not_checked",
+                  "profile_missing",
+                  "profile_invalid",
+                  "profile_tampered",
+                  "profile_run_mismatch",
+                  "halted_run",
+                  "run_interrupted",
+                  "resume_not_allowed"
+                ]
+              },
+              "recorded_digest": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/BrowserTraceReplayV1/properties/recorded_digest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "replayed_digest": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/BrowserTraceReplayV1/properties/recorded_digest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "reason",
+              "recorded_digest",
+              "replayed_digest"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "compared": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gaps": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "counts_as_pass": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "compared",
+            "gaps",
+            "counts_as_pass"
+          ],
+          "additionalProperties": false
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "boolean",
+              "const": false
+            },
+            "gate": {
+              "type": "boolean",
+              "const": false
+            },
+            "finding": {
+              "type": "boolean",
+              "const": false
+            },
+            "decision": {
+              "type": "boolean",
+              "const": false
+            },
+            "evidence": {
+              "type": "boolean",
+              "const": false
+            },
+            "resume": {
+              "type": "boolean",
+              "const": false
+            },
+            "browser_launch": {
+              "type": "boolean",
+              "const": false
+            },
+            "profile_write": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "score",
+            "gate",
+            "finding",
+            "decision",
+            "evidence",
+            "resume",
+            "browser_launch",
+            "profile_write"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "run_id",
+        "ok",
+        "equal",
+        "outcome",
+        "recorded_digest",
+        "replayed_digest",
+        "evidence",
+        "profile",
+        "steps",
+        "diffs",
+        "coverage",
+        "authority"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,593 @@
+$ pnpm exec tsx scripts/schemas/generate.ts
+generated 55 schema files
+$ git checkout -- schemas/report/report.v1.schema.json
+$ pnpm exec vitest run packages/browser/test/trace-replay.test.ts packages/core/test/replay/replay.test.ts packages/browser/test/cdp-cleanup.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/browser/test/cdp-cleanup.test.ts (4 tests) 470ms
+ ✓ packages/browser/test/trace-replay.test.ts (5 tests) 546ms
+ ✓ packages/core/test/replay/replay.test.ts (3 tests) 2882ms
+   ✓ LEM-226 replay proof > recomputes checks, score, gate, and decision and exits equal on matching report  782ms
+   ✓ LEM-226 replay proof > reports field-level diff and nonzero-equivalent drift on tampered evidence  635ms
+   ✓ LEM-226 replay proof > CLI replay exit-code check: equal => 0, drift/tampered => 1  1462ms
+
+ Test Files  3 passed (3)
+      Tests  12 passed (12)
+   Start at  12:24:21
+   Duration  8.31s (transform 3.11s, setup 0ms, collect 10.32s, tests 3.90s, environment 1ms, prepare 1.36s)
+
+$ pnpm exec vitest run --testTimeout 30000 packages/browser/test/trace-replay.test.ts packages/browser/test/cdp-cleanup.test.ts packages/browser/test/checkpoint-resume.test.ts packages/core/test/replay/replay.test.ts packages/core/test/replay/memory-digest.test.ts packages/core/test/determinism/full-preset.test.ts packages/core/test/memory/schema.test.ts packages/cli/test/run-timeout.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/schema.test.ts (4 tests) 57ms
+ ✓ packages/browser/test/cdp-cleanup.test.ts (4 tests) 2422ms
+   ✓ LEM-245 CDP session cleanup contracts > writes redacted, digest-verified session markers and rejects tampering  303ms
+   ✓ LEM-245 CDP session cleanup contracts > confirms process exit before removing an owned profile and preserves live processes  1136ms
+   ✓ LEM-245 CDP session cleanup contracts > detects stale profiles from the ledger and removes only confirmed stale dirs  948ms
+ ✓ packages/browser/test/trace-replay.test.ts (5 tests) 3448ms
+   ✓ LEM-246 browser trace replay > replays equal redacted facts from verified evidence without leaking raw trace values  599ms
+   ✓ LEM-246 browser trace replay > reports field-level drift for seed, viewport, actions, and added steps  853ms
+   ✓ LEM-246 browser trace replay > detects tampered evidence before treating a replay as equal  803ms
+   ✓ LEM-246 browser trace replay > keeps removed, tampered, and halted profiles as gaps without resurrection or resume  933ms
+ ✓ packages/browser/test/checkpoint-resume.test.ts (5 tests) 6651ms
+   ✓ LEM-243 browser checkpoint/resume ledger > promotes completed checkpoints only with verified evidence and keeps secrets out of the ledger  1151ms
+   ✓ LEM-243 browser checkpoint/resume ledger > marks interrupted and not-started checkpoints as gaps and resumes only pending work  1984ms
+   ✓ LEM-243 browser checkpoint/resume ledger > never resumes halted runs or changed seed/scope contexts  1558ms
+   ✓ LEM-243 browser checkpoint/resume ledger > flags tampered evidence and conflicting checkpoint states instead of treating them as passes  1894ms
+ ✓ packages/cli/test/run-timeout.test.ts (3 tests) 4205ms
+   ✓ LEM-244 run timeout progress and partial report > streams phase progress to stderr and emits one halted JSON report with a partial section  2621ms
+   ✓ LEM-244 run timeout progress and partial report > suppresses progress on --quiet but keeps the partial report in JSON  1534ms
+ ✓ packages/core/test/determinism/full-preset.test.ts (4 tests) 10183ms
+   ✓ LEM-226 deterministic preset and replay normalization > AC1: deterministic preset sets seed+frozen clock and routes timestamps through injected clock  4175ms
+   ✓ LEM-226 deterministic preset and replay normalization > AC5: two deterministic runs on same fixture produce byte-identical reports after documented normalization  5957ms
+ ✓ packages/core/test/replay/replay.test.ts (3 tests) 10208ms
+   ✓ LEM-226 replay proof > recomputes checks, score, gate, and decision and exits equal on matching report  3994ms
+   ✓ LEM-226 replay proof > reports field-level diff and nonzero-equivalent drift on tampered evidence  3611ms
+   ✓ LEM-226 replay proof > CLI replay exit-code check: equal => 0, drift/tampered => 1  2600ms
+ ✓ packages/core/test/replay/memory-digest.test.ts (6 tests) 11908ms
+   ✓ LEM-232 memory digest in determinism proof and replay > adds a schema-valid empty-snapshot digest and replays cleanly  3968ms
+   ✓ LEM-232 memory digest in determinism proof and replay > uses the canonical verified snapshot digest and replays a populated store  3162ms
+   ✓ LEM-232 memory digest in determinism proof and replay > fails replay on memory drift with a field-level diff and CLI exit 1  3086ms
+   ✓ LEM-232 memory digest in determinism proof and replay > fails closed on tampered memory in both report building and replay  1053ms
+   ✓ LEM-232 memory digest in determinism proof and replay > treats a legacy report without memory_digest as equal only to an empty store  636ms
+
+ Test Files  8 passed (8)
+      Tests  34 passed (34)
+   Start at  12:24:31
+   Duration  16.44s (transform 4.47s, setup 0ms, collect 29.28s, tests 49.08s, environment 11ms, prepare 4.83s)
+
+$ pnpm exec eslint packages/core/src/schemas/browser-trace-replay.ts packages/core/src/schemas/index.ts packages/browser/src/trace-replay.ts packages/browser/src/index.ts packages/browser/test/trace-replay.test.ts
+$ pnpm --filter @lemma/core typecheck (changed files only)
+$ pnpm --filter @lemma/browser typecheck (changed files only)
+$ pnpm --filter @lemma/browser build
+$ tsup src/index.ts --format esm --dts --clean --sourcemap --target node20
+CLI Building entry: src/index.ts
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+ESM dist/runtime-3HZ5YTTZ.js     1.13 KB
+ESM dist/chunk-KWX2BNF2.js       183.04 KB
+ESM dist/index.js                41.40 KB
+ESM dist/runtime-3HZ5YTTZ.js.map 71.00 B
+ESM dist/index.js.map            79.51 KB
+ESM dist/chunk-KWX2BNF2.js.map   326.64 KB
+ESM ⚡️ Build success in 140ms
+DTS Build start
+DTS ⚡️ Build success in 11085ms
+DTS dist/index.d.ts 29.90 KB
+$ pnpm --filter @lemma/cli... build
+Scope: 7 of 15 workspace projects
+packages/adapters/sdk build$ tsup src/index.ts --format esm --dts --clean --sourcemap --target node20
+packages/adapters/sdk build: CLI Building entry: src/index.ts
+packages/adapters/sdk build: CLI Using tsconfig: tsconfig.json
+packages/adapters/sdk build: CLI tsup v8.5.1
+packages/adapters/sdk build: CLI Target: node20
+packages/adapters/sdk build: CLI Cleaning output folder
+packages/adapters/sdk build: ESM Build start
+packages/adapters/sdk build: ESM dist/index.js     18.53 KB
+packages/adapters/sdk build: ESM dist/index.js.map 41.53 KB
+packages/adapters/sdk build: ESM ⚡️ Build success in 45ms
+packages/adapters/sdk build: DTS Build start
+packages/adapters/sdk build: DTS ⚡️ Build success in 1679ms
+packages/adapters/sdk build: DTS dist/index.d.ts 12.69 KB
+packages/adapters/sdk build: Done
+packages/core build$ tsup src/index.ts src/plugins.ts src/browser.ts src/cloud.ts src/personas.ts src/outcomes.ts src/ssrf-export.ts src/exports.ts src/dashboard.ts src/memory.ts src/mcp.ts src/more.ts src/auto-loop.ts src/browser-command.ts src/human-context.ts src/feedback.ts src/generate.ts src/test-intent.ts --format esm --dts --clean --sourcemap --target node20 src/upgrade.ts src/load.ts src/stress.ts src/state-hunt.ts src/agent-readiness.ts src/geo.ts src/intl.ts src/review.ts src/release-decision.ts src/incident.ts src/forever.ts src/confidence-workspace.ts src/eval-design.ts src/specialized-review.ts src/execution-modes.ts src/run-size.ts src/evidence-level.ts src/regression-lifecycle.ts src/command-preview.ts src/browser-adapter.ts src/api-coverage.ts src/continuous.ts src/project-state.ts
+packages/cloud build$ tsup src/index.ts src/metering.ts src/auth.ts src/quota.ts src/ledger.ts src/signup.ts src/billing.ts src/queue.ts src/retention.ts src/entitlements.ts --format esm --dts --clean --sourcemap --target node20
+packages/cloud build: CLI Building entry: src/auth.ts, src/billing.ts, src/entitlements.ts, src/index.ts, src/ledger.ts, src/metering.ts, src/queue.ts, src/quota.ts, src/retention.ts, src/signup.ts
+packages/cloud build: CLI Using tsconfig: tsconfig.json
+packages/cloud build: CLI tsup v8.5.1
+packages/core build: CLI Building entry: src/agent-readiness.ts, src/api-coverage.ts, src/auto-loop.ts, src/browser-adapter.ts, src/browser-command.ts, src/browser.ts, src/cloud.ts, src/command-preview.ts, src/confidence-workspace.ts, src/continuous.ts, src/dashboard.ts, src/eval-design.ts, src/evidence-level.ts, src/execution-modes.ts, src/exports.ts, src/feedback.ts, src/forever.ts, src/generate.ts, src/geo.ts, src/human-context.ts, src/incident.ts, src/index.ts, src/intl.ts, src/load.ts, src/mcp.ts, src/memory.ts, src/more.ts, src/outcomes.ts, src/personas.ts, src/plugins.ts, src/project-state.ts, src/regression-lifecycle.ts, src/release-decision.ts, src/review.ts, src/run-size.ts, src/specialized-review.ts, src/ssrf-export.ts, src/state-hunt.ts, src/stress.ts, src/test-intent.ts, src/upgrade.ts
+packages/core build: CLI Using tsconfig: tsconfig.json
+packages/core build: CLI tsup v8.5.1
+packages/cloud build: CLI Target: node20
+packages/core build: CLI Target: node20
+packages/cloud build: CLI Cleaning output folder
+packages/cloud build: ESM Build start
+packages/core build: CLI Cleaning output folder
+packages/core build: ESM Build start
+packages/cloud build: ESM dist/retention.js          898.00 B
+packages/cloud build: ESM dist/signup.js             829.00 B
+packages/cloud build: ESM dist/auth.js               597.00 B
+packages/cloud build: ESM dist/billing.js            944.00 B
+packages/cloud build: ESM dist/entitlements.js       865.00 B
+packages/cloud build: ESM dist/chunk-OR2GQEHG.js     24.02 KB
+packages/cloud build: ESM dist/index.js              6.27 KB
+packages/cloud build: ESM dist/chunk-KQH5YUG7.js     28.84 KB
+packages/cloud build: ESM dist/chunk-X4XMFPR4.js     1.27 KB
+packages/cloud build: ESM dist/chunk-NGJFFLA2.js     19.91 KB
+packages/cloud build: ESM dist/chunk-FPKIMSUR.js     19.53 KB
+packages/cloud build: ESM dist/ledger.js             971.00 B
+packages/cloud build: ESM dist/chunk-H7QPVEYF.js     39.87 KB
+packages/cloud build: ESM dist/metering.js           1.05 KB
+packages/cloud build: ESM dist/chunk-AIX3AFVG.js     13.89 KB
+packages/cloud build: ESM dist/chunk-XZVYSW6U.js     12.25 KB
+packages/cloud build: ESM dist/queue.js              618.00 B
+packages/cloud build: ESM dist/chunk-MRJZPFVK.js     30.85 KB
+packages/cloud build: ESM dist/quota.js              1.33 KB
+packages/cloud build: ESM dist/chunk-NSBPE2FW.js     611.00 B
+packages/cloud build: ESM dist/auth.js.map           71.00 B
+packages/cloud build: ESM dist/retention.js.map      71.00 B
+packages/cloud build: ESM dist/signup.js.map         71.00 B
+packages/cloud build: ESM dist/billing.js.map        71.00 B
+packages/cloud build: ESM dist/entitlements.js.map   71.00 B
+packages/cloud build: ESM dist/chunk-X4XMFPR4.js.map 241.00 B
+packages/cloud build: ESM dist/chunk-KQH5YUG7.js.map 53.19 KB
+packages/cloud build: ESM dist/chunk-NGJFFLA2.js.map 37.41 KB
+packages/cloud build: ESM dist/index.js.map          1.07 KB
+packages/cloud build: ESM dist/chunk-OR2GQEHG.js.map 44.04 KB
+packages/cloud build: ESM dist/chunk-FPKIMSUR.js.map 39.36 KB
+packages/cloud build: ESM dist/queue.js.map          71.00 B
+packages/cloud build: ESM dist/metering.js.map       71.00 B
+packages/cloud build: ESM dist/chunk-AIX3AFVG.js.map 28.24 KB
+packages/cloud build: ESM dist/ledger.js.map         71.00 B
+packages/cloud build: ESM dist/chunk-XZVYSW6U.js.map 23.84 KB
+packages/cloud build: ESM dist/chunk-MRJZPFVK.js.map 58.67 KB
+packages/cloud build: ESM dist/chunk-H7QPVEYF.js.map 73.35 KB
+packages/cloud build: ESM dist/quota.js.map          71.00 B
+packages/cloud build: ESM dist/chunk-NSBPE2FW.js.map 71.00 B
+packages/cloud build: ESM ⚡️ Build success in 263ms
+packages/core build: ESM dist/release-decision.js         221.00 B
+packages/core build: ESM dist/run-size.js                 693.00 B
+packages/core build: ESM dist/state-CQAYXSWV.js           501.00 B
+packages/core build: ESM dist/ssrf-export.js              358.00 B
+packages/core build: ESM dist/state-hunt.js               299.00 B
+packages/core build: ESM dist/stress.js                   301.00 B
+packages/core build: ESM dist/upgrade.js                  202.00 B
+packages/core build: ESM dist/review.js                   349.00 B
+packages/core build: ESM dist/more.js                     463.00 B
+packages/core build: ESM dist/plugins.js                  1.21 KB
+packages/core build: ESM dist/outcomes.js                 563.00 B
+packages/core build: ESM dist/personas.js                 1.65 KB
+packages/core build: ESM dist/project-state.js            330.00 B
+packages/core build: ESM dist/specialized-review.js       233.00 B
+packages/core build: ESM dist/mcp.js                      1.08 KB
+packages/core build: ESM dist/memory.js                   7.27 KB
+packages/core build: ESM dist/regression-lifecycle.js     433.00 B
+packages/core build: ESM dist/test-intent.js              208.00 B
+packages/core build: ESM dist/human-context.js            430.00 B
+packages/core build: ESM dist/forever.js                  352.00 B
+packages/core build: ESM dist/chunk-5RLJOKWT.js           10.73 KB
+packages/core build: ESM dist/chunk-5HCTYO4U.js           13.74 KB
+packages/core build: ESM dist/geo.js                      310.00 B
+packages/core build: ESM dist/chunk-YEYP7DNE.js           7.90 KB
+packages/core build: ESM dist/index.js                    352.97 KB
+packages/core build: ESM dist/generate.js                 205.00 B
+packages/core build: ESM dist/chunk-JWZYPNVA.js           8.64 KB
+packages/core build: ESM dist/chunk-FBTIINYT.js           12.03 KB
+packages/core build: ESM dist/chunk-VQLM2QWB.js           15.92 KB
+packages/core build: ESM dist/chunk-MSMZFJUG.js           12.90 KB
+packages/core build: ESM dist/incident.js                 265.00 B
+packages/core build: ESM dist/chunk-NC5CK372.js           78.85 KB
+packages/core build: ESM dist/chunk-BVDOYFH5.js           16.69 KB
+packages/core build: ESM dist/chunk-YI32QBXG.js           374.00 B
+packages/core build: ESM dist/chunk-I67YXJBY.js           4.23 KB
+packages/core build: ESM dist/chunk-F334HPAN.js           41.24 KB
+packages/core build: ESM dist/chunk-IWJRXSKG.js           9.46 KB
+packages/core build: ESM dist/chunk-RBFV2DFD.js           11.96 KB
+packages/core build: ESM dist/chunk-OEFEPMFG.js           8.98 KB
+packages/core build: ESM dist/chunk-IVQ6ZLXD.js           7.61 KB
+packages/core build: ESM dist/chunk-N76CNMZP.js           8.65 KB
+packages/core build: ESM dist/chunk-46YHZ4WD.js           26.05 KB
+packages/core build: ESM dist/chunk-TTCVP4RP.js           9.45 KB
+packages/core build: ESM dist/chunk-JIHDIWZY.js           7.91 KB
+packages/core build: ESM dist/chunk-UVBST6GG.js           9.97 KB
+packages/core build: ESM dist/chunk-MCDQ25CM.js           8.51 KB
+packages/core build: ESM dist/intl.js                     283.00 B
+packages/core build: ESM dist/load.js                     313.00 B
+packages/core build: ESM dist/chunk-BXX3MDDN.js           11.01 KB
+packages/core build: ESM dist/chunk-2QUC7QQ4.js           46.50 KB
+packages/core build: ESM dist/chunk-F2TFSZXP.js           7.59 KB
+packages/core build: ESM dist/confidence-workspace.js     663.00 B
+packages/core build: ESM dist/continuous.js               487.00 B
+packages/core build: ESM dist/chunk-XVKP7QKW.js           6.26 KB
+packages/core build: ESM dist/chunk-HA6YP2RZ.js           6.97 KB
+packages/core build: ESM dist/eval-design.js              330.00 B
+packages/core build: ESM dist/chunk-MJLBAK74.js           4.68 KB
+packages/core build: ESM dist/dashboard.js                340.00 B
+packages/core build: ESM dist/chunk-X7WZOXIT.js           59.85 KB
+packages/core build: ESM dist/chunk-BMHEEBVL.js           8.16 KB
+packages/core build: ESM dist/exports.js                  412.00 B
+packages/core build: ESM dist/evidence-level.js           489.00 B
+packages/core build: ESM dist/chunk-7K2I5UZG.js           5.48 KB
+packages/core build: ESM dist/chunk-Z6TGCINJ.js           7.85 KB
+packages/core build: ESM dist/chunk-DAGNPJUB.js           3.08 KB
+packages/core build: ESM dist/execution-modes.js          518.00 B
+packages/core build: ESM dist/chunk-I5ETGBQV.js           8.38 KB
+packages/core build: ESM dist/agent-readiness.js          344.00 B
+packages/core build: ESM dist/api-coverage.js             185.00 B
+packages/core build: ESM dist/chunk-J7CYGG66.js           9.16 KB
+packages/core build: ESM dist/feedback.js                 479.00 B
+packages/core build: ESM dist/chunk-2HALDXQM.js           61.98 KB
+packages/core build: ESM dist/auto-loop.js                356.00 B
+packages/core build: ESM dist/chunk-3IEGVGXQ.js           13.15 KB
+packages/core build: ESM dist/chunk-KAYH477P.js           7.09 KB
+packages/core build: ESM dist/chunk-LT74Q6RG.js           5.65 KB
+packages/core build: ESM dist/browser-adapter.js          612.00 B
+packages/core build: ESM dist/chunk-OKBYDYL4.js           45.05 KB
+packages/core build: ESM dist/browser-command.js          320.00 B
+packages/core build: ESM dist/chunk-CUQMYCX2.js           30.34 KB
+packages/core build: ESM dist/chunk-H7V7DEKG.js           5.10 KB
+packages/core build: ESM dist/chunk-CGQI7MM5.js           44.32 KB
+packages/core build: ESM dist/chunk-CPJFHNPD.js           7.90 KB
+packages/core build: ESM dist/chunk-2UV2LYUB.js           12.61 KB
+packages/core build: ESM dist/chunk-3FPSFJNP.js           13.69 KB
+packages/core build: ESM dist/browser.js                  177.00 B
+packages/core build: ESM dist/chunk-THPQMV3R.js           7.94 KB
+packages/core build: ESM dist/chunk-VMC5NNF6.js           11.80 KB
+packages/core build: ESM dist/chunk-PL6Q4VGC.js           13.21 KB
+packages/core build: ESM dist/chunk-ZCD22RS2.js           19.56 KB
+packages/core build: ESM dist/chunk-NXQFBZON.js           7.17 KB
+packages/core build: ESM dist/chunk-46QXUF2V.js           4.86 KB
+packages/core build: ESM dist/command-preview.js          316.00 B
+packages/core build: ESM dist/cloud.js                    163.00 B
+packages/core build: ESM dist/state-CQAYXSWV.js.map       71.00 B
+packages/core build: ESM dist/release-decision.js.map     71.00 B
+packages/core build: ESM dist/upgrade.js.map              71.00 B
+packages/core build: ESM dist/state-hunt.js.map           71.00 B
+packages/core build: ESM dist/review.js.map               71.00 B
+packages/core build: ESM dist/run-size.js.map             71.00 B
+packages/core build: ESM dist/stress.js.map               71.00 B
+packages/core build: ESM dist/project-state.js.map        71.00 B
+packages/core build: ESM dist/outcomes.js.map             71.00 B
+packages/core build: ESM dist/ssrf-export.js.map          71.00 B
+packages/core build: ESM dist/memory.js.map               71.00 B
+packages/core build: ESM dist/mcp.js.map                  71.00 B
+packages/core build: ESM dist/plugins.js.map              71.00 B
+packages/core build: ESM dist/specialized-review.js.map   71.00 B
+packages/core build: ESM dist/forever.js.map              71.00 B
+packages/core build: ESM dist/regression-lifecycle.js.map 71.00 B
+packages/core build: ESM dist/more.js.map                 71.00 B
+packages/core build: ESM dist/test-intent.js.map          71.00 B
+packages/core build: ESM dist/chunk-5RLJOKWT.js.map       23.05 KB
+packages/core build: ESM dist/geo.js.map                  71.00 B
+packages/core build: ESM dist/human-context.js.map        71.00 B
+packages/core build: ESM dist/chunk-YEYP7DNE.js.map       15.09 KB
+packages/core build: ESM dist/personas.js.map             71.00 B
+packages/core build: ESM dist/generate.js.map             71.00 B
+packages/core build: ESM dist/chunk-JWZYPNVA.js.map       18.37 KB
+packages/core build: ESM dist/chunk-MSMZFJUG.js.map       24.97 KB
+packages/core build: ESM dist/incident.js.map             71.00 B
+packages/core build: ESM dist/chunk-5HCTYO4U.js.map       26.21 KB
+packages/core build: ESM dist/chunk-YI32QBXG.js.map       801.00 B
+packages/core build: ESM dist/chunk-I67YXJBY.js.map       7.50 KB
+packages/core build: ESM dist/chunk-F334HPAN.js.map       76.12 KB
+packages/core build: ESM dist/chunk-BVDOYFH5.js.map       31.40 KB
+packages/core build: ESM dist/chunk-IWJRXSKG.js.map       19.03 KB
+packages/core build: ESM dist/chunk-N76CNMZP.js.map       17.49 KB
+packages/core build: ESM dist/chunk-OEFEPMFG.js.map       18.39 KB
+packages/core build: ESM dist/chunk-NC5CK372.js.map       158.23 KB
+packages/core build: ESM dist/chunk-IVQ6ZLXD.js.map       17.15 KB
+packages/core build: ESM dist/load.js.map                 71.00 B
+packages/core build: ESM dist/chunk-46YHZ4WD.js.map       49.65 KB
+packages/core build: ESM dist/chunk-UVBST6GG.js.map       20.06 KB
+packages/core build: ESM dist/chunk-MCDQ25CM.js.map       17.70 KB
+packages/core build: ESM dist/chunk-JIHDIWZY.js.map       16.65 KB
+packages/core build: ESM dist/chunk-TTCVP4RP.js.map       17.31 KB
+packages/core build: ESM dist/chunk-RBFV2DFD.js.map       24.95 KB
+packages/core build: ESM dist/chunk-BXX3MDDN.js.map       23.36 KB
+packages/core build: ESM dist/chunk-HA6YP2RZ.js.map       14.88 KB
+packages/core build: ESM dist/chunk-FBTIINYT.js.map       24.65 KB
+packages/core build: ESM dist/chunk-F2TFSZXP.js.map       15.28 KB
+packages/core build: ESM dist/continuous.js.map           71.00 B
+packages/core build: ESM dist/intl.js.map                 71.00 B
+packages/core build: ESM dist/confidence-workspace.js.map 71.00 B
+packages/core build: ESM dist/chunk-XVKP7QKW.js.map       12.54 KB
+packages/core build: ESM dist/chunk-X7WZOXIT.js.map       97.36 KB
+packages/core build: ESM dist/chunk-MJLBAK74.js.map       9.29 KB
+packages/core build: ESM dist/exports.js.map              71.00 B
+packages/core build: ESM dist/dashboard.js.map            71.00 B
+packages/core build: ESM dist/evidence-level.js.map       71.00 B
+packages/core build: ESM dist/chunk-2QUC7QQ4.js.map       92.36 KB
+packages/core build: ESM dist/chunk-BMHEEBVL.js.map       17.06 KB
+packages/core build: ESM dist/api-coverage.js.map         71.00 B
+packages/core build: ESM dist/chunk-I5ETGBQV.js.map       17.79 KB
+packages/core build: ESM dist/execution-modes.js.map      71.00 B
+packages/core build: ESM dist/agent-readiness.js.map      71.00 B
+packages/core build: ESM dist/eval-design.js.map          71.00 B
+packages/core build: ESM dist/chunk-J7CYGG66.js.map       18.29 KB
+packages/core build: ESM dist/feedback.js.map             71.00 B
+packages/core build: ESM dist/chunk-KAYH477P.js.map       16.54 KB
+packages/core build: ESM dist/chunk-DAGNPJUB.js.map       5.24 KB
+packages/core build: ESM dist/chunk-2HALDXQM.js.map       113.45 KB
+packages/core build: ESM dist/chunk-3IEGVGXQ.js.map       23.23 KB
+packages/core build: ESM dist/auto-loop.js.map            71.00 B
+packages/core build: ESM dist/browser-adapter.js.map      71.00 B
+packages/core build: ESM dist/chunk-OKBYDYL4.js.map       68.34 KB
+packages/core build: ESM dist/chunk-CGQI7MM5.js.map       69.15 KB
+packages/core build: ESM dist/chunk-H7V7DEKG.js.map       11.11 KB
+packages/core build: ESM dist/chunk-2UV2LYUB.js.map       24.42 KB
+packages/core build: ESM dist/browser-command.js.map      71.00 B
+packages/core build: ESM dist/chunk-VQLM2QWB.js.map       32.07 KB
+packages/core build: ESM dist/chunk-3FPSFJNP.js.map       31.39 KB
+packages/core build: ESM dist/chunk-CUQMYCX2.js.map       61.72 KB
+packages/core build: ESM dist/chunk-CPJFHNPD.js.map       16.52 KB
+packages/core build: ESM dist/chunk-THPQMV3R.js.map       15.39 KB
+packages/core build: ESM dist/browser.js.map              590.00 B
+packages/core build: ESM dist/chunk-PL6Q4VGC.js.map       28.10 KB
+packages/core build: ESM dist/chunk-NXQFBZON.js.map       14.61 KB
+packages/core build: ESM dist/chunk-ZCD22RS2.js.map       38.85 KB
+packages/core build: ESM dist/chunk-7K2I5UZG.js.map       11.59 KB
+packages/core build: ESM dist/chunk-Z6TGCINJ.js.map       14.51 KB
+packages/core build: ESM dist/chunk-VMC5NNF6.js.map       23.85 KB
+packages/core build: ESM dist/cloud.js.map                578.00 B
+packages/core build: ESM dist/chunk-46QXUF2V.js.map       9.60 KB
+packages/core build: ESM dist/chunk-LT74Q6RG.js.map       9.69 KB
+packages/core build: ESM dist/command-preview.js.map      71.00 B
+packages/core build: ESM dist/index.js.map                625.16 KB
+packages/core build: ESM ⚡️ Build success in 593ms
+packages/cloud build: DTS Build start
+packages/core build: DTS Build start
+packages/core build: DTS ⚡️ Build success in 23320ms
+packages/core build: DTS dist/browser.d.ts                  502.00 B
+packages/core build: DTS dist/cloud.d.ts                    486.00 B
+packages/core build: DTS dist/agent-readiness.d.ts          1.77 KB
+packages/core build: DTS dist/api-coverage.d.ts             3.18 KB
+packages/core build: DTS dist/auto-loop.d.ts                5.16 KB
+packages/core build: DTS dist/browser-adapter.d.ts          3.46 KB
+packages/core build: DTS dist/command-preview.d.ts          1.83 KB
+packages/core build: DTS dist/confidence-workspace.d.ts     2.31 KB
+packages/core build: DTS dist/continuous.d.ts               2.59 KB
+packages/core build: DTS dist/dashboard.d.ts                1.62 KB
+packages/core build: DTS dist/eval-design.d.ts              2.84 KB
+packages/core build: DTS dist/evidence-level.d.ts           2.17 KB
+packages/core build: DTS dist/execution-modes.d.ts          1.41 KB
+packages/core build: DTS dist/exports.d.ts                  815.00 B
+packages/core build: DTS dist/feedback.d.ts                 3.48 KB
+packages/core build: DTS dist/forever.d.ts                  3.23 KB
+packages/core build: DTS dist/generate.d.ts                 1.79 KB
+packages/core build: DTS dist/geo.d.ts                      1.42 KB
+packages/core build: DTS dist/human-context.d.ts            2.56 KB
+packages/core build: DTS dist/incident.d.ts                 2.28 KB
+packages/core build: DTS dist/intl.d.ts                     2.25 KB
+packages/core build: DTS dist/load.d.ts                     3.03 KB
+packages/core build: DTS dist/plugins.d.ts                  6.85 KB
+packages/core build: DTS dist/personas.d.ts                 10.80 KB
+packages/core build: DTS dist/project-state.d.ts            3.68 KB
+packages/core build: DTS dist/regression-lifecycle.d.ts     3.93 KB
+packages/core build: DTS dist/test-intent.d.ts              1.46 KB
+packages/core build: DTS dist/upgrade.d.ts                  2.38 KB
+packages/core build: DTS dist/stress.d.ts                   2.59 KB
+packages/core build: DTS dist/state-hunt.d.ts               3.04 KB
+packages/core build: DTS dist/review.d.ts                   1.43 KB
+packages/core build: DTS dist/release-decision.d.ts         1.91 KB
+packages/core build: DTS dist/specialized-review.d.ts       2.38 KB
+packages/core build: DTS dist/run-size.d.ts                 2.02 KB
+packages/core build: DTS dist/index.d.ts                    418.48 KB
+packages/core build: DTS dist/mcp.d.ts                      1.74 KB
+packages/core build: DTS dist/ssrf-export.d.ts              944.00 B
+packages/core build: DTS dist/browser-command.d.ts          176.00 B
+packages/core build: DTS dist/outcomes.d.ts                 356.00 B
+packages/core build: DTS dist/more.d.ts                     277.00 B
+packages/core build: DTS dist/memory.d.ts                   6.18 KB
+packages/core build: DTS dist/evidence-Cd0HzTZE.d.ts        4.08 KB
+packages/core build: DTS dist/checks-0g6yekp6.d.ts          4.06 KB
+packages/core build: DTS dist/models-iT1TnGDk.d.ts          8.14 KB
+packages/core build: DTS dist/errors-Bhn1OxqU.d.ts          5.30 KB
+packages/core build: DTS dist/steps-CRi5m4Po.d.ts           3.42 KB
+packages/core build: DTS dist/determinism-76kU6cJu.d.ts     2.20 KB
+packages/core build: DTS dist/browser-command-3-TPgmnw.d.ts 4.72 KB
+packages/core build: DTS dist/state-store-DlMdjXju.d.ts     47.69 KB
+packages/core build: DTS dist/outcomes-BGdq4pN_.d.ts        7.53 KB
+packages/core build: DTS dist/more-C3g1tFd8.d.ts            6.79 KB
+packages/core build: DTS dist/memory-BIYjQpJS.d.ts          2.02 MB
+packages/core build: Done
+packages/cloud build: DTS ⚡️ Build success in 25729ms
+packages/cloud build: DTS dist/index.d.ts                 3.55 KB
+packages/cloud build: DTS dist/metering.d.ts              3.75 KB
+packages/cloud build: DTS dist/retention.d.ts             3.32 KB
+packages/cloud build: DTS dist/billing.d.ts               7.65 KB
+packages/cloud build: DTS dist/ledger.d.ts                7.32 KB
+packages/cloud build: DTS dist/queue.d.ts                 4.30 KB
+packages/cloud build: DTS dist/signup.d.ts                4.60 KB
+packages/cloud build: DTS dist/auth.d.ts                  6.05 KB
+packages/cloud build: DTS dist/quota.d.ts                 7.59 KB
+packages/cloud build: DTS dist/entitlements.d.ts          420.00 B
+packages/cloud build: DTS dist/entitlements-wHs_qkoy.d.ts 2.63 KB
+packages/cloud build: Done
+packages/pro build$ tsup src/index.ts src/entitlement.ts src/commands/specialists.ts src/proof.ts src/proof/backends/index.ts src/inventory.ts src/quality-history.ts src/integrations/jira-xray.ts src/integrations/testrail.ts src/model-eval.ts src/revisions.ts --format esm --dts --clean --sourcemap --target node20 src/cloud-execution.ts src/steered-plan.ts src/dashboard/plan.ts src/personas.ts src/bots.ts src/evidence-bundle.ts src/health-score.ts src/benchmark.ts src/private-cloud.ts src/expert-review.ts
+packages/browser build$ tsup src/index.ts --format esm --dts --clean --sourcemap --target node20
+packages/browser build: CLI Building entry: src/index.ts
+packages/browser build: CLI Using tsconfig: tsconfig.json
+packages/browser build: CLI tsup v8.5.1
+packages/pro build: CLI Building entry: src/benchmark.ts, src/bots.ts, src/cloud-execution.ts, src/entitlement.ts, src/evidence-bundle.ts, src/expert-review.ts, src/health-score.ts, src/index.ts, src/inventory.ts, src/model-eval.ts, src/personas.ts, src/private-cloud.ts, src/proof.ts, src/quality-history.ts, src/revisions.ts, src/steered-plan.ts, src/dashboard/plan.ts, src/commands/specialists.ts, src/proof/backends/index.ts, src/integrations/jira-xray.ts, src/integrations/testrail.ts
+packages/pro build: CLI Using tsconfig: tsconfig.json
+packages/pro build: CLI tsup v8.5.1
+packages/browser build: CLI Target: node20
+packages/browser build: CLI Cleaning output folder
+packages/pro build: CLI Target: node20
+packages/browser build: ESM Build start
+packages/pro build: CLI Cleaning output folder
+packages/pro build: ESM Build start
+packages/browser build: ESM dist/index.js                41.40 KB
+packages/browser build: ESM dist/runtime-3HZ5YTTZ.js     1.13 KB
+packages/browser build: ESM dist/chunk-KWX2BNF2.js       183.04 KB
+packages/browser build: ESM dist/index.js.map            79.51 KB
+packages/browser build: ESM dist/runtime-3HZ5YTTZ.js.map 71.00 B
+packages/browser build: ESM dist/chunk-KWX2BNF2.js.map   326.64 KB
+packages/browser build: ESM ⚡️ Build success in 132ms
+packages/pro build: ESM dist/commands/specialists.js       578.00 B
+packages/pro build: ESM dist/integrations/jira-xray.js     308.00 B
+packages/pro build: ESM dist/proof/backends/index.js       248.00 B
+packages/pro build: ESM dist/model-eval.js                 295.00 B
+packages/pro build: ESM dist/dashboard/plan.js             226.00 B
+packages/pro build: ESM dist/integrations/testrail.js      342.00 B
+packages/pro build: ESM dist/personas.js                   595.00 B
+packages/pro build: ESM dist/proof.js                      348.00 B
+packages/pro build: ESM dist/quality-history.js            418.00 B
+packages/pro build: ESM dist/inventory.js                  612.00 B
+packages/pro build: ESM dist/private-cloud.js              694.00 B
+packages/pro build: ESM dist/cloud-execution.js            240.00 B
+packages/pro build: ESM dist/steered-plan.js               757.00 B
+packages/pro build: ESM dist/benchmark.js                  402.00 B
+packages/pro build: ESM dist/revisions.js                  432.00 B
+packages/pro build: ESM dist/evidence-bundle.js            334.00 B
+packages/pro build: ESM dist/bots.js                       481.00 B
+packages/pro build: ESM dist/entitlement.js                418.00 B
+packages/pro build: ESM dist/expert-review.js              406.00 B
+packages/pro build: ESM dist/health-score.js               351.00 B
+packages/pro build: ESM dist/index.js                      6.42 KB
+packages/pro build: ESM dist/chunk-OWCCF7TG.js             20.48 KB
+packages/pro build: ESM dist/chunk-ZY52RVXC.js             10.39 KB
+packages/pro build: ESM dist/chunk-7752KLWS.js             3.47 KB
+packages/pro build: ESM dist/chunk-YNKEZ5K3.js             10.02 KB
+packages/pro build: ESM dist/chunk-DMHT2YC7.js             15.84 KB
+packages/pro build: ESM dist/chunk-C4LXQWYS.js             42.00 B
+packages/pro build: ESM dist/chunk-O2QQUYAN.js             10.44 KB
+packages/pro build: ESM dist/chunk-3KLQKWFE.js             10.69 KB
+packages/pro build: ESM dist/chunk-GZXR5XR2.js             10.88 KB
+packages/pro build: ESM dist/chunk-QUVQEYQM.js             12.53 KB
+packages/pro build: ESM dist/chunk-LCI2E7MA.js             8.12 KB
+packages/pro build: ESM dist/chunk-QZUH4SHM.js             15.31 KB
+packages/pro build: ESM dist/chunk-EJJNIZVZ.js             5.53 KB
+packages/pro build: ESM dist/chunk-QM575AAC.js             6.25 KB
+packages/pro build: ESM dist/chunk-76QDPQ4Q.js             8.60 KB
+packages/pro build: ESM dist/chunk-JUXEAHGU.js             5.97 KB
+packages/pro build: ESM dist/chunk-EA2NW4JA.js             7.73 KB
+packages/pro build: ESM dist/chunk-QU35JIWM.js             9.00 KB
+packages/pro build: ESM dist/chunk-CWTSRX3H.js             8.31 KB
+packages/pro build: ESM dist/chunk-2JMDZBED.js             3.56 KB
+packages/pro build: ESM dist/commands/specialists.js.map   71.00 B
+packages/pro build: ESM dist/integrations/jira-xray.js.map 71.00 B
+packages/pro build: ESM dist/proof/backends/index.js.map   71.00 B
+packages/pro build: ESM dist/model-eval.js.map             71.00 B
+packages/pro build: ESM dist/proof.js.map                  71.00 B
+packages/pro build: ESM dist/dashboard/plan.js.map         71.00 B
+packages/pro build: ESM dist/personas.js.map               71.00 B
+packages/pro build: ESM dist/integrations/testrail.js.map  71.00 B
+packages/pro build: ESM dist/inventory.js.map              71.00 B
+packages/pro build: ESM dist/steered-plan.js.map           71.00 B
+packages/pro build: ESM dist/private-cloud.js.map          71.00 B
+packages/pro build: ESM dist/evidence-bundle.js.map        71.00 B
+packages/pro build: ESM dist/cloud-execution.js.map        71.00 B
+packages/pro build: ESM dist/revisions.js.map              71.00 B
+packages/pro build: ESM dist/benchmark.js.map              71.00 B
+packages/pro build: ESM dist/expert-review.js.map          71.00 B
+packages/pro build: ESM dist/bots.js.map                   71.00 B
+packages/pro build: ESM dist/entitlement.js.map            71.00 B
+packages/pro build: ESM dist/health-score.js.map           71.00 B
+packages/pro build: ESM dist/chunk-OWCCF7TG.js.map         36.20 KB
+packages/pro build: ESM dist/chunk-7752KLWS.js.map         5.52 KB
+packages/pro build: ESM dist/chunk-ZY52RVXC.js.map         22.66 KB
+packages/pro build: ESM dist/index.js.map                  1.50 KB
+packages/pro build: ESM dist/chunk-DMHT2YC7.js.map         31.91 KB
+packages/pro build: ESM dist/quality-history.js.map        71.00 B
+packages/pro build: ESM dist/chunk-O2QQUYAN.js.map         20.43 KB
+packages/pro build: ESM dist/chunk-C4LXQWYS.js.map         71.00 B
+packages/pro build: ESM dist/chunk-QZUH4SHM.js.map         31.63 KB
+packages/pro build: ESM dist/chunk-3KLQKWFE.js.map         22.87 KB
+packages/pro build: ESM dist/chunk-LCI2E7MA.js.map         15.91 KB
+packages/pro build: ESM dist/chunk-YNKEZ5K3.js.map         23.04 KB
+packages/pro build: ESM dist/chunk-EJJNIZVZ.js.map         12.09 KB
+packages/pro build: ESM dist/chunk-GZXR5XR2.js.map         20.87 KB
+packages/pro build: ESM dist/chunk-QUVQEYQM.js.map         24.88 KB
+packages/pro build: ESM dist/chunk-76QDPQ4Q.js.map         17.63 KB
+packages/pro build: ESM dist/chunk-JUXEAHGU.js.map         11.77 KB
+packages/pro build: ESM dist/chunk-EA2NW4JA.js.map         17.91 KB
+packages/pro build: ESM dist/chunk-CWTSRX3H.js.map         18.27 KB
+packages/pro build: ESM dist/chunk-QU35JIWM.js.map         18.27 KB
+packages/pro build: ESM dist/chunk-2JMDZBED.js.map         8.30 KB
+packages/pro build: ESM dist/chunk-QM575AAC.js.map         12.26 KB
+packages/pro build: ESM ⚡️ Build success in 146ms
+packages/browser build: DTS Build start
+packages/pro build: DTS Build start
+packages/browser build: DTS ⚡️ Build success in 13434ms
+packages/browser build: DTS dist/index.d.ts 29.90 KB
+packages/browser build: Done
+packages/pro build: DTS ⚡️ Build success in 28837ms
+packages/pro build: DTS dist/index.d.ts                  5.60 KB
+packages/pro build: DTS dist/benchmark.d.ts              1.94 KB
+packages/pro build: DTS dist/bots.d.ts                   3.05 KB
+packages/pro build: DTS dist/cloud-execution.d.ts        3.62 KB
+packages/pro build: DTS dist/commands/specialists.d.ts   2.80 KB
+packages/pro build: DTS dist/dashboard/plan.d.ts         533.00 B
+packages/pro build: DTS dist/evidence-bundle.d.ts        1.67 KB
+packages/pro build: DTS dist/expert-review.d.ts          3.28 KB
+packages/pro build: DTS dist/health-score.d.ts           2.17 KB
+packages/pro build: DTS dist/integrations/testrail.d.ts  4.39 KB
+packages/pro build: DTS dist/integrations/jira-xray.d.ts 4.70 KB
+packages/pro build: DTS dist/model-eval.d.ts             3.34 KB
+packages/pro build: DTS dist/personas.d.ts               2.62 KB
+packages/pro build: DTS dist/private-cloud.d.ts          3.37 KB
+packages/pro build: DTS dist/quality-history.d.ts        3.38 KB
+packages/pro build: DTS dist/inventory.d.ts              2.76 KB
+packages/pro build: DTS dist/steered-plan.d.ts           3.19 KB
+packages/pro build: DTS dist/entitlement.d.ts            2.65 KB
+packages/pro build: DTS dist/proof.d.ts                  4.02 KB
+packages/pro build: DTS dist/revisions.d.ts              388.00 B
+packages/pro build: DTS dist/proof/backends/index.d.ts   163.00 B
+packages/pro build: DTS dist/revisions-C4X_P6eX.d.ts     4.38 KB
+packages/pro build: Done
+packages/agent build$ tsup src/index.ts --format esm --dts --clean --sourcemap --target node20
+packages/agent build: CLI Building entry: src/index.ts
+packages/agent build: CLI Using tsconfig: tsconfig.json
+packages/agent build: CLI tsup v8.5.1
+packages/agent build: CLI Target: node20
+packages/agent build: CLI Cleaning output folder
+packages/agent build: ESM Build start
+packages/agent build: ESM dist/index.js     176.23 KB
+packages/agent build: ESM dist/index.js.map 325.65 KB
+packages/agent build: ESM ⚡️ Build success in 95ms
+packages/agent build: DTS Build start
+packages/agent build: DTS ⚡️ Build success in 11732ms
+packages/agent build: DTS dist/index.d.ts 25.07 KB
+packages/agent build: Done
+packages/cli build$ tsup src/index.ts src/cli.ts --format esm --dts --clean --sourcemap --target node20
+packages/cli build: CLI Building entry: src/cli.ts, src/index.ts
+packages/cli build: CLI Using tsconfig: tsconfig.json
+packages/cli build: CLI tsup v8.5.1
+packages/cli build: CLI Target: node20
+packages/cli build: CLI Cleaning output folder
+packages/cli build: ESM Build start
+packages/cli build: ESM dist/cli.js                293.00 B
+packages/cli build: ESM dist/index.js              678.00 B
+packages/cli build: ESM dist/src-MLWPOK7W.js       4.54 KB
+packages/cli build: ESM dist/chunk-HESFOSD2.js     104.02 KB
+packages/cli build: ESM dist/cli.js.map            533.00 B
+packages/cli build: ESM dist/src-MLWPOK7W.js.map   8.38 KB
+packages/cli build: ESM dist/index.js.map          71.00 B
+packages/cli build: ESM dist/chunk-HESFOSD2.js.map 195.86 KB
+packages/cli build: ESM ⚡️ Build success in 82ms
+packages/cli build: DTS Build start
+packages/cli build: DTS ⚡️ Build success in 12834ms
+packages/cli build: DTS dist/cli.d.ts   20.00 B
+packages/cli build: DTS dist/index.d.ts 2.90 KB
+packages/cli build: Done
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS
