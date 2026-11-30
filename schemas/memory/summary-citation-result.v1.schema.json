@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/summary-citation-result.v1.schema.json",
+  "title": "Lemma summary citation result v1",
+  "$ref": "#/definitions/SummaryCitationResultV1",
+  "definitions": {
+    "SummaryCitationResultV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.summary-citation-result/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "sentence_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cited_sentence_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "missing_citation",
+              "unknown_citation",
+              "invalid_citation",
+              "secret_in_summary",
+              "coverage_unverified",
+              "no_validated_coverage",
+              "invalid_summary"
+            ]
+          }
+        },
+        "sentence_indices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "citation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{16}$"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "boolean",
+              "const": false
+            },
+            "gate": {
+              "type": "boolean",
+              "const": false
+            },
+            "severity": {
+              "type": "boolean",
+              "const": false
+            },
+            "finding": {
+              "type": "boolean",
+              "const": false
+            },
+            "decision": {
+              "type": "boolean",
+              "const": false
+            },
+            "suppression": {
+              "type": "boolean",
+              "const": false
+            },
+            "promotion": {
+              "type": "boolean",
+              "const": false
+            },
+            "evidence_creation": {
+              "type": "boolean",
+              "const": false
+            },
+            "phase_order": {
+              "type": "boolean",
+              "const": false
+            },
+            "memory_write": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "score",
+            "gate",
+            "severity",
+            "finding",
+            "decision",
+            "suppression",
+            "promotion",
+            "evidence_creation",
+            "phase_order",
+            "memory_write"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "accepted",
+        "sentence_count",
+        "cited_sentence_count",
+        "reasons",
+        "sentence_indices",
+        "citation_ids",
+        "digest",
+        "authority"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

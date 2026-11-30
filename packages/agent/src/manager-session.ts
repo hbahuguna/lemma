@@ -22,6 +22,7 @@ import type {
 } from "./index.js";
 import { browserViewportOptions } from "./command-args.js";
 import { formatHelpMessage, isSlashCommand, routeSlashCommand } from "./slash-commands.js";
+import type { SummaryCitationGate } from "./summary-citations.js";
 
 export type ManagerMessageType = "plan" | "question" | "progress" | "summary";
 
@@ -53,6 +54,8 @@ export interface ManagerSessionOptions {
   determinism?: DeterminismOptions;
   /** Host-neutral sink for plan/question/progress/summary messages. */
   sink?: ManagerMessageSink;
+  /** LEM-249 gate applied before summary messages are recorded or emitted. */
+  summaryCitationGate?: SummaryCitationGate;
 }
 
 export interface ManagerSessionState {
@@ -974,6 +977,9 @@ export class ManagerSession {
         ...(this.options.sessionID ? { sessionID: this.options.sessionID } : {}),
         ...(this.options.userInput ? { userInput: this.options.userInput } : {}),
         ...(this.options.interactive ? { interactive: this.options.interactive } : {}),
+        ...(this.options.summaryCitationGate !== undefined
+          ? { summaryCitationGate: this.options.summaryCitationGate }
+          : {}),
       };
 
       // We need agent state updates visible to sendFinal wrapper for question/summary classification.

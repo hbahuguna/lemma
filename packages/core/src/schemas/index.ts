@@ -11,6 +11,7 @@ export * from "./checkpoints.js";
 export * from "./memory.js";
 export * from "./memory-context.js";
 export * from "./memory-proposal.js";
+export * from "./summary-citations.js";
 export * from "./coverage.js";
 export * from "./gaps-suppressions.js";
 export * from "./staleness.js";
@@ -55,6 +56,9 @@ import {
   MemoryProposalResultV1Schema,
   MemoryProposalV1Schema,
 } from "./memory-proposal.js";
+import {
+  SummaryCitationResultV1Schema,
+} from "./summary-citations.js";
 import { CoverageLinkV1Schema, CoverageLedgerV1Schema } from "./coverage.js";
 import {
   GapsSuppressionsLedgerV1Schema,
@@ -696,6 +700,12 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/memory-proposal-result.v1.schema.json",
       title: "Lemma memory proposal result v1",
       ...defs("MemoryProposalResultV1", MemoryProposalResultV1Schema),
+    },
+    "schemas/memory/summary-citation-result.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/summary-citation-result.v1.schema.json",
+      title: "Lemma summary citation result v1",
+      ...defs("SummaryCitationResultV1", SummaryCitationResultV1Schema),
     },
     "schemas/memory/test-coverage.v1.schema.json": {
       $schema: "https://json-schema.org/draft/2020-12/schema",

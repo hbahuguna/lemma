@@ -17,6 +17,7 @@ import { atomicWriteJson, ensureDir, readJsonFile } from "@lemma/core";
 import { browserInvocation, browserViewportOptions, demoInvocation, rejectForbiddenModelCommandArgs, FORBIDDEN_MODEL_COMMAND_FLAGS, findForbiddenModelCommandFlags } from "./command-args.js";
 import { validateDecisionBounds } from "./decision-schema.js";
 import { formatHelpMessage, isSlashCommand, routeSlashCommand } from "./slash-commands.js";
+import { applySummaryCitationGate, type SummaryCitationGate } from "./summary-citations.js";
 
 export const PACKAGE_NAME = "@lemma/agent" as const;
 
@@ -42,6 +43,13 @@ export type {
   MemoryProposalPortOptions,
   MemoryProposalStore,
 } from "./memory-proposal.js";
+
+export { applySummaryCitationGate, createSummaryCitationGate } from "./summary-citations.js";
+export type {
+  GatedSummary,
+  SummaryCitationGate,
+  SummaryCitationGateOptions,
+} from "./summary-citations.js";
 
 export {
   ASSAY_COMMAND_CATALOG,
@@ -179,6 +187,8 @@ export interface AgentOptions {
   stopAgentLoopAfterDeterministicRun?: boolean;
   /** Isolated worktree path/flag. False/unset means isolation unavailable. */
   isolatedWorktree?: boolean | string;
+  /** LEM-249 core-backed citation gate for model-authored completion summaries. */
+  summaryCitationGate?: SummaryCitationGate;
 }
 
 export interface AgentState {
@@ -1363,8 +1373,17 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
       }
       await log("Agent decided it is done.");
       const fixes = decision.fixes ?? [];
+      let modelSummary = decision.summary ?? "Assessment complete.";
+      if (options.summaryCitationGate) {
+        const gated = applySummaryCitationGate(options.summaryCitationGate, modelSummary);
+        modelSummary = gated.text;
+        if (!gated.accepted) {
+          await log(`Summary withheld: ${gated.result.reasons.join(", ")}`);
+          await recordLimitation(`summary_citations_invalid:${gated.result.reasons.join(",")}`);
+        }
+      }
       await sendFinal(
-        `${decision.summary ?? "Assessment complete."}${buildExecutionSummary(state)}\n\n## Suggested fixes\n${fixes.map((f) => `- ${f}`).join("\n") || "- (none)"}`,
+        `${modelSummary}${buildExecutionSummary(state)}\n\n## Suggested fixes\n${fixes.map((f) => `- ${f}`).join("\n") || "- (none)"}`,
       );
       await maybePersist(cwd, state);
       return state;

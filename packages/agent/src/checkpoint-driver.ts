@@ -13,6 +13,7 @@ import {
 } from "@lemma/core";
 
 import type { AgentDeps } from "./index.js";
+import type { SummaryCitationGate } from "./summary-citations.js";
 
 export interface AgentCheckpointDriverOptions {
   /** Persist/resume bounded agent state under this root. */
@@ -21,6 +22,8 @@ export interface AgentCheckpointDriverOptions {
   initialEnv?: Record<string, string | undefined>;
   maxIterations?: number;
   stateKeyPrefix?: string;
+  /** LEM-249 gate applied to model-authored summaries before response construction. */
+  summaryCitationGate?: SummaryCitationGate;
 }
 
 /**
@@ -63,6 +66,9 @@ export function createAgentCheckpointDriver(
           stateKey: `${options.stateKeyPrefix ?? "agent-checkpoint"}:${request.checkpoint.id}:${request.run_id}`,
           maxIterations: options.maxIterations ?? 2,
           minHarnessRuns: 1,
+          ...(options.summaryCitationGate !== undefined
+            ? { summaryCitationGate: options.summaryCitationGate }
+            : {}),
         }, wrappedDeps);
         if (modelFailed) {
           throw new ModelInvocationUnavailableError("Model invocation failed for checkpoint", {

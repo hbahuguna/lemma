@@ -1,0 +1,339 @@
+$ pnpm exec tsx scripts/schemas/generate.ts
+generated 59 schema files
+$ git checkout -- schemas/report/report.v1.schema.json
+$ pnpm exec vitest run packages/agent/test/summary-citations.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/agent/test/summary-citations.test.ts (6 tests) 2023ms
+   ✓ LEM-249 evidence citations in LLM summaries > withholds uncited model summaries before sendFinal or persisted agent state  363ms
+   ✓ LEM-249 evidence citations in LLM summaries > keeps a cited model summary and blocks the same prose in manager and checkpoint paths  1001ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  13:40:43
+   Duration  7.94s (transform 2.64s, setup 0ms, collect 3.62s, tests 2.02s, environment 0ms, prepare 898ms)
+
+$ pnpm exec vitest run --testTimeout 30000 packages/agent/test/summary-citations.test.ts packages/agent/test/memory-proposal.test.ts packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts packages/agent/test/manager/manager-session.test.ts packages/core/test/memory/coverage-ledger.test.ts packages/core/test/memory/promotion.test.ts packages/core/test/memory/memory-context.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts (6 tests) 28ms
+ ✓ packages/core/test/memory/memory-context.test.ts (4 tests) 2406ms
+   ✓ LEM-247 redacted memory context compilation > compiles current validated entries deterministically and reports other statuses as counts  994ms
+   ✓ LEM-247 redacted memory context compilation > fails closed on hash tamper and active-scope drift, and keeps a missing log as a stable empty package  679ms
+   ✓ LEM-247 redacted memory context compilation > is read-only, imports no host SDK or LLM client, and publishes the generated schema  512ms
+ ✓ packages/core/test/memory/coverage-ledger.test.ts (6 tests) 2526ms
+   ✓ LEM-235 coverage ledger > builds a deterministic feature-grouped ledger for fully linked validated entries  828ms
+   ✓ LEM-235 coverage ledger > redacts coverage link fields before hashing and persistence  349ms
+   ✓ LEM-235 coverage ledger > keeps candidate test links visible but not validated  559ms
+   ✓ LEM-235 coverage ledger > keeps legacy records without coverage valid  333ms
+ ✓ packages/agent/test/memory-proposal.test.ts (5 tests) 1621ms
+   ✓ LEM-248 candidate proposal port > accepts JSON text and persists only a redacted candidate with typed metadata  311ms
+   ✓ LEM-248 candidate proposal port > fails closed on scope drift, duplicate ids, and tampered memory  594ms
+   ✓ LEM-248 candidate proposal port > publishes generated schemas and keeps model authority out of the port source  326ms
+ ✓ packages/core/test/memory/promotion.test.ts (7 tests) 3619ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > creates only candidates through the typed proposal port  411ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > promotes a candidate only with verified manifest-backed evidence  503ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > rejects promotion for missing, out-of-scope, unmanifested, mismatched, and tampered evidence  1033ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > records scope drift as stale and never silently reuses it  869ms
+   ✓ LEM-233 Test Memory lifecycle and evidence-backed promotion > retires with an explicit reason and preserves history  301ms
+ ✓ packages/agent/test/manager/manager-session.test.ts (5 tests) 3019ms
+   ✓ LEM-141 manager session > routes plan/progress/summary messages to a host-neutral sink and redacts emitted/persisted content  1168ms
+   ✓ LEM-141 manager session > emits a redacted question message when context is requested and persists awaiting state  1024ms
+   ✓ LEM-141 manager session > is deterministic and resumable with same seed/frozen clock and same assessment (manager state/messages replay)  673ms
+ ✓ packages/agent/test/summary-citations.test.ts (6 tests) 3994ms
+   ✓ LEM-249 evidence citations in LLM summaries > accepts only opaque tokens backed by validated coverage evidence  918ms
+   ✓ LEM-249 evidence citations in LLM summaries > reports uncited, unknown, malformed, and secret-bearing prose by sentence index only  786ms
+   ✓ LEM-249 evidence citations in LLM summaries > fails closed when coverage evidence is tampered  734ms
+   ✓ LEM-249 evidence citations in LLM summaries > withholds uncited model summaries before sendFinal or persisted agent state  362ms
+   ✓ LEM-249 evidence citations in LLM summaries > keeps a cited model summary and blocks the same prose in manager and checkpoint paths  1105ms
+
+ Test Files  7 passed (7)
+      Tests  39 passed (39)
+   Start at  13:40:56
+   Duration  16.71s (transform 7.62s, setup 0ms, collect 59.69s, tests 17.21s, environment 40ms, prepare 9.15s)
+
+$ pnpm exec eslint [new and directly-owned files]
+$ pnpm --filter @lemma/core typecheck (changed files only)
+$ pnpm --filter @lemma/agent typecheck (changed files only)
+$ pnpm --filter @lemma/core build
+$ tsup src/index.ts src/plugins.ts src/browser.ts src/cloud.ts src/personas.ts src/outcomes.ts src/ssrf-export.ts src/exports.ts src/dashboard.ts src/memory.ts src/mcp.ts src/more.ts src/auto-loop.ts src/browser-command.ts src/human-context.ts src/feedback.ts src/generate.ts src/test-intent.ts --format esm --dts --clean --sourcemap --target node20 src/upgrade.ts src/load.ts src/stress.ts src/state-hunt.ts src/agent-readiness.ts src/geo.ts src/intl.ts src/review.ts src/release-decision.ts src/incident.ts src/forever.ts src/confidence-workspace.ts src/eval-design.ts src/specialized-review.ts src/execution-modes.ts src/run-size.ts src/evidence-level.ts src/regression-lifecycle.ts src/command-preview.ts src/browser-adapter.ts src/api-coverage.ts src/continuous.ts src/project-state.ts
+CLI Building entry: src/agent-readiness.ts, src/api-coverage.ts, src/auto-loop.ts, src/browser-adapter.ts, src/browser-command.ts, src/browser.ts, src/cloud.ts, src/command-preview.ts, src/confidence-workspace.ts, src/continuous.ts, src/dashboard.ts, src/eval-design.ts, src/evidence-level.ts, src/execution-modes.ts, src/exports.ts, src/feedback.ts, src/forever.ts, src/generate.ts, src/geo.ts, src/human-context.ts, src/incident.ts, src/index.ts, src/intl.ts, src/load.ts, src/mcp.ts, src/memory.ts, src/more.ts, src/outcomes.ts, src/personas.ts, src/plugins.ts, src/project-state.ts, src/regression-lifecycle.ts, src/release-decision.ts, src/review.ts, src/run-size.ts, src/specialized-review.ts, src/ssrf-export.ts, src/state-hunt.ts, src/stress.ts, src/test-intent.ts, src/upgrade.ts
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+ESM dist/state-CQAYXSWV.js           501.00 B
+ESM dist/review.js                   349.00 B
+ESM dist/release-decision.js         221.00 B
+ESM dist/specialized-review.js       233.00 B
+ESM dist/run-size.js                 693.00 B
+ESM dist/state-hunt.js               299.00 B
+ESM dist/upgrade.js                  202.00 B
+ESM dist/ssrf-export.js              358.00 B
+ESM dist/test-intent.js              208.00 B
+ESM dist/outcomes.js                 563.00 B
+ESM dist/stress.js                   301.00 B
+ESM dist/personas.js                 1.65 KB
+ESM dist/more.js                     463.00 B
+ESM dist/mcp.js                      1.08 KB
+ESM dist/project-state.js            330.00 B
+ESM dist/forever.js                  352.00 B
+ESM dist/memory.js                   7.59 KB
+ESM dist/incident.js                 265.00 B
+ESM dist/human-context.js            430.00 B
+ESM dist/geo.js                      310.00 B
+ESM dist/plugins.js                  1.21 KB
+ESM dist/generate.js                 205.00 B
+ESM dist/chunk-5RLJOKWT.js           10.73 KB
+ESM dist/index.js                    355.58 KB
+ESM dist/chunk-FBTIINYT.js           12.03 KB
+ESM dist/chunk-MSMZFJUG.js           12.90 KB
+ESM dist/chunk-YEYP7DNE.js           7.90 KB
+ESM dist/chunk-VQLM2QWB.js           15.92 KB
+ESM dist/chunk-2HALDXQM.js           61.98 KB
+ESM dist/chunk-JWZYPNVA.js           8.64 KB
+ESM dist/chunk-BVDOYFH5.js           16.69 KB
+ESM dist/chunk-2QUC7QQ4.js           46.50 KB
+ESM dist/chunk-VFQF6WUH.js           101.81 KB
+ESM dist/chunk-IWJRXSKG.js           9.46 KB
+ESM dist/chunk-I67YXJBY.js           4.23 KB
+ESM dist/regression-lifecycle.js     433.00 B
+ESM dist/chunk-5HCTYO4U.js           13.74 KB
+ESM dist/chunk-OEFEPMFG.js           8.98 KB
+ESM dist/chunk-IVQ6ZLXD.js           7.61 KB
+ESM dist/chunk-RBFV2DFD.js           11.96 KB
+ESM dist/chunk-TTCVP4RP.js           9.45 KB
+ESM dist/chunk-UVBST6GG.js           9.97 KB
+ESM dist/chunk-YI32QBXG.js           374.00 B
+ESM dist/chunk-MCDQ25CM.js           8.51 KB
+ESM dist/chunk-46YHZ4WD.js           26.05 KB
+ESM dist/confidence-workspace.js     663.00 B
+ESM dist/chunk-F2TFSZXP.js           7.59 KB
+ESM dist/intl.js                     283.00 B
+ESM dist/chunk-JIHDIWZY.js           7.91 KB
+ESM dist/chunk-BXX3MDDN.js           11.01 KB
+ESM dist/continuous.js               487.00 B
+ESM dist/load.js                     313.00 B
+ESM dist/chunk-N76CNMZP.js           8.65 KB
+ESM dist/dashboard.js                340.00 B
+ESM dist/chunk-F334HPAN.js           41.24 KB
+ESM dist/chunk-HA6YP2RZ.js           6.97 KB
+ESM dist/chunk-VMC5NNF6.js           11.80 KB
+ESM dist/chunk-7K2I5UZG.js           5.48 KB
+ESM dist/chunk-MJLBAK74.js           4.68 KB
+ESM dist/chunk-XVKP7QKW.js           6.26 KB
+ESM dist/chunk-X7WZOXIT.js           59.85 KB
+ESM dist/chunk-BMHEEBVL.js           8.16 KB
+ESM dist/evidence-level.js           489.00 B
+ESM dist/exports.js                  412.00 B
+ESM dist/feedback.js                 479.00 B
+ESM dist/eval-design.js              330.00 B
+ESM dist/chunk-DAGNPJUB.js           3.08 KB
+ESM dist/chunk-Z6TGCINJ.js           7.85 KB
+ESM dist/execution-modes.js          518.00 B
+ESM dist/chunk-I5ETGBQV.js           8.38 KB
+ESM dist/agent-readiness.js          344.00 B
+ESM dist/chunk-3IEGVGXQ.js           13.15 KB
+ESM dist/auto-loop.js                356.00 B
+ESM dist/api-coverage.js             185.00 B
+ESM dist/chunk-LT74Q6RG.js           5.65 KB
+ESM dist/chunk-OKBYDYL4.js           45.05 KB
+ESM dist/chunk-PL6Q4VGC.js           13.21 KB
+ESM dist/chunk-CUQMYCX2.js           30.34 KB
+ESM dist/chunk-J7CYGG66.js           9.16 KB
+ESM dist/chunk-H7V7DEKG.js           5.10 KB
+ESM dist/chunk-ZCD22RS2.js           19.56 KB
+ESM dist/browser-adapter.js          612.00 B
+ESM dist/chunk-2UV2LYUB.js           12.61 KB
+ESM dist/chunk-CGQI7MM5.js           44.32 KB
+ESM dist/browser-command.js          320.00 B
+ESM dist/chunk-CPJFHNPD.js           7.90 KB
+ESM dist/command-preview.js          316.00 B
+ESM dist/chunk-46QXUF2V.js           4.86 KB
+ESM dist/chunk-KAYH477P.js           7.09 KB
+ESM dist/browser.js                  177.00 B
+ESM dist/chunk-3FPSFJNP.js           13.69 KB
+ESM dist/cloud.js                    163.00 B
+ESM dist/chunk-THPQMV3R.js           7.94 KB
+ESM dist/chunk-NXQFBZON.js           7.17 KB
+ESM dist/state-CQAYXSWV.js.map       71.00 B
+ESM dist/specialized-review.js.map   71.00 B
+ESM dist/release-decision.js.map     71.00 B
+ESM dist/state-hunt.js.map           71.00 B
+ESM dist/review.js.map               71.00 B
+ESM dist/ssrf-export.js.map          71.00 B
+ESM dist/upgrade.js.map              71.00 B
+ESM dist/stress.js.map               71.00 B
+ESM dist/run-size.js.map             71.00 B
+ESM dist/personas.js.map             71.00 B
+ESM dist/human-context.js.map        71.00 B
+ESM dist/test-intent.js.map          71.00 B
+ESM dist/forever.js.map              71.00 B
+ESM dist/mcp.js.map                  71.00 B
+ESM dist/memory.js.map               71.00 B
+ESM dist/incident.js.map             71.00 B
+ESM dist/plugins.js.map              71.00 B
+ESM dist/project-state.js.map        71.00 B
+ESM dist/generate.js.map             71.00 B
+ESM dist/chunk-5RLJOKWT.js.map       23.05 KB
+ESM dist/geo.js.map                  71.00 B
+ESM dist/more.js.map                 71.00 B
+ESM dist/outcomes.js.map             71.00 B
+ESM dist/chunk-FBTIINYT.js.map       24.65 KB
+ESM dist/chunk-YEYP7DNE.js.map       15.09 KB
+ESM dist/chunk-JWZYPNVA.js.map       18.37 KB
+ESM dist/chunk-MSMZFJUG.js.map       24.97 KB
+ESM dist/chunk-2HALDXQM.js.map       113.45 KB
+ESM dist/chunk-VQLM2QWB.js.map       32.07 KB
+ESM dist/chunk-2QUC7QQ4.js.map       92.36 KB
+ESM dist/chunk-IWJRXSKG.js.map       19.03 KB
+ESM dist/regression-lifecycle.js.map 71.00 B
+ESM dist/chunk-I67YXJBY.js.map       7.50 KB
+ESM dist/chunk-BVDOYFH5.js.map       31.40 KB
+ESM dist/chunk-5HCTYO4U.js.map       26.21 KB
+ESM dist/chunk-IVQ6ZLXD.js.map       17.15 KB
+ESM dist/chunk-RBFV2DFD.js.map       24.95 KB
+ESM dist/chunk-OEFEPMFG.js.map       18.39 KB
+ESM dist/chunk-UVBST6GG.js.map       20.06 KB
+ESM dist/chunk-MCDQ25CM.js.map       17.70 KB
+ESM dist/chunk-TTCVP4RP.js.map       17.31 KB
+ESM dist/chunk-VFQF6WUH.js.map       206.51 KB
+ESM dist/chunk-46YHZ4WD.js.map       49.65 KB
+ESM dist/intl.js.map                 71.00 B
+ESM dist/continuous.js.map           71.00 B
+ESM dist/chunk-JIHDIWZY.js.map       16.65 KB
+ESM dist/chunk-YI32QBXG.js.map       801.00 B
+ESM dist/chunk-BXX3MDDN.js.map       23.36 KB
+ESM dist/confidence-workspace.js.map 71.00 B
+ESM dist/load.js.map                 71.00 B
+ESM dist/chunk-N76CNMZP.js.map       17.49 KB
+ESM dist/chunk-7K2I5UZG.js.map       11.59 KB
+ESM dist/chunk-F334HPAN.js.map       76.12 KB
+ESM dist/chunk-HA6YP2RZ.js.map       14.88 KB
+ESM dist/chunk-F2TFSZXP.js.map       15.28 KB
+ESM dist/chunk-BMHEEBVL.js.map       17.06 KB
+ESM dist/dashboard.js.map            71.00 B
+ESM dist/chunk-X7WZOXIT.js.map       97.36 KB
+ESM dist/chunk-MJLBAK74.js.map       9.29 KB
+ESM dist/chunk-VMC5NNF6.js.map       23.85 KB
+ESM dist/eval-design.js.map          71.00 B
+ESM dist/evidence-level.js.map       71.00 B
+ESM dist/feedback.js.map             71.00 B
+ESM dist/chunk-Z6TGCINJ.js.map       14.51 KB
+ESM dist/chunk-XVKP7QKW.js.map       12.54 KB
+ESM dist/agent-readiness.js.map      71.00 B
+ESM dist/chunk-DAGNPJUB.js.map       5.24 KB
+ESM dist/chunk-I5ETGBQV.js.map       17.79 KB
+ESM dist/exports.js.map              71.00 B
+ESM dist/api-coverage.js.map         71.00 B
+ESM dist/chunk-3IEGVGXQ.js.map       23.23 KB
+ESM dist/execution-modes.js.map      71.00 B
+ESM dist/auto-loop.js.map            71.00 B
+ESM dist/chunk-LT74Q6RG.js.map       9.69 KB
+ESM dist/chunk-OKBYDYL4.js.map       68.34 KB
+ESM dist/chunk-J7CYGG66.js.map       18.29 KB
+ESM dist/chunk-PL6Q4VGC.js.map       28.10 KB
+ESM dist/chunk-2UV2LYUB.js.map       24.42 KB
+ESM dist/chunk-CUQMYCX2.js.map       61.72 KB
+ESM dist/chunk-ZCD22RS2.js.map       38.85 KB
+ESM dist/chunk-CPJFHNPD.js.map       16.52 KB
+ESM dist/browser-adapter.js.map      71.00 B
+ESM dist/browser-command.js.map      71.00 B
+ESM dist/chunk-H7V7DEKG.js.map       11.11 KB
+ESM dist/command-preview.js.map      71.00 B
+ESM dist/chunk-3FPSFJNP.js.map       31.39 KB
+ESM dist/chunk-KAYH477P.js.map       16.54 KB
+ESM dist/chunk-CGQI7MM5.js.map       69.15 KB
+ESM dist/chunk-46QXUF2V.js.map       9.60 KB
+ESM dist/cloud.js.map                578.00 B
+ESM dist/browser.js.map              590.00 B
+ESM dist/chunk-THPQMV3R.js.map       15.39 KB
+ESM dist/chunk-NXQFBZON.js.map       14.61 KB
+ESM dist/index.js.map                627.44 KB
+ESM ⚡️ Build success in 482ms
+DTS Build start
+DTS ⚡️ Build success in 25747ms
+DTS dist/browser.d.ts                  502.00 B
+DTS dist/cloud.d.ts                    486.00 B
+DTS dist/agent-readiness.d.ts          1.77 KB
+DTS dist/api-coverage.d.ts             3.18 KB
+DTS dist/auto-loop.d.ts                5.16 KB
+DTS dist/browser-adapter.d.ts          3.46 KB
+DTS dist/command-preview.d.ts          1.83 KB
+DTS dist/confidence-workspace.d.ts     2.31 KB
+DTS dist/continuous.d.ts               2.59 KB
+DTS dist/dashboard.d.ts                1.62 KB
+DTS dist/eval-design.d.ts              2.84 KB
+DTS dist/evidence-level.d.ts           2.17 KB
+DTS dist/execution-modes.d.ts          1.41 KB
+DTS dist/exports.d.ts                  815.00 B
+DTS dist/feedback.d.ts                 3.48 KB
+DTS dist/forever.d.ts                  3.23 KB
+DTS dist/generate.d.ts                 1.79 KB
+DTS dist/geo.d.ts                      1.42 KB
+DTS dist/human-context.d.ts            2.56 KB
+DTS dist/incident.d.ts                 2.28 KB
+DTS dist/intl.d.ts                     2.25 KB
+DTS dist/load.d.ts                     3.03 KB
+DTS dist/plugins.d.ts                  6.85 KB
+DTS dist/personas.d.ts                 10.80 KB
+DTS dist/project-state.d.ts            3.68 KB
+DTS dist/regression-lifecycle.d.ts     3.93 KB
+DTS dist/test-intent.d.ts              1.46 KB
+DTS dist/upgrade.d.ts                  2.38 KB
+DTS dist/stress.d.ts                   2.59 KB
+DTS dist/state-hunt.d.ts               3.04 KB
+DTS dist/review.d.ts                   1.43 KB
+DTS dist/release-decision.d.ts         1.91 KB
+DTS dist/specialized-review.d.ts       2.38 KB
+DTS dist/run-size.d.ts                 2.02 KB
+DTS dist/index.d.ts                    419.77 KB
+DTS dist/mcp.d.ts                      1.74 KB
+DTS dist/ssrf-export.d.ts              944.00 B
+DTS dist/browser-command.d.ts          176.00 B
+DTS dist/outcomes.d.ts                 356.00 B
+DTS dist/more.d.ts                     277.00 B
+DTS dist/memory.d.ts                   6.50 KB
+DTS dist/evidence-Cd0HzTZE.d.ts        4.08 KB
+DTS dist/checks-0g6yekp6.d.ts          4.06 KB
+DTS dist/models-iT1TnGDk.d.ts          8.14 KB
+DTS dist/errors-Bhn1OxqU.d.ts          5.30 KB
+DTS dist/steps-CRi5m4Po.d.ts           3.42 KB
+DTS dist/determinism-76kU6cJu.d.ts     2.20 KB
+DTS dist/browser-command-3-TPgmnw.d.ts 4.72 KB
+DTS dist/state-store-DlMdjXju.d.ts     47.69 KB
+DTS dist/outcomes-BGdq4pN_.d.ts        7.53 KB
+DTS dist/more-C3g1tFd8.d.ts            6.79 KB
+DTS dist/memory-kL_j8BKB.d.ts          2.08 MB
+$ pnpm --filter @lemma/agent build
+$ tsup src/index.ts --format esm --dts --clean --sourcemap --target node20
+CLI Building entry: src/index.ts
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+ESM dist/index.js     182.36 KB
+ESM dist/index.js.map 339.68 KB
+ESM ⚡️ Build success in 106ms
+DTS Build start
+DTS ⚡️ Build success in 16541ms
+DTS dist/index.d.ts 27.67 KB
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS

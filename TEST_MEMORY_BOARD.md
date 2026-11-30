@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-249 is the lowest-numbered ready card after LEM-248.**
+**Next: LEM-250 is the lowest-numbered ready card after LEM-249.**
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -107,7 +107,7 @@ Backlog: LEM-230–LEM-253.
 | --- | --- | --- | --- | --- | --- |
 | LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Done |
 | LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Done |
-| LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Backlog |
+| LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Done |
 | LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
 
 ### E31: Host and CI Surface
@@ -460,6 +460,21 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Port is agent-only, exports from `@lemma/agent`, and adds no core dependency or host SDK/LLM client import.
   - [x] Tests use injected clock, temp roots, and synthetic secrets with no leakage.
 - **Evidence:** acceptance 1 file / 5 tests PASS; regression 6 files / 28 tests PASS; schema generation 58 files; targeted ESLint and typecheck PASS on new/owned files; core and agent builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-248-memory-proposal-test-output.txt` and Decision Log `DL54`.
+
+### LEM-249 — Require evidence citations in LLM-written summaries
+
+- **Status:** Done
+- **Depends on:** LEM-248, LEM-235
+- **Acceptance test:** `pnpm exec vitest run packages/agent/test/summary-citations.test.ts`
+- **Acceptance criteria:**
+  - [x] Add `lemma.summary-citation-result/v1` with generated JSON Schema, typed reasons, and false authority flags.
+  - [x] Core admits only opaque citation tokens backed by validated, manifest-verified coverage evidence.
+  - [x] Every factual sentence in model prose carries a verified token; uncited/unknown/invalid sentences are reported by index only.
+  - [x] Agent gate withholds rejected prose before `sendFinal`, manager summary recording, and checkpoint response construction.
+  - [x] Results expose only reason codes, indices, opaque ids, and a redacted digest; no raw path, artifact content, or secret.
+  - [x] Deterministic report/brief output remains unchanged; core owns verification with no agent import or new runtime dependency.
+  - [x] Tests use frozen clock, temp roots, signed evidence, validated/non-validated coverage, synthetic secrets, and stdout/stderr spies.
+- **Evidence:** acceptance 1 file / 6 tests PASS; regression 7 files / 39 tests PASS; schema generation 59 files; targeted ESLint and typecheck PASS on new/owned files; core and agent builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-249-summary-citations-test-output.txt` and Decision Log `DL55`.
 
 ## Definition of Done for Every Card
 
