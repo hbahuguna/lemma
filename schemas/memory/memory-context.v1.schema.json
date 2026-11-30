@@ -1,0 +1,343 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/memory-context.v1.schema.json",
+  "title": "Lemma redacted memory context v1",
+  "$ref": "#/definitions/MemoryContextV1",
+  "definitions": {
+    "MemoryContextV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.memory-context/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "available",
+            "empty",
+            "unavailable"
+          ]
+        },
+        "status_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "verification_failed",
+              "scope_mismatch",
+              "no_current_entries"
+            ]
+          }
+        },
+        "scope_digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "memory_digest": {
+          "$ref": "#/definitions/MemoryContextV1/properties/scope_digest/anyOf/0"
+        },
+        "context_digest": {
+          "$ref": "#/definitions/MemoryContextV1/properties/scope_digest/anyOf/0"
+        },
+        "verification": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "issue_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "scope_matched": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "ok",
+            "issue_count",
+            "scope_matched"
+          ],
+          "additionalProperties": false
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+              },
+              "authoritative": {
+                "type": "boolean",
+                "const": true
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "plan",
+                  "test_case",
+                  "coverage",
+                  "fact",
+                  "gap",
+                  "suppression",
+                  "signature",
+                  "selector",
+                  "recipe",
+                  "checkpoint"
+                ]
+              },
+              "created_at": {
+                "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+              },
+              "scope_digest": {
+                "$ref": "#/definitions/MemoryContextV1/properties/scope_digest/anyOf/0"
+              },
+              "title": {
+                "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+              },
+              "body": {
+                "type": "string"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+                }
+              },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "core",
+                      "agent",
+                      "human"
+                    ]
+                  },
+                  "run_id": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "actor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "run_id",
+                  "actor",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              "source_refs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "$ref": "#/definitions/MemoryContextV1/properties/generated_at"
+                    },
+                    "sha256": {
+                      "$ref": "#/definitions/MemoryContextV1/properties/scope_digest/anyOf/0"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "sha256"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "evidence_refs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/MemoryContextV1/properties/entries/items/properties/source_refs/items"
+                }
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "coverage",
+                        "gap",
+                        "suppression",
+                        "signature",
+                        "plan_version",
+                        "selector",
+                        "recipe",
+                        "checkpoint"
+                      ]
+                    },
+                    "sha256": {
+                      "$ref": "#/definitions/MemoryContextV1/properties/scope_digest/anyOf/0"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "sha256"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "entry_digest": {
+                "$ref": "#/definitions/MemoryContextV1/properties/scope_digest/anyOf/0"
+              }
+            },
+            "required": [
+              "id",
+              "authoritative",
+              "kind",
+              "created_at",
+              "scope_digest",
+              "title",
+              "body",
+              "tags",
+              "provenance",
+              "source_refs",
+              "evidence_refs",
+              "links",
+              "entry_digest"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "non_authoritative": {
+          "type": "object",
+          "properties": {
+            "candidate": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stale": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "retired": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "candidate",
+            "stale",
+            "retired"
+          ],
+          "additionalProperties": false
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "boolean",
+              "const": false
+            },
+            "gate": {
+              "type": "boolean",
+              "const": false
+            },
+            "severity": {
+              "type": "boolean",
+              "const": false
+            },
+            "finding": {
+              "type": "boolean",
+              "const": false
+            },
+            "decision": {
+              "type": "boolean",
+              "const": false
+            },
+            "suppression": {
+              "type": "boolean",
+              "const": false
+            },
+            "promotion": {
+              "type": "boolean",
+              "const": false
+            },
+            "evidence_creation": {
+              "type": "boolean",
+              "const": false
+            },
+            "phase_order": {
+              "type": "boolean",
+              "const": false
+            },
+            "memory_write": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "score",
+            "gate",
+            "severity",
+            "finding",
+            "decision",
+            "suppression",
+            "promotion",
+            "evidence_creation",
+            "phase_order",
+            "memory_write"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "status",
+        "status_reasons",
+        "scope_digest",
+        "memory_digest",
+        "context_digest",
+        "verification",
+        "entries",
+        "non_authoritative",
+        "authority"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

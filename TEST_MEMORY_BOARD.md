@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: no ready Test Memory card remains in this chain.** LEM-246 is complete.
+**Next: LEM-248 is the lowest-numbered ready card after LEM-247.**
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -105,7 +105,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Backlog |
+| LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Done |
 | LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Backlog |
 | LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Backlog |
 | LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
@@ -430,6 +430,21 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Halted or resume-not-allowed states stay ambiguous gaps; replay sets no score/gate/finding/decision/evidence values.
   - [x] Tests use frozen clock and synthetic secrets, launch no real Chrome, and assert no secret leaks.
 - **Evidence:** acceptance 3 files / 12 tests PASS; regression 8 files / 34 tests PASS; schema generation 55 files; targeted ESLint and typecheck PASS; browser, CLI, and core builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-246-trace-replay-test-output.txt` and Decision Log `DL52`.
+
+### LEM-247 — Compile redacted memory context package for LLM proposals
+
+- **Status:** Done
+- **Depends on:** LEM-231, LEM-225, LEM-234
+- **Acceptance test:** `pnpm exec vitest run packages/core/test/memory/memory-context.test.ts packages/core/test/memory/redaction.test.ts packages/core/test/memory/scope.test.ts packages/core/test/memory/diff.test.ts packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts`
+- **Acceptance criteria:**
+  - [x] Add `lemma.memory-context/v1` schema with generated JSON Schema and explicit false authority flags.
+  - [x] Compile only from verified, scope-matched memory; missing log yields a stable empty package.
+  - [x] Only current validated entries are authoritative; other statuses are non-authoritative counts.
+  - [x] All strings, ids, actors, notes, and evidence paths are re-redacted through LEM-008 before serialization.
+  - [x] Output is deterministic with sorted entries/fields, canonical digest, and injected clock.
+  - [x] Compiler is read-only with no host SDK, LLM client, or new core runtime dependency.
+  - [x] Model-bound and redaction/scope/diff regressions still pass with synthetic secrets only.
+- **Evidence:** acceptance 5 files / 18 tests PASS; regression 10 files / 49 tests PASS; schema generation 56 files; targeted ESLint and typecheck PASS; core build PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-247-memory-context-test-output.txt` and Decision Log `DL53`.
 
 ## Definition of Done for Every Card
 

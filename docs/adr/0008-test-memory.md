@@ -183,6 +183,7 @@ the orchestrator owns ordering, budget, scoring, and the kill switch.
 | LEM-244 | `pnpm exec vitest run packages/cli/test/run-timeout.test.ts packages/core/test/partial-report.test.ts packages/browser/test/checkpoint-resume.test.ts` |
 | LEM-245 | `pnpm exec vitest run packages/browser/test/cdp-cleanup.test.ts packages/browser/test/checkpoint-resume.test.ts packages/core/test/memory/schema.test.ts` |
 | LEM-246 | `pnpm exec vitest run packages/browser/test/trace-replay.test.ts packages/core/test/replay/replay.test.ts packages/browser/test/cdp-cleanup.test.ts` |
+| LEM-247 | `pnpm exec vitest run packages/core/test/memory/memory-context.test.ts packages/core/test/memory/redaction.test.ts packages/core/test/memory/scope.test.ts packages/core/test/memory/diff.test.ts packages/agent/test/checkpoint-orchestrator/model-bounds.test.ts` |
 | LEM-248 | `pnpm exec vitest run packages/agent/test/memory-proposal.test.ts` |
 | LEM-253 | Manual plan: `docs/manual-testing-test-memory.md` |
 | LEM-254 | `pnpm exec vitest run packages/core/test/dependency-direction.test.ts packages/core/test/eval-design/eval-design.test.ts packages/pro/test/steered-plan/steered-plan.test.ts` |

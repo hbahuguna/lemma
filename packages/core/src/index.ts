@@ -9,6 +9,7 @@ export * from "./redaction.js";
 export * from "./state.js";
 export * from "./state-store.js";
 export * from "./memory/store.js";
+export * from "./memory/memory-context.js";
 export * from "./memory/policy.js";
 export * from "./memory/lifecycle.js";
 export * from "./memory/diff.js";

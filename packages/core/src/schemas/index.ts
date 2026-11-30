@@ -9,6 +9,7 @@ export * from "./metering.js";
 export * from "./cloud.js";
 export * from "./checkpoints.js";
 export * from "./memory.js";
+export * from "./memory-context.js";
 export * from "./coverage.js";
 export * from "./gaps-suppressions.js";
 export * from "./staleness.js";
@@ -48,6 +49,7 @@ import {
 } from "./cloud.js";
 import { CheckpointPlanV1Schema } from "./checkpoints.js";
 import { TestMemoryRecordV1Schema } from "./memory.js";
+import { MemoryContextV1Schema } from "./memory-context.js";
 import { CoverageLinkV1Schema, CoverageLedgerV1Schema } from "./coverage.js";
 import {
   GapsSuppressionsLedgerV1Schema,
@@ -671,6 +673,12 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/test-memory.v1.schema.json",
       title: "Lemma test memory v1",
       ...defs("TestMemoryRecordV1", TestMemoryRecordV1Schema),
+    },
+    "schemas/memory/memory-context.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/memory-context.v1.schema.json",
+      title: "Lemma redacted memory context v1",
+      ...defs("MemoryContextV1", MemoryContextV1Schema),
     },
     "schemas/memory/test-coverage.v1.schema.json": {
       $schema: "https://json-schema.org/draft/2020-12/schema",
