@@ -1,0 +1,76 @@
+$ pnpm exec tsx scripts/schemas/generate.ts
+generated 60 schema files
+$ git checkout -- schemas/report/report.v1.schema.json
+
+$ pnpm exec vitest run packages/core/test/memory/score-explanation.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/memory/score-explanation.test.ts (6 tests) 1364ms
+   ✓ LEM-250 score explanation > deterministically projects the authoritative score with evidence-backed gaps  302ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+
+$ pnpm exec vitest run packages/core/test/memory/gaps-suppressions.test.ts packages/core/test/memory/coverage-ledger.test.ts packages/core/test/memory/memory-context.test.ts packages/core/test/report/score-recomputation.test.ts packages/agent/test/summary-citations.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/report/score-recomputation.test.ts (4 tests)
+ ✓ packages/core/test/memory/memory-context.test.ts (4 tests)
+ ✓ packages/core/test/memory/coverage-ledger.test.ts (6 tests)
+ ✓ packages/core/test/memory/gaps-suppressions.test.ts (6 tests)
+ ✓ packages/agent/test/summary-citations.test.ts (6 tests)
+
+ Test Files  5 passed (5)
+      Tests  26 passed (26)
+
+$ pnpm exec vitest run packages/core/test/schemas/schemas.test.ts
+# Pre-existing LEM-255 stale-baseline failures are out of scope for LEM-250:
+# 4 failed / 1 passed, including committed-vs-generated schema file-set drift.
+# The new schema was generated and committed; `pnpm parity:check` passes.
+
+$ pnpm exec eslint packages/core/src/memory/score-explanation.ts packages/core/src/schemas/score-explanation.ts packages/core/src/schemas/index.ts packages/core/src/index.ts packages/core/src/memory.ts packages/core/test/memory/score-explanation.test.ts
+(no output)
+
+$ pnpm exec vitest run packages/core/test/dependency-direction.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/core/test/dependency-direction.test.ts (3 tests) 109ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+$ pnpm --filter @lemma/core typecheck 2>&1 | grep -E 'score-explanation|^src/'
+src/test-intent/parsers/index.ts(11,8): error TS2307: Cannot find module '../test-intent.js' or its corresponding type declarations.
+# Pre-existing source/test typecheck failures remain outside LEM-250; no
+# score-explanation source or test error remains.
+
+$ pnpm --filter @lemma/core build
+DTS Build start
+DTS dist/index.d.ts                    420.29 KB
+DTS dist/memory.d.ts                   7.03 KB
+DTS dist/memory-DJpSNTYg.d.ts          2.10 MB
+# Build success.
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS
+
+Source review: the new builder imports only core modules, writes no state, does
+not call the scoring engine, and exposes false authority flags for score, gate,
+severity, finding, decision, suppression, promotion, evidence creation, phase
+order, and memory writes.

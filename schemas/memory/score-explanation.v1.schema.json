@@ -1,0 +1,318 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/score-explanation.v1.schema.json",
+  "title": "Lemma score explanation v1",
+  "$ref": "#/definitions/ScoreExplanationV1",
+  "definitions": {
+    "ScoreExplanationV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.score-explanation/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "available",
+            "unavailable"
+          ]
+        },
+        "run_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "memory_digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "score_projection": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "const": "report.confidence"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "band": {
+                  "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+                },
+                "coverage": {
+                  "type": "number"
+                },
+                "rationale": {
+                  "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+                },
+                "limitations": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+                  }
+                }
+              },
+              "required": [
+                "source",
+                "score",
+                "band",
+                "coverage",
+                "rationale",
+                "limitations"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gap_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry_id": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "blocked",
+                  "skipped",
+                  "errored",
+                  "refused"
+                ]
+              },
+              "owner": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "detail": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "unblock_action": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "check_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "counts_as_pass": {
+                "type": "boolean",
+                "const": false
+              },
+              "citation_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{16}$"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "entry_id",
+              "reason",
+              "owner",
+              "detail",
+              "unblock_action",
+              "check_id",
+              "counts_as_pass",
+              "citation_ids"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "counterfactuals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "gap_entry_id": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "check_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence_need": {
+                "type": "string",
+                "const": "manifest_verified_rerun_evidence"
+              },
+              "unblock_action": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "citation_ids": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/ScoreExplanationV1/properties/gap_claims/items/properties/citation_ids/items"
+                },
+                "minItems": 1
+              },
+              "scored": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "gap_entry_id",
+              "check_id",
+              "evidence_need",
+              "unblock_action",
+              "citation_ids",
+              "scored"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "coverage_citation_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ScoreExplanationV1/properties/gap_claims/items/properties/citation_ids/items"
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+              },
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_gap",
+                  "gap_not_validated",
+                  "invalid_suppression",
+                  "suppression_not_validated",
+                  "missing_evidence",
+                  "evidence_verification_failed",
+                  "invalid_expiry",
+                  "legacy_incomplete",
+                  "expired",
+                  "invalidated",
+                  "duplicate_fingerprint",
+                  "invalid_report",
+                  "memory_verification_failed",
+                  "gap_evidence_unverified",
+                  "coverage_unverified",
+                  "scope_mismatch"
+                ]
+              },
+              "entry_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/ScoreExplanationV1/properties/generated_at"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "code",
+              "entry_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "projection_only": {
+          "type": "boolean",
+          "const": true
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "boolean",
+              "const": false
+            },
+            "gate": {
+              "type": "boolean",
+              "const": false
+            },
+            "severity": {
+              "type": "boolean",
+              "const": false
+            },
+            "finding": {
+              "type": "boolean",
+              "const": false
+            },
+            "decision": {
+              "type": "boolean",
+              "const": false
+            },
+            "suppression": {
+              "type": "boolean",
+              "const": false
+            },
+            "promotion": {
+              "type": "boolean",
+              "const": false
+            },
+            "evidence_creation": {
+              "type": "boolean",
+              "const": false
+            },
+            "phase_order": {
+              "type": "boolean",
+              "const": false
+            },
+            "memory_write": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "score",
+            "gate",
+            "severity",
+            "finding",
+            "decision",
+            "suppression",
+            "promotion",
+            "evidence_creation",
+            "phase_order",
+            "memory_write"
+          ],
+          "additionalProperties": false
+        },
+        "explanation_digest": {
+          "$ref": "#/definitions/ScoreExplanationV1/properties/memory_digest"
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "status",
+        "run_id",
+        "memory_digest",
+        "score_projection",
+        "gap_claims",
+        "counterfactuals",
+        "coverage_citation_ids",
+        "issues",
+        "projection_only",
+        "authority",
+        "explanation_digest"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -14,6 +14,7 @@ export * from "./memory-proposal.js";
 export * from "./summary-citations.js";
 export * from "./coverage.js";
 export * from "./gaps-suppressions.js";
+export * from "./score-explanation.js";
 export * from "./staleness.js";
 export * from "./signatures.js";
 export * from "./plan-versions.js";
@@ -65,6 +66,7 @@ import {
   TestGapLinkV1Schema,
   TestSuppressionLinkV1Schema,
 } from "./gaps-suppressions.js";
+import { ScoreExplanationV1Schema } from "./score-explanation.js";
 import { MemoryStalenessReportV1Schema } from "./staleness.js";
 import {
   FailureSignatureCatalogV1Schema,
@@ -736,6 +738,12 @@ export function buildJsonSchemas(): Record<string, unknown> {
       $id: "https://lemma.dev/schemas/memory/gaps-suppressions-ledger.v1.schema.json",
       title: "Lemma gaps and suppressions ledger v1",
       ...defs("GapsSuppressionsLedgerV1", GapsSuppressionsLedgerV1Schema),
+    },
+    "schemas/memory/score-explanation.v1.schema.json": {
+      $schema: "https://json-schema.org/draft/2020-12/schema",
+      $id: "https://lemma.dev/schemas/memory/score-explanation.v1.schema.json",
+      title: "Lemma score explanation v1",
+      ...defs("ScoreExplanationV1", ScoreExplanationV1Schema),
     },
     "schemas/memory/memory-staleness.v1.schema.json": {
       $schema: "https://json-schema.org/draft/2020-12/schema",

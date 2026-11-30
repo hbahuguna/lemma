@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-250 is the lowest-numbered ready card after LEM-249.**
+**Next: LEM-251 is the lowest-numbered ready card after LEM-250.**
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249, LEM-250 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -108,7 +108,7 @@ Backlog: LEM-230–LEM-253.
 | LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Done |
 | LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Done |
 | LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Done |
-| LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
+| LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Done |
 
 ### E31: Host and CI Surface
 
@@ -475,6 +475,22 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Deterministic report/brief output remains unchanged; core owns verification with no agent import or new runtime dependency.
   - [x] Tests use frozen clock, temp roots, signed evidence, validated/non-validated coverage, synthetic secrets, and stdout/stderr spies.
 - **Evidence:** acceptance 1 file / 6 tests PASS; regression 7 files / 39 tests PASS; schema generation 59 files; targeted ESLint and typecheck PASS on new/owned files; core and agent builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-249-summary-citations-test-output.txt` and Decision Log `DL55`.
+
+### LEM-250 — Explain score with memory-backed gaps and counterfactuals
+
+- **Status:** Done
+- **Depends on:** LEM-236, LEM-249
+- **Acceptance test:** `pnpm exec vitest run packages/core/test/memory/score-explanation.test.ts`
+- **Acceptance criteria:**
+  - [x] Add `lemma.score-explanation/v1` with generated JSON Schema, typed reasons, and false authority flags.
+  - [x] Copy score facts from the authoritative report without recomputing score or emitting projected scores, weights, gates, or decisions.
+  - [x] Emit only validated gaps with manifest-verified evidence and opaque LEM-249-style citation tokens; no raw paths.
+  - [x] Derive counterfactuals as evidence-need and unblock-action metadata only, with no score delta or severity change.
+  - [x] Treat non-validated, legacy, expired, invalidated, and unverifiable records as typed issues; tampered memory fails closed.
+  - [x] Re-redact projected strings; no secret, artifact content, model prose, or report/stdout change.
+  - [x] Builder is read-only core with no agent import, host SDK, LLM client, or new runtime dependency.
+  - [x] Tests use injected clock, temp roots, signed evidence, validated/unvalidated gaps, synthetic secrets, and snapshot assertions.
+- **Evidence:** acceptance 1 file / 6 tests PASS; regression 5 files / 26 tests PASS; schema generation 60 files; targeted ESLint PASS; core build PASS; `pnpm parity:check` PASS. Pre-existing LEM-255 schema/typecheck failures remain out of scope. See `docs/parity/evidence/LEM-250-score-explanation-test-output.txt` and Decision Log `DL56`.
 
 ## Definition of Done for Every Card
 

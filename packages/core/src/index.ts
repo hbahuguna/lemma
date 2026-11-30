@@ -17,6 +17,7 @@ export * from "./memory/lifecycle.js";
 export * from "./memory/diff.js";
 export * from "./memory/coverage.js";
 export * from "./memory/gaps-suppressions.js";
+export * from "./memory/score-explanation.js";
 export * from "./memory/staleness.js";
 export * from "./memory/signatures.js";
 export * from "./memory/plan-versions.js";

@@ -1,6 +1,7 @@
 export * from "./schemas/memory.js";
 export * from "./schemas/coverage.js";
 export * from "./schemas/gaps-suppressions.js";
+export * from "./schemas/score-explanation.js";
 export * from "./schemas/staleness.js";
 export * from "./schemas/signatures.js";
 export * from "./schemas/plan-versions.js";
@@ -17,6 +18,7 @@ export * from "./memory/lifecycle.js";
 export * from "./memory/diff.js";
 export * from "./memory/coverage.js";
 export * from "./memory/gaps-suppressions.js";
+export * from "./memory/score-explanation.js";
 export * from "./memory/staleness.js";
 export * from "./memory/signatures.js";
 export * from "./memory/plan-versions.js";

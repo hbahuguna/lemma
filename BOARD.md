@@ -595,7 +595,7 @@ remain in Backlog until promoted.
 | LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Done |
 | LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Done |
 | LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Done |
-| LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
+| LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Done |
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Backlog |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
@@ -4074,6 +4074,27 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 6 tests PASS; regression 7 files / 39 tests PASS; schema generation PASS (59 schemas); targeted ESLint and typecheck PASS on new/owned files (pre-existing `any` lint errors in unrelated `packages/agent/src/index.ts` and `manager-session.ts` lines are out of scope); core and agent builds PASS; `pnpm parity:check` PASS. Evidence: `docs/parity/evidence/LEM-249-summary-citations-test-output.txt`. Decision Log `DL55`.
 - **Evidence:** `packages/core/src/schemas/summary-citations.ts`, `schemas/memory/summary-citation-result.v1.schema.json`, `packages/core/src/memory/summary-citations.ts`, `packages/agent/src/summary-citations.ts`, `packages/agent/test/summary-citations.test.ts`, `docs/parity/evidence/LEM-249-summary-citations-test-output.txt`.
 
+### LEM-250 — Explain score with memory-backed gaps and counterfactuals
+
+- **Epic:** E30 LLM Boundary
+- **Priority:** P2
+- **Points:** 5
+- **Depends on:** LEM-236, LEM-249
+- **Status:** Done
+- **Claimed:** 2026-11-30 — lowest-numbered ready card after LEM-249. Acceptance test: `pnpm exec vitest run packages/core/test/memory/score-explanation.test.ts`.
+- **Description:** Add an additive, core-owned `lemma.score-explanation/v1` projection that explains an already-computed confidence score using verified Test Memory gaps and non-scored counterfactuals. The builder copies score facts from the authoritative report, admits only evidence-verified gap claims with opaque citation tokens, and exposes unblock metadata without computing a score delta, changing severity, or influencing a gate or decision.
+- **Acceptance Criteria:**
+  - [x] Add versioned `lemma.score-explanation/v1` core schema with generated JSON Schema, typed reason codes, and explicit false authority flags.
+  - [x] Copy score, band, coverage, rationale, and limitations from the authoritative report; never call the scoring engine or emit projected scores, weights, bands, gates, or decisions.
+  - [x] Build gap claims only from validated gap records whose evidence refs pass manifest, path, signature, and SHA-256 verification; expose opaque LEM-249-style citation tokens and no raw paths.
+  - [x] Derive counterfactuals as evidence-need and unblock-action metadata only, with no numeric score delta or severity change.
+  - [x] Treat candidate, stale, retired, legacy, expired, invalidated, and unverifiable records as non-authoritative typed issues; tampered memory fails closed.
+  - [x] Re-redact all projected strings; emit no secret, raw evidence path, artifact content, or model-written prose; leave `lemma run` stdout and `report.v1` unchanged.
+  - [x] Keep the builder read-only in core with no agent import, host SDK, LLM client, new runtime dependency, or score/gate/finding/decision/evidence/memory-write authority.
+  - [x] Tests use injected clock, temp roots, signed evidence, validated/unvalidated gaps, synthetic secrets, and deterministic snapshot assertions.
+- **Verification:** acceptance 1 file / 6 tests PASS; regression 5 files / 26 tests PASS; schema generation PASS (60 schemas); targeted ESLint PASS on new/owned files; core build PASS; `pnpm parity:check` PASS. Full `schemas.test.ts` and package typecheck retain pre-existing LEM-255/unrelated failures and are out of scope. Evidence: `docs/parity/evidence/LEM-250-score-explanation-test-output.txt`. Decision Log `DL56`.
+- **Evidence:** `packages/core/src/schemas/score-explanation.ts`, `schemas/memory/score-explanation.v1.schema.json`, `packages/core/src/memory/score-explanation.ts`, `packages/core/test/memory/score-explanation.test.ts`, `docs/parity/evidence/LEM-250-score-explanation-test-output.txt`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -4168,6 +4189,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL53 | 2026-11-30 | LEM-247 adds additive `lemma.memory-context/v1`, a read-only core compiler that projects verified, scope-matched Test Memory into `compileMemoryContext()`. Only current `validated` entries become authoritative context; candidate, stale, and retired entries are counts only. Every persisted string, id, actor, note, and path is re-redacted through LEM-008 before serialization; link bodies become SHA-256 digests and raw artifact bytes are never copied. | The package is sorted, canonical-digest-bearing, and timestamped from an injected clock. Verification issues or active-scope drift produce an `unavailable` package with no entries; a missing log produces a stable `empty` package. Compiler uses only `inspectMemorySync()`, writes nothing, imports no host SDK or LLM client, adds no core runtime dependency, and sets no score/gate/severity/finding/decision/suppression/promotion/evidence/memory-write authority. | This package is input for later candidate proposals, never a decision surface. Revisit when it gains authority, reads arbitrary `.lemma/` state, or changes redaction/scope semantics; each requires a new task and security review. |
 | DL54 | 2026-11-30 | LEM-248 adds additive `lemma.memory-proposal/v1` and `lemma.memory-proposal-result/v1` contracts and an `@lemma/agent` candidate port. The port parses untrusted model JSON, rejects forbidden authority fields and explicit statuses, delegates schema/redaction/scope/hash/duplicate/append validation to core, writes only `candidate` through `TestMemoryStore.propose()`, and returns typed acceptance/rejection metadata. | The model cannot promote, score, gate, set severity/findings/decisions/suppressions/phase order, create evidence, or write arbitrary `.lemma/` state. Rejections contain reason codes and field paths only. Core owns all validation; the agent port contains no duplicated policy and imports no host SDK or LLM client. | Revisit when the port gains promotion, evidence, or decision authority, or when validation semantics diverge from core; each requires a new task and security review. |
 | DL55 | 2026-11-30 | LEM-249 adds `lemma.summary-citation-result/v1` and a core verifier that admits only opaque citation tokens from validated coverage records whose refs pass manifest, path, signature, and SHA-256 verification. The agent gate withholds rejected model prose before `sendFinal`, manager summary recording, and checkpoint responses. | Model prose with missing, unknown, malformed, secret-bearing, or uncovered claims is never displayed or persisted as verified. Results carry only reason codes, sentence indices, opaque ids, and a redacted digest. Deterministic report/brief output is unchanged. | Revisit when citations gain score/gate/finding/decision/evidence authority, when raw paths or artifact content enter results, or when deterministic summaries are made subject to model citations; each requires a new task and security review. |
+| DL56 | 2026-11-30 | LEM-250 adds additive `lemma.score-explanation/v1`, a read-only core projection of already-computed confidence plus verified coverage and LEM-236 gap/suppression ledgers, with opaque LEM-249-style citation tokens and non-scored counterfactual unblock metadata. | The builder copies score facts from the authoritative report, never calls the scoring engine, and emits no projected score, weight, band, gate, severity, decision, finding, or suppression. Only validated gaps with manifest-verified evidence become claims; non-validated, legacy, expired, invalidated, and unverifiable records remain typed issues. All strings are re-redacted, raw paths and artifact content are excluded, no model prose is accepted, and `lemma run` stdout and `report.v1` are unchanged. | Revisit when explanations gain score/gate/finding/decision/evidence authority, emit numeric counterfactuals, accept ungated prose, expose raw paths, or add a report field; each requires a new task and versioned contract review. |
 
 ## Done
 
