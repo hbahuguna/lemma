@@ -42,6 +42,7 @@ const HELP_OPERATIONAL_COMMANDS = [
   { name: "lemma-report", description: "Print the latest Lemma report" },
   { name: "lemma-abort", description: "Request abort for the active run" },
   { name: "lemma-verify-evidence", description: "Verify evidence manifests and hashes" },
+  { name: "lemma-memory", description: "Inspect Test Memory with read-only status/show/verify/diff commands" },
   { name: "lemma-orchestrate", description: "Run checkpoint-orchestrated assessment with hard gates" },
   { name: "lemma-replay", description: "Replay and diff report determinism/evidence provenance" },
 ] as const;
@@ -330,6 +331,29 @@ export function renderOperationalCommandTemplate(
     return { name: "lemma-abort", description, markdown: frontmatter(description, body), kind: "operational" };
   }
 
+  if (normalized === "lemma-memory") {
+    const description = options.description ?? "Inspect Test Memory with read-only status/show/verify/diff commands";
+    const body = [
+      "Inspect Test Memory for: $ARGUMENTS",
+      "",
+      "## Read-only commands",
+      "```bash",
+      `${cli} memory status --root ${stateRoot}`,
+      `${cli} memory show --root ${stateRoot} [--id <entry-id>]`,
+      `${cli} memory verify --root ${stateRoot} [--scope-json <scope-json>]`,
+      `${cli} memory diff --root ${stateRoot} --baseline <dir-or-log>`,
+      `${cli} memory diff --root ${stateRoot} --report <report.json>`,
+      "```",
+      "",
+      "## Behavior",
+      "- These commands only read and validate `.lemma/memory/` state; they never append, promote, propose, retire, or create evidence.",
+      "- Each command emits one JSON object; exit `0` means clean/equal, `1` means invalid/drift, and `2` means a typed usage/state error.",
+      "- Treat every printed string as redacted; never expose credentials, cookies, authorization headers, private keys, provider tokens, raw evidence paths, or artifact content.",
+      "- Candidates never raise confidence. Do not turn a memory result into a finding, score, gate, severity, or ship decision.",
+    ].join("\n");
+    return { name: "lemma-memory", description, markdown: frontmatter(description, body), kind: "operational" };
+  }
+
   if (normalized === "lemma-orchestrate") {
     const description = options.description ?? "Run checkpoint-orchestrated Lemma assessment with hard gates";
     const body = [
@@ -420,7 +444,8 @@ export function renderLemmaSkillTemplate(options: CommandTemplateOptions = {}): 
     "  - `lemma-demo`: static when no URL, live browser when URL provided.",
     "  - `lemma-security` with a URL adds bounded landing-page runtime evidence (`--no-crawl --check browser.security --check browser.links`), not a full browser regression.",
     "  - Other catalog commands: static intent-driven runs (`Lemma <label> assessment`).",
-    "- Operational commands include status/report/abort/verify-evidence/orchestrate/replay and other management surfaces as available.",
+    "- Operational commands include status/report/abort/verify-evidence/memory/orchestrate/replay and other management surfaces as available.",
+    "- Read-only Test Memory: use `lemma memory status --root <state-root>`, `lemma memory show --root <state-root> [--id <entry-id>]`, `lemma memory verify --root <state-root>`, and `lemma memory diff --root <state-root> --baseline <dir-or-log>`; never write, promote, or mutate memory from a host prompt.",
     "",
     "## Gate checks (required on assessment commands)",
     "- For every assessment command, after planning run: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent \"<Lemma label assessment>\" --plan-only`, then execute with explicit approval: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent \"<Lemma label assessment>\" --approve --approved-by <operator>`.",

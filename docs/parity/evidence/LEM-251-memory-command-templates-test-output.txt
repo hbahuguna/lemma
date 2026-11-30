@@ -1,0 +1,75 @@
+$ pnpm exec vitest run packages/agent/test/memory-command-templates.test.ts packages/adapters/sdk/test/packaging-manifest.test.ts packages/cli/test/cli-install.test.ts packages/adapters/claude-code/test/claude-code-plugin.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/adapters/sdk/test/packaging-manifest.test.ts (2 tests)
+ ✓ packages/agent/test/memory-command-templates.test.ts (3 tests)
+ ✓ packages/adapters/claude-code/test/claude-code-plugin.test.ts (5 tests)
+ ✓ packages/cli/test/cli-install.test.ts (6 tests)
+
+ Test Files  4 passed (4)
+      Tests  16 passed (16)
+
+$ pnpm exec vitest run packages/agent/test/templates.test.ts packages/agent/test/command-catalog-parity.test.ts packages/agent/test/slash-commands/slash-commands.test.ts packages/cli/test/memory-commands.test.ts
+
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+
+ ✓ packages/agent/test/templates.test.ts (5 tests)
+ ✓ packages/agent/test/command-catalog-parity.test.ts (5 tests)
+ ✓ packages/agent/test/slash-commands/slash-commands.test.ts (9 tests)
+ ✓ packages/cli/test/memory-commands.test.ts (9 tests)
+
+ Test Files  4 passed (4)
+      Tests  28 passed (28)
+
+$ pnpm exec eslint packages/agent/src/templates.ts packages/agent/test/memory-command-templates.test.ts packages/agent/test/templates.test.ts packages/cli/test/cli-install.test.ts packages/adapters/claude-code/test/claude-code-plugin.test.ts
+(no output)
+
+$ pnpm --filter @lemma/adapters-sdk typecheck
+$ tsc --noEmit
+# PASS. Pre-existing typecheck failures in unrelated agent, CLI, and Claude Code
+# test files remain out of scope for LEM-251:
+# - agent: legacy test callback/type and missing sendFinal errors
+# - cli: legacy call-signature errors
+# - claude-code: two pre-existing config.mcpServers.lemma narrowing errors
+
+$ pnpm test:e2e
+# Pre-existing LEM-213 stale host-e2e assertions still fail (5 files, 9 tests):
+# 60-catalog/5-operational counts and assay-* descriptor names were not refreshed
+# when earlier cards added operational commands and renamed the catalog. LEM-251
+# adds the eighth operational command but does not expand scope to LEM-213; the
+# new all-host install coverage is in packages/cli/test/cli-install.test.ts.
+
+$ pnpm --filter @lemma/agent build
+$ pnpm --filter @lemma/adapters-sdk build
+$ pnpm --filter @lemma/adapters-claude-code build
+$ pnpm --filter @lemma/cli build
+# All four builds passed.
+
+$ node packages/adapters/claude-code/scripts/generate-plugin.mjs
+Generated packages/adapters/claude-code/plugin and .claude-plugin/marketplace.json
+
+$ pnpm parity:check
+$ node scripts/parity/check.mjs
+manifest coverage summary by asset kind:
+  - check_id: 24
+  - cli_command: 44
+  - fixture: 28
+  - module: 35
+  - persona: 4
+  - plugin_command: 65
+  - plugin_module: 8
+  - release_asset: 9
+  - schema: 9
+  - test_file: 55
+  total: 281
+parity:check PASS
+
+Source review: `/lemma-memory` is rendered from shared `@lemma/agent` templates,
+listed in `HELP_OPERATIONAL_COMMANDS` and the skill template, carried by
+`OPERATIONAL_COMMAND_TEMPLATE_NAMES`, and installed for all five hosts. The
+template exposes only `lemma memory status|show|verify|diff`; it contains no
+append/promote/propose/retire/sweep shell command, no score/gate/finding/severity/
+decision/evidence authority, no raw evidence path, no artifact content, and no
+secret-bearing example. Generated plugin assets remain byte-for-byte identical to
+shared template output.

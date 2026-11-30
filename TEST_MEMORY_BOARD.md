@@ -33,10 +33,11 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-251 is the lowest-numbered ready card after LEM-250.**
+**Next: LEM-252 is the lowest-numbered ready card after LEM-251.**
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
+                  \-> LEM-234 -------------> LEM-251 --------------------------------------------^
                   \-> LEM-232 -------------> LEM-243 -> LEM-244 -> LEM-246
                   \-> LEM-247 -> LEM-248 -> LEM-249
 ```
@@ -45,7 +46,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249, LEM-250 | — |
+| LEM-252 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249, LEM-250, LEM-251 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -116,7 +117,7 @@ Backlog: LEM-230–LEM-253.
 
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Backlog |
+| LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
 
@@ -491,6 +492,19 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Builder is read-only core with no agent import, host SDK, LLM client, or new runtime dependency.
   - [x] Tests use injected clock, temp roots, signed evidence, validated/unvalidated gaps, synthetic secrets, and snapshot assertions.
 - **Evidence:** acceptance 1 file / 6 tests PASS; regression 5 files / 26 tests PASS; schema generation 60 files; targeted ESLint PASS; core build PASS; `pnpm parity:check` PASS. Pre-existing LEM-255 schema/typecheck failures remain out of scope. See `docs/parity/evidence/LEM-250-score-explanation-test-output.txt` and Decision Log `DL56`.
+
+### LEM-251 — Install memory read commands in host command templates
+
+- **Status:** Done
+- **Depends on:** LEM-234
+- **Acceptance test:** `pnpm exec vitest run packages/agent/test/memory-command-templates.test.ts packages/adapters/sdk/test/packaging-manifest.test.ts packages/cli/test/cli-install.test.ts packages/adapters/claude-code/test/claude-code-plugin.test.ts`
+- **Acceptance criteria:**
+  - [x] Shared `@lemma/agent` templates render `lemma-memory` with `status`, `show`, `verify`, and `diff` only.
+  - [x] Help and skill templates list the read surface without append/promote/propose/retire/sweep commands.
+  - [x] All host packaging manifests and installers include the same operational command.
+  - [x] Generated Claude Code plugin assets match shared output byte-for-byte and include `commands/lemma-memory.md`.
+  - [x] Tests prove read-only behavior for all five hosts with no score/gate/finding/decision/evidence authority.
+- **Evidence:** acceptance 4 files / 16 tests PASS; regression 4 files / 28 tests PASS; targeted ESLint PASS; SDK typecheck PASS; agent, SDK, Claude Code adapter, and CLI builds PASS; `pnpm parity:check` PASS. Pre-existing typecheck failures in unrelated agent/CLI/Claude Code test files and LEM-213 stale host-e2e assertions remain out of scope. See `docs/parity/evidence/LEM-251-memory-command-templates-test-output.txt` and Decision Log `DL57`.
 
 ## Definition of Done for Every Card
 

@@ -596,7 +596,7 @@ remain in Backlog until promoted.
 | LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Done |
 | LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Done |
 | LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Done |
-| LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Backlog |
+| LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Backlog |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
 
@@ -4095,6 +4095,24 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 6 tests PASS; regression 5 files / 26 tests PASS; schema generation PASS (60 schemas); targeted ESLint PASS on new/owned files; core build PASS; `pnpm parity:check` PASS. Full `schemas.test.ts` and package typecheck retain pre-existing LEM-255/unrelated failures and are out of scope. Evidence: `docs/parity/evidence/LEM-250-score-explanation-test-output.txt`. Decision Log `DL56`.
 - **Evidence:** `packages/core/src/schemas/score-explanation.ts`, `schemas/memory/score-explanation.v1.schema.json`, `packages/core/src/memory/score-explanation.ts`, `packages/core/test/memory/score-explanation.test.ts`, `docs/parity/evidence/LEM-250-score-explanation-test-output.txt`.
 
+### LEM-251 — Install memory read commands in host command templates
+
+- **Epic:** E31 Host and CI Surface
+- **Priority:** P2
+- **Points:** 3
+- **Depends on:** LEM-234
+- **Status:** Done
+- **Claimed:** 2026-11-30 — lowest-numbered ready card after LEM-250. Acceptance test: `pnpm exec vitest run packages/agent/test/memory-command-templates.test.ts packages/adapters/sdk/test/packaging-manifest.test.ts packages/cli/test/cli-install.test.ts packages/adapters/claude-code/test/claude-code-plugin.test.ts`.
+- **Description:** Add one read-only `/lemma-memory` operational command to the shared host templates and propagate it through packaging manifests, CLI installers, and generated plugin assets. It must expose only the LEM-234 CLI reads: `status`, `show`, `verify`, and `diff`.
+- **Acceptance Criteria:**
+  - [x] Shared `@lemma/agent` templates render `lemma-memory` with all four read commands, one JSON-object contract, redaction guidance, and explicit no-write behavior.
+  - [x] Help and skill templates list the memory read surface without exposing append/promote/propose/retire/sweep commands.
+  - [x] Every host packaging manifest and `lemma install <host>` layout includes the same operational command name.
+  - [x] Generated Claude Code plugin assets remain byte-for-byte identical to shared template output and include `commands/lemma-memory.md`.
+  - [x] Tests prove all five hosts install the read-only template, no write/promote command is installed, and no score/gate/finding/decision/evidence authority is introduced.
+- **Verification:** acceptance 4 files / 16 tests PASS; regression 4 files / 28 tests PASS; targeted ESLint PASS on changed agent/CLI/plugin test and source files; SDK typecheck PASS; agent, SDK, Claude Code adapter, and CLI builds PASS; `pnpm parity:check` PASS. Pre-existing typecheck failures in unrelated agent/CLI/Claude Code test files and LEM-213 stale host-e2e assertions remain out of scope; LEM-251 adds direct all-host install coverage instead. Evidence: `docs/parity/evidence/LEM-251-memory-command-templates-test-output.txt`. Decision Log `DL57`.
+- **Evidence:** `packages/agent/src/templates.ts`, `packages/agent/test/memory-command-templates.test.ts`, `packages/adapters/sdk/src/index.ts`, `packages/cli/src/commands.ts`, `packages/cli/test/cli-install.test.ts`, `packages/adapters/claude-code/plugin/commands/lemma-memory.md`, `docs/parity/evidence/LEM-251-memory-command-templates-test-output.txt`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -4190,6 +4208,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL54 | 2026-11-30 | LEM-248 adds additive `lemma.memory-proposal/v1` and `lemma.memory-proposal-result/v1` contracts and an `@lemma/agent` candidate port. The port parses untrusted model JSON, rejects forbidden authority fields and explicit statuses, delegates schema/redaction/scope/hash/duplicate/append validation to core, writes only `candidate` through `TestMemoryStore.propose()`, and returns typed acceptance/rejection metadata. | The model cannot promote, score, gate, set severity/findings/decisions/suppressions/phase order, create evidence, or write arbitrary `.lemma/` state. Rejections contain reason codes and field paths only. Core owns all validation; the agent port contains no duplicated policy and imports no host SDK or LLM client. | Revisit when the port gains promotion, evidence, or decision authority, or when validation semantics diverge from core; each requires a new task and security review. |
 | DL55 | 2026-11-30 | LEM-249 adds `lemma.summary-citation-result/v1` and a core verifier that admits only opaque citation tokens from validated coverage records whose refs pass manifest, path, signature, and SHA-256 verification. The agent gate withholds rejected model prose before `sendFinal`, manager summary recording, and checkpoint responses. | Model prose with missing, unknown, malformed, secret-bearing, or uncovered claims is never displayed or persisted as verified. Results carry only reason codes, sentence indices, opaque ids, and a redacted digest. Deterministic report/brief output is unchanged. | Revisit when citations gain score/gate/finding/decision/evidence authority, when raw paths or artifact content enter results, or when deterministic summaries are made subject to model citations; each requires a new task and security review. |
 | DL56 | 2026-11-30 | LEM-250 adds additive `lemma.score-explanation/v1`, a read-only core projection of already-computed confidence plus verified coverage and LEM-236 gap/suppression ledgers, with opaque LEM-249-style citation tokens and non-scored counterfactual unblock metadata. | The builder copies score facts from the authoritative report, never calls the scoring engine, and emits no projected score, weight, band, gate, severity, decision, finding, or suppression. Only validated gaps with manifest-verified evidence become claims; non-validated, legacy, expired, invalidated, and unverifiable records remain typed issues. All strings are re-redacted, raw paths and artifact content are excluded, no model prose is accepted, and `lemma run` stdout and `report.v1` are unchanged. | Revisit when explanations gain score/gate/finding/decision/evidence authority, emit numeric counterfactuals, accept ungated prose, expose raw paths, or add a report field; each requires a new task and versioned contract review. |
+| DL57 | 2026-11-30 | LEM-251 adds one additive `/lemma-memory` operational command to shared `@lemma/agent` host templates, all host packaging manifests, CLI installers, and generated plugin assets. It exposes only the read-only LEM-234 `status`, `show`, `verify`, and `diff` commands. | No append, promote, propose, retire, or sweep command is installed. The template carries no score, gate, finding, decision, evidence, or memory-write authority; it states the one-JSON-object contract, exit codes, and redaction requirements. Host manifests remain backward compatible because validation does not pin the operational name list. | Revisit when the command gains mutation, score/gate/finding/decision/evidence authority, raw paths, artifact content, or secret-bearing examples; each requires a new task and security review. |
 
 ## Done
 

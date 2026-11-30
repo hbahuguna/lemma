@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS } from "@lemma/adapters-sdk";
 import { EXIT_CODES } from "@lemma/core";
 
 import { main, type CliIO } from "../src/index.js";
@@ -41,8 +42,8 @@ describe("LEM-107 install command", () => {
       expect(payload.dir).toBe(path.resolve(dir));
       expect(payload.dry_run).toBe(false);
       expect(payload.force).toBe(false);
-      expect(payload.planned).toBe(71); // 60 catalog + 7 operational + 1 skill + 2 plugin assets + 1 launcher
-      expect(payload.written).toBe(71);
+      expect(payload.planned).toBe(72); // 60 catalog + 8 operational + 1 skill + 2 plugin assets + 1 launcher
+      expect(payload.written).toBe(72);
       expect(payload.skipped).toBe(0);
 
       const commandsDir = path.join(dir, ".opencode", "commands");
@@ -57,7 +58,8 @@ describe("LEM-107 install command", () => {
       expect(files).toContain("lemma-verify-evidence.md");
       expect(files).toContain("lemma-orchestrate.md");
       expect(files).toContain("lemma-replay.md");
-      expect(files.length).toBe(67);
+      expect(files).toContain("lemma-memory.md");
+      expect(files.length).toBe(68);
 
       const browser = await readFile(path.join(commandsDir, "lemma-browser.md"), "utf8");
       expect(browser).toContain("Require a reachable `http(s)` URL");
@@ -81,6 +83,21 @@ describe("LEM-107 install command", () => {
       expect(help).not.toContain("lemma browser <URL>");
       const status = await readFile(path.join(commandsDir, "lemma-status.md"), "utf8");
       expect(status).toContain("lemma status --root .lemma");
+      const memory = await readFile(path.join(commandsDir, "lemma-memory.md"), "utf8");
+      expect(memory).toContain("lemma memory status --root .lemma");
+      expect(memory).toContain("lemma memory show --root .lemma [--id <entry-id>]");
+      expect(memory).toContain("lemma memory verify --root .lemma [--scope-json <scope-json>]");
+      expect(memory).toContain("lemma memory diff --root .lemma --baseline <dir-or-log>");
+      expect(memory).toContain("lemma memory diff --root .lemma --report <report.json>");
+      for (const forbidden of [
+        "lemma memory append",
+        "lemma memory promote",
+        "lemma memory propose",
+        "lemma memory retire",
+        "lemma memory sweep",
+      ]) {
+        expect(memory, forbidden).not.toContain(forbidden);
+      }
 
       const skill = await readFile(path.join(dir, ".opencode", "skills", "lemma", "SKILL.md"), "utf8");
       expect(skill).toContain("name: lemma");
@@ -91,6 +108,37 @@ describe("LEM-107 install command", () => {
       expect(launcher).toContain("#!/bin/sh");
       expect(launcher).toContain("exec ");
       expect(launcher).toContain('"$@"');
+    });
+  });
+
+  it("installs the read-only memory command for every supported host", async () => {
+    await withTempDir(async (dir) => {
+      for (const host of HOST_IDS) {
+        const target = path.join(dir, host);
+        const { io, stdout, stderr } = makeIo();
+        const code = await main(["install", host, "--dir", target, "--cli", "lemma"], io);
+        expect(code, host).toBe(EXIT_CODES.pass);
+        expect(stderr, host).toEqual([]);
+        expect(parseSingleJson(stdout).host, host).toBe(host);
+
+        const commandPath = path.join(
+          target,
+          DEFAULT_HOST_INSTALL_LAYOUTS[host].commandsDir,
+          "lemma-memory.md",
+        );
+        const memory = await readFile(commandPath, "utf8");
+        expect(memory, host).toContain("lemma memory status --root .lemma");
+        expect(memory, host).toContain("lemma memory diff --root .lemma --report <report.json>");
+        for (const forbidden of [
+          "lemma memory append",
+          "lemma memory promote",
+          "lemma memory propose",
+          "lemma memory retire",
+          "lemma memory sweep",
+        ]) {
+          expect(memory, `${host}:${forbidden}`).not.toContain(forbidden);
+        }
+      }
     });
   });
 
@@ -136,7 +184,7 @@ describe("LEM-107 install command", () => {
       expect(dryCode).toBe(EXIT_CODES.pass);
       const dryPayload = parseSingleJson(dry.stdout);
       expect(dryPayload.status).toBe("dry_run");
-      expect(dryPayload.written).toBe(71);
+      expect(dryPayload.written).toBe(72);
       expect(dryPayload.skipped).toBe(0);
       await expect(stat(path.join(dir, ".opencode"))).rejects.toBeTruthy();
 
@@ -151,14 +199,14 @@ describe("LEM-107 install command", () => {
       const skipPayload = parseSingleJson(skip.stdout);
       expect(skipPayload.status).toBe("installed");
       expect(skipPayload.written).toBe(0);
-      expect(skipPayload.skipped).toBe(71);
+      expect(skipPayload.skipped).toBe(72);
       expect(await readFile(cmdPath, "utf8")).toBe(before);
 
       const forced = makeIo();
       const forcedCode = await main(["install", "opencode", "--dir", dir, "--force"], forced.io);
       expect(forcedCode).toBe(EXIT_CODES.pass);
       const forcedPayload = parseSingleJson(forced.stdout);
-      expect(forcedPayload.written).toBe(71);
+      expect(forcedPayload.written).toBe(72);
       expect(forcedPayload.skipped).toBe(0);
     });
   });

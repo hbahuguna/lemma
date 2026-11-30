@@ -64,6 +64,8 @@ Rules:
 
 All adapters implement the shared `AgentHost` contract and capability manifest, and must pass the shared conformance kit before being documented as supported.
 
+Shared host command/skill templates include one additive `/lemma-memory` operational command that exposes only `lemma memory status|show|verify|diff` and is propagated through every packaging manifest, installer, and generated plugin asset (LEM-251, DL57). It has no mutation, score, gate, finding, decision, evidence, or memory-write authority.
+
 ## Core modules
 
 | Module | Responsibility |

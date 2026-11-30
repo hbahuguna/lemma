@@ -17,7 +17,8 @@ Use Lemma to run deterministic, evidence-backed quality/release assessments. The
   - `lemma-demo`: static when no URL, live browser when URL provided.
   - `lemma-security` with a URL adds bounded landing-page runtime evidence (`--no-crawl --check browser.security --check browser.links`), not a full browser regression.
   - Other catalog commands: static intent-driven runs (`Lemma <label> assessment`).
-- Operational commands include status/report/abort/verify-evidence/orchestrate/replay and other management surfaces as available.
+- Operational commands include status/report/abort/verify-evidence/memory/orchestrate/replay and other management surfaces as available.
+- Read-only Test Memory: use `lemma memory status --root <state-root>`, `lemma memory show --root <state-root> [--id <entry-id>]`, `lemma memory verify --root <state-root>`, and `lemma memory diff --root <state-root> --baseline <dir-or-log>`; never write, promote, or mutate memory from a host prompt.
 
 ## Gate checks (required on assessment commands)
 - For every assessment command, after planning run: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent "<Lemma label assessment>" --plan-only`, then execute with explicit approval: `lemma orchestrate --target <TARGET_OR_URL> --root <state-root> --intent "<Lemma label assessment>" --approve --approved-by <operator>`.

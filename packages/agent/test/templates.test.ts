@@ -60,7 +60,8 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(help?.markdown).toContain("`/lemma:lemma-browser`");
     expect(help?.markdown).toContain("`/lemma:lemma-security`");
     expect(help?.markdown).toContain("`/lemma:lemma-status`");
-    expect(help?.markdown.match(/^- `\/lemma/gm) ?? []).toHaveLength(67);
+    expect(help?.markdown.match(/^- `\/lemma/gm) ?? []).toHaveLength(68);
+    expect(help?.markdown).toContain("`/lemma:lemma-memory`");
     expect(help?.markdown).toContain("`/lemma:lemma-orchestrate`");
     expect(help?.markdown).toContain("`/lemma:lemma-replay`");
     expect(help?.markdown).not.toContain("lemma plan --target");
@@ -102,6 +103,10 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     const verify = renderOperationalCommandTemplate("assay-verify-evidence", { cli: "lemma", stateRoot: ".lemma" });
     expect(verify.markdown).toContain("lemma verify-evidence --root .lemma");
 
+    const memory = renderOperationalCommandTemplate("assay-memory", { cli: "lemma", stateRoot: ".lemma" });
+    expect(memory.kind).toBe("operational");
+    expect(memory.markdown).toContain("lemma memory status --root .lemma");
+
     const generic = renderOperationalCommandTemplate("assay", { cli: "lemma", personasDir: "./personas", stateRoot: ".lemma" });
     expect(generic.markdown).toContain("shared command builders/catalog");
   });
@@ -117,6 +122,7 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(skill).toContain("`lemma-help`: informational command catalog");
     expect(skill).toContain("desktop, tablet, and mobile viewports via `--mobile-pack`");
     expect(skill).toContain("--no-crawl --check browser.security --check browser.links");
+    expect(skill).toContain("lemma memory status --root <state-root>");
     expect(skill).toContain("lemma orchestrate --target <TARGET_OR_URL>");
     expect(skill).toContain("gate-checked");
     expect(skill).toContain("per-scenario results from `test_plan`");

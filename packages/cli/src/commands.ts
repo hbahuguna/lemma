@@ -87,7 +87,13 @@ import {
 } from "./index-types.js";
 import { createCliCheckpointDriver, readDriverConfig } from "./checkpoint-driver.js";
 import { demoCommand } from "./demo.js";
-import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS, isHostId, type HostId } from "@lemma/adapters-sdk";
+import {
+  DEFAULT_HOST_INSTALL_LAYOUTS,
+  HOST_IDS,
+  OPERATIONAL_COMMAND_TEMPLATE_NAMES,
+  isHostId,
+  type HostId,
+} from "@lemma/adapters-sdk";
 import {
   ASSAY_COMMAND_CATALOG,
   renderAllCatalogCommandTemplates,
@@ -1492,7 +1498,7 @@ export const installCommand: CliCommandHandler = async (argv) => {
       assets.push({ relPath: path.join(layout.commandsDir, `${rendered.name}.md`), content: rendered.markdown });
     }
   }
-  for (const name of ["assay", "assay-status", "assay-report", "assay-abort", "assay-verify-evidence", "assay-orchestrate", "assay-replay"] as const) {
+  for (const name of OPERATIONAL_COMMAND_TEMPLATE_NAMES) {
     const rendered = renderOperationalCommandTemplate(name, templateOpts);
     assets.push({ relPath: path.join(layout.commandsDir, `${rendered.name}.md`), content: rendered.markdown });
   }

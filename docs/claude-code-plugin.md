@@ -48,8 +48,12 @@ example:
 - `/lemma:lemma-report` — last JSON report summary
 - `/lemma:lemma` — general assessment
 
-Use `/lemma:<command>` for all 60 catalog commands plus the five operational
+Use `/lemma:<command>` for all 60 catalog commands plus the eight operational
 commands. Claude Code prefixes every plugin component with `lemma:`.
+
+`/lemma:lemma-memory` is read-only: it exposes `lemma memory status`, `show`,
+`verify`, and `diff` against the configured state root and never appends,
+promotes, or mutates memory (LEM-251, DL57).
 
 `/lemma:lemma-help` is informational only: it prints the command catalog and
 usage examples. It does not create a test plan, inspect source, open a browser,

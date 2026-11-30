@@ -196,6 +196,9 @@ into a project directory using shared templates and packaging manifests (JSON st
 `--dir`/`--root`, `--dry-run`, `--force`). See the published
 [adapter compatibility matrix and host integration docs](./adapters.md) for per-host
 packages, declared capabilities/degradation, install layouts, and verification status.
+The installed command set includes `/lemma-memory`, a read-only wrapper around
+`lemma memory status|show|verify|diff`; no host template installs append,
+promote, or other memory-mutating commands (LEM-251, DL57).
 
 For Claude Code, use the real plugin instead of loose `.claude/` files:
 [`docs/claude-code-plugin.md`](./claude-code-plugin.md) covers local install,
