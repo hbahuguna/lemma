@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-248 is the lowest-numbered ready card after LEM-247.**
+**Next: LEM-249 is the lowest-numbered ready card after LEM-248.**
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -45,7 +45,7 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248 | — |
 
 Backlog: LEM-230–LEM-253.
 
@@ -106,7 +106,7 @@ Backlog: LEM-230–LEM-253.
 | ID | Task | Pri | Pts | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
 | LEM-247 | Compile redacted memory context package for LLM proposals | P1 | 5 | LEM-231, LEM-225, LEM-234 | Done |
-| LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Backlog |
+| LEM-248 | Add candidate-proposal port with core validation gate | P1 | 8 | LEM-233, LEM-247 | Done |
 | LEM-249 | Require evidence citations in LLM-written summaries | P2 | 5 | LEM-248, LEM-235 | Backlog |
 | LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Backlog |
 
@@ -445,6 +445,21 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] Compiler is read-only with no host SDK, LLM client, or new core runtime dependency.
   - [x] Model-bound and redaction/scope/diff regressions still pass with synthetic secrets only.
 - **Evidence:** acceptance 5 files / 18 tests PASS; regression 10 files / 49 tests PASS; schema generation 56 files; targeted ESLint and typecheck PASS; core build PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-247-memory-context-test-output.txt` and Decision Log `DL53`.
+
+### LEM-248 — Add candidate-proposal port with core validation gate
+
+- **Status:** Done
+- **Depends on:** LEM-233, LEM-247
+- **Acceptance test:** `pnpm exec vitest run packages/agent/test/memory-proposal.test.ts`
+- **Acceptance criteria:**
+  - [x] Add versioned proposal/result schemas with generated JSON Schemas and false authority flags.
+  - [x] Accept JSON text or object; reject authority fields and any explicit non-candidate status.
+  - [x] Delegate schema, redaction, scope, hashing, duplicate-id, and append-only persistence to core; never promote or create evidence.
+  - [x] Typed accepted/rejected results carry ids, digests, reason codes, and field paths only.
+  - [x] Invalid schema, scope drift, duplicate id, and tampered memory fail closed without state writes on rejection.
+  - [x] Port is agent-only, exports from `@lemma/agent`, and adds no core dependency or host SDK/LLM client import.
+  - [x] Tests use injected clock, temp roots, and synthetic secrets with no leakage.
+- **Evidence:** acceptance 1 file / 5 tests PASS; regression 6 files / 28 tests PASS; schema generation 58 files; targeted ESLint and typecheck PASS on new/owned files; core and agent builds PASS; `pnpm parity:check` PASS. See `docs/parity/evidence/LEM-248-memory-proposal-test-output.txt` and Decision Log `DL54`.
 
 ## Definition of Done for Every Card
 

@@ -35,6 +35,14 @@ export type { Invocation } from "./command-args.js";
 export { createAgentCheckpointDriver } from "./checkpoint-driver.js";
 export type { AgentCheckpointDriverOptions } from "./checkpoint-driver.js";
 
+export { createMemoryProposalPort } from "./memory-proposal.js";
+export type {
+  MemoryProposalPort,
+  MemoryProposalPortDeps,
+  MemoryProposalPortOptions,
+  MemoryProposalStore,
+} from "./memory-proposal.js";
+
 export {
   ASSAY_COMMAND_CATALOG,
   LEMMA_COMMAND_CATALOG,

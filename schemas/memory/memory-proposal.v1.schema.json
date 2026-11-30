@@ -1,0 +1,672 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/memory-proposal.v1.schema.json",
+  "title": "Lemma LLM memory proposal v1",
+  "$ref": "#/definitions/MemoryProposalV1",
+  "definitions": {
+    "MemoryProposalV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.memory-proposal/v1"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "plan",
+            "test_case",
+            "coverage",
+            "fact",
+            "gap",
+            "suppression",
+            "signature",
+            "selector",
+            "recipe",
+            "checkpoint"
+          ]
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "root_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "build_sha": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viewport": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "persona": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "registry_fingerprint": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "root_hash",
+            "target",
+            "build_sha",
+            "viewport",
+            "persona"
+          ],
+          "additionalProperties": true
+        },
+        "source_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/scope/properties/root_hash"
+              }
+            },
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MemoryProposalV1/properties/source_refs/items"
+          }
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": [
+                "core",
+                "agent",
+                "human"
+              ]
+            },
+            "run_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "actor": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "run_id",
+            "actor",
+            "note"
+          ],
+          "additionalProperties": true
+        },
+        "title": {
+          "$ref": "#/definitions/MemoryProposalV1/properties/id"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "feature_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "test_id": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/coverage/properties/feature_id"
+            },
+            "evidence_paths": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/coverage/properties/feature_id"
+              },
+              "minItems": 1
+            },
+            "finding_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/coverage/properties/feature_id"
+              }
+            },
+            "decision": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/coverage/properties/feature_id"
+            }
+          },
+          "required": [
+            "feature_id",
+            "test_id",
+            "evidence_paths",
+            "finding_ids",
+            "decision"
+          ],
+          "additionalProperties": true
+        },
+        "gap": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "enum": [
+                "blocked",
+                "skipped",
+                "errored",
+                "refused"
+              ]
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 1
+            },
+            "detail": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+            },
+            "unblock_action": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+            },
+            "check_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "reason",
+            "owner",
+            "detail",
+            "unblock_action",
+            "check_id"
+          ],
+          "additionalProperties": true
+        },
+        "suppression": {
+          "type": "object",
+          "properties": {
+            "fingerprint": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+            },
+            "owner": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+            },
+            "reason": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+            },
+            "evidence_paths": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+              },
+              "minItems": 1
+            },
+            "expires_at": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "invalidation_triggers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/gap/properties/owner"
+              }
+            }
+          },
+          "required": [
+            "fingerprint",
+            "owner",
+            "reason",
+            "evidence_paths",
+            "expires_at",
+            "invalidation_triggers"
+          ],
+          "additionalProperties": true
+        },
+        "signature": {
+          "type": "object",
+          "properties": {
+            "fingerprint": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{16,64}$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/signature/properties/title"
+            },
+            "reason": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/signature/properties/title"
+            },
+            "finding_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/signature/properties/title"
+              },
+              "minItems": 1
+            },
+            "evidence_paths": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/signature/properties/title"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "fingerprint",
+            "title",
+            "owner",
+            "reason",
+            "finding_ids",
+            "evidence_paths"
+          ],
+          "additionalProperties": true
+        },
+        "plan_version": {
+          "type": "object",
+          "properties": {
+            "plan_id": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{16}$"
+            },
+            "version": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "previous_version": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "plan_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "intent": {
+              "type": "string",
+              "minLength": 1
+            },
+            "profile": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/plan_version/properties/intent"
+            },
+            "title": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/plan_version/properties/intent"
+            },
+            "scenario_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/plan_version/properties/intent"
+              }
+            },
+            "scenario_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "snapshot": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "plan_id",
+            "version",
+            "previous_version",
+            "plan_digest",
+            "intent",
+            "profile",
+            "title",
+            "scenario_ids",
+            "scenario_count",
+            "snapshot"
+          ],
+          "additionalProperties": true
+        },
+        "selector": {
+          "type": "object",
+          "properties": {
+            "semantic_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "feature_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/MemoryProposalV1/properties/selector/properties/semantic_id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "selector_hint": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/selector/properties/semantic_id"
+            },
+            "origin": {
+              "type": "string",
+              "enum": [
+                "source_stable",
+                "source_heuristic",
+                "approved_fallback"
+              ]
+            },
+            "approval": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "owner": {
+                      "$ref": "#/definitions/MemoryProposalV1/properties/selector/properties/semantic_id"
+                    },
+                    "reason": {
+                      "$ref": "#/definitions/MemoryProposalV1/properties/selector/properties/semantic_id"
+                    },
+                    "evidence_paths": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/MemoryProposalV1/properties/selector/properties/semantic_id"
+                      },
+                      "minItems": 1
+                    },
+                    "expires_at": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "invalidation_triggers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/definitions/MemoryProposalV1/properties/selector/properties/semantic_id"
+                      }
+                    }
+                  },
+                  "required": [
+                    "owner",
+                    "reason",
+                    "evidence_paths",
+                    "expires_at",
+                    "invalidation_triggers"
+                  ],
+                  "additionalProperties": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "semantic_id",
+            "feature_id",
+            "selector_hint",
+            "origin",
+            "approval"
+          ],
+          "additionalProperties": true
+        },
+        "recipe": {
+          "type": "object",
+          "properties": {
+            "semantic_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "feature_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/semantic_id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "route",
+                "button",
+                "input",
+                "select",
+                "toggle",
+                "form",
+                "link",
+                "tab",
+                "accordion",
+                "slider"
+              ]
+            },
+            "route": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "navigate",
+                "click",
+                "fill",
+                "select",
+                "toggle"
+              ]
+            },
+            "selector_hint": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/semantic_id"
+            },
+            "selector_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "selector_origin": {
+              "type": "string",
+              "enum": [
+                "source_stable",
+                "approved_fallback"
+              ]
+            },
+            "approval_entry_id": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/semantic_id"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "step_digest": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/selector_digest"
+            },
+            "value_digest": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/selector_digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source_ref": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/semantic_id"
+                },
+                "line": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                "sha256": {
+                  "$ref": "#/definitions/MemoryProposalV1/properties/recipe/properties/selector_digest"
+                }
+              },
+              "required": [
+                "path",
+                "line",
+                "sha256"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "semantic_id",
+            "feature_id",
+            "kind",
+            "route",
+            "action",
+            "selector_hint",
+            "selector_digest",
+            "selector_origin",
+            "approval_entry_id",
+            "step_digest",
+            "value_digest",
+            "source_ref"
+          ],
+          "additionalProperties": true
+        },
+        "checkpoint": {
+          "type": "object",
+          "properties": {
+            "run_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "route_key": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/checkpoint/properties/run_id"
+            },
+            "viewport_key": {
+              "$ref": "#/definitions/MemoryProposalV1/properties/checkpoint/properties/run_id"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "completed",
+                "interrupted",
+                "not_started",
+                "halted"
+              ]
+            },
+            "seed_digest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "evidence_paths": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MemoryProposalV1/properties/checkpoint/properties/run_id"
+              }
+            },
+            "detail": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "run_id",
+            "route_key",
+            "viewport_key",
+            "status",
+            "seed_digest",
+            "evidence_paths",
+            "detail"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "kind",
+        "scope",
+        "source_refs",
+        "evidence_refs",
+        "provenance",
+        "title",
+        "body"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

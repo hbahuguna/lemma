@@ -1,0 +1,163 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lemma.dev/schemas/memory/memory-proposal-result.v1.schema.json",
+  "title": "Lemma memory proposal result v1",
+  "$ref": "#/definitions/MemoryProposalResultV1",
+  "definitions": {
+    "MemoryProposalResultV1": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "lemma.memory-proposal-result/v1"
+        },
+        "generated_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accepted": {
+          "type": "boolean"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "candidate"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entry_id": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MemoryProposalResultV1/properties/generated_at"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entry_hash": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "proposal_digest": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/MemoryProposalResultV1/properties/entry_hash/anyOf/0"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "invalid_json",
+              "forbidden_authority_field",
+              "schema_invalid",
+              "scope_mismatch",
+              "core_validation_failed",
+              "duplicate_entry",
+              "memory_verification_failed",
+              "proposal_rejected"
+            ]
+          }
+        },
+        "field_paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/MemoryProposalResultV1/properties/generated_at"
+          }
+        },
+        "redacted": {
+          "type": "boolean"
+        },
+        "authority": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "boolean",
+              "const": false
+            },
+            "gate": {
+              "type": "boolean",
+              "const": false
+            },
+            "severity": {
+              "type": "boolean",
+              "const": false
+            },
+            "finding": {
+              "type": "boolean",
+              "const": false
+            },
+            "decision": {
+              "type": "boolean",
+              "const": false
+            },
+            "suppression": {
+              "type": "boolean",
+              "const": false
+            },
+            "promotion": {
+              "type": "boolean",
+              "const": false
+            },
+            "evidence_creation": {
+              "type": "boolean",
+              "const": false
+            },
+            "phase_order": {
+              "type": "boolean",
+              "const": false
+            },
+            "memory_write": {
+              "type": "boolean",
+              "const": false
+            }
+          },
+          "required": [
+            "score",
+            "gate",
+            "severity",
+            "finding",
+            "decision",
+            "suppression",
+            "promotion",
+            "evidence_creation",
+            "phase_order",
+            "memory_write"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "generated_at",
+        "accepted",
+        "status",
+        "entry_id",
+        "entry_hash",
+        "proposal_digest",
+        "reasons",
+        "field_paths",
+        "redacted",
+        "authority"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
