@@ -598,7 +598,7 @@ remain in Backlog until promoted.
 | LEM-250 | Explain score with memory-backed gaps and counterfactuals | P2 | 5 | LEM-236, LEM-249 | Done |
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Done |
-| LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
+| LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Done |
 
 ### E27: Dependency Boundary Conformance
 
@@ -4131,6 +4131,24 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 - **Verification:** acceptance 1 file / 5 tests PASS; regression 38 files / 153 tests PASS with `--testTimeout 20000` (pre-existing 5s contention timeouts in unrelated CLI/replay tests otherwise); targeted ESLint PASS; CLI build PASS; `pnpm parity:check` PASS (281 assets). Evidence: `docs/parity/evidence/LEM-252-ci-confidence-bundle-test-output.txt`. Decision Log `DL58`.
 - **Evidence:** `.github/workflows/ci.yml`, `packages/cli/src/ci-confidence-bundle.ts`, `packages/cli/src/index.ts`, `scripts/ci/verify-confidence-bundle.mjs`, `packages/cli/test/ci-confidence-bundle.test.ts`, `docs/architecture.md`, `docs/adr/0008-test-memory.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-252-ci-confidence-bundle-test-output.txt`.
 
+### LEM-253 — Manual test plan and docs for Test Memory
+
+- **Epic:** E31 Host and CI Surface
+- **Priority:** P2
+- **Points:** 3
+- **Depends on:** LEM-250, LEM-251, LEM-252
+- **Status:** Done
+- **Claimed:** 2026-11-30 — lowest-numbered ready card after LEM-252. Acceptance test: `test -f docs/manual-testing-test-memory.md && rg -q '^# Manual Testing Plan' docs/manual-testing-test-memory.md && rg -q 'lemma memory (status|show|verify|diff|plan diff)' docs/manual-testing-test-memory.md && rg -q 'memory_digest|verify-confidence-bundle.mjs|/lemma-memory' docs/manual-testing-test-memory.md && for f in README.md docs/adr/0008-test-memory.md docs/parity/assay-feature-inventory.md BOARD.md; do rg -q -F 'docs/manual-testing-test-memory.md' "$f" || exit 1; done && pnpm parity:check`.
+- **Description:** Publish a repeatable, read-only manual test plan for the shipped Test Memory surface. Document CLI reads, the installed `/lemma-memory` command, API-only ledgers and explanations, replay/CI verification, redaction/scope, tamper/drift checks, and flows that remain manual-only because they need a browser, model provider, or host runtime.
+- **Acceptance Criteria:**
+  - [x] `docs/manual-testing-test-memory.md` exists with prerequisites, automated acceptance commands, ordered scenarios, expected results, evidence recording, and cleanup.
+  - [x] The plan covers `lemma memory status|show|verify|diff|plan diff`, replay with `memory_digest`, the CI confidence-bundle verifier, and the read-only `/lemma-memory` install surface.
+  - [x] The plan distinguishes safe local exercises from manual-only browser/model/host flows and records `Pass / Fail / Blocked / Degraded-as-expected`.
+  - [x] The plan states the authority boundary: no mutation command is installed, no score/gate/finding/decision/evidence authority, synthetic secrets only, no raw evidence content in summaries.
+  - [x] README, ADR 0008, the parity inventory, and the board evidence link the manual plan; `pnpm parity:check` passes.
+- **Verification:** acceptance link/structure/content checks PASS; `pnpm parity:check` PASS (281 assets). Manual smoke of all pasteable local commands passed; evidence-manifest tamper and invalid memory NDJSON both failed closed. Evidence: `docs/parity/evidence/LEM-253-test-memory-manual-plan-test-output.txt`. Decision Log `DL59`.
+- **Evidence:** `docs/manual-testing-test-memory.md`, `README.md`, `docs/adr/0008-test-memory.md`, `docs/architecture.md`, `docs/cli-and-agent.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-253-test-memory-manual-plan-test-output.txt`.
+
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 
 - **Epic:** E27 Dependency Boundary Conformance
@@ -4228,6 +4246,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL56 | 2026-11-30 | LEM-250 adds additive `lemma.score-explanation/v1`, a read-only core projection of already-computed confidence plus verified coverage and LEM-236 gap/suppression ledgers, with opaque LEM-249-style citation tokens and non-scored counterfactual unblock metadata. | The builder copies score facts from the authoritative report, never calls the scoring engine, and emits no projected score, weight, band, gate, severity, decision, finding, or suppression. Only validated gaps with manifest-verified evidence become claims; non-validated, legacy, expired, invalidated, and unverifiable records remain typed issues. All strings are re-redacted, raw paths and artifact content are excluded, no model prose is accepted, and `lemma run` stdout and `report.v1` are unchanged. | Revisit when explanations gain score/gate/finding/decision/evidence authority, emit numeric counterfactuals, accept ungated prose, expose raw paths, or add a report field; each requires a new task and versioned contract review. |
 | DL57 | 2026-11-30 | LEM-251 adds one additive `/lemma-memory` operational command to shared `@lemma/agent` host templates, all host packaging manifests, CLI installers, and generated plugin assets. It exposes only the read-only LEM-234 `status`, `show`, `verify`, and `diff` commands. | No append, promote, propose, retire, or sweep command is installed. The template carries no score, gate, finding, decision, evidence, or memory-write authority; it states the one-JSON-object contract, exit codes, and redaction requirements. Host manifests remain backward compatible because validation does not pin the operational name list. | Revisit when the command gains mutation, score/gate/finding/decision/evidence authority, raw paths, artifact content, or secret-bearing examples; each requires a new task and security review. |
 | DL58 | 2026-11-30 | LEM-252 adds a CI `confidence-bundle` job and a read-only `lemma.ci.confidence-bundle/v1` verifier. CI builds a frozen, seeded `lemma run` bundle in an isolated root, uploads it, and verifies it through existing `replay`, `verify-evidence`, `memory verify`, and `memory diff` CLI commands. | The verifier consumes only report metadata, manifest hashes, memory digests, and typed exit/result codes. Its one JSON summary emits hashes, reason codes, and logical field paths only; no raw absolute paths, artifact content, model prose, or secrets. It never writes state, sets score/gate/severity/finding/decision/evidence/suppression authority, resumes a run, changes `lemma.report/v1` or `lemma run` stdout, or adds a runtime dependency. Missing, malformed, tampered, and drifted inputs fail closed. The summary is a CI-only versioned contract validated in the verifier, not a new release asset. | Revisit when the verifier gains mutation, resume, score/gate/finding/decision/evidence authority, raw paths or artifact content, or when the bundle layout changes; each requires a new task and security review. |
+| DL59 | 2026-11-30 | LEM-253 publishes `docs/manual-testing-test-memory.md` as the operator plan for the shipped Test Memory surface: CLI reads, installed `/lemma-memory`, API-only ledgers/explanations, replay/CI verification, redaction/scope, tamper/drift, and manual-only browser/model/host flows. | The plan is documentation only. It separates deterministic local checks from capability-dependent checks with `Pass / Fail / Blocked / Degraded-as-expected`, uses synthetic secrets and throwaway roots, records paths and typed results rather than artifact content, and states that no mutation command or score/gate/finding/decision/evidence authority is added. No CLI, core, report, schema, adapter, or CI behavior changed. | Revisit when the manual surface or authority boundary changes, when host/model/browser flows become local deterministic checks, or when secret-handling rules change; each requires a new task and versioned/security review. |
 
 ## Done
 

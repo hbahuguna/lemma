@@ -33,7 +33,7 @@ redacted. Every durable entry is either:
 
 ## Current Focus
 
-**Next: LEM-252 is the lowest-numbered ready card after LEM-251.**
+**Next: no Test Memory cards remain Ready; LEM-253 is Done.**
 
 ```text
 LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM-237 -> LEM-238 -> LEM-239 -> LEM-240 -> LEM-250 -> LEM-253
@@ -46,9 +46,9 @@ LEM-229 -> LEM-230 -> LEM-231 -> LEM-233 -> LEM-234 -> LEM-235 -> LEM-236 -> LEM
 
 | Ready | In Progress | Done | Blockers |
 | --- | --- | --- | --- |
-| LEM-252 | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249, LEM-250, LEM-251 | — |
+| — | — | LEM-229, LEM-230, LEM-231, LEM-232, LEM-233, LEM-234, LEM-235, LEM-236, LEM-237, LEM-238, LEM-239, LEM-240, LEM-241, LEM-242, LEM-243, LEM-244, LEM-245, LEM-246, LEM-247, LEM-248, LEM-249, LEM-250, LEM-251, LEM-252, LEM-253 | — |
 
-Backlog: LEM-230–LEM-253.
+Backlog: none — LEM-230–LEM-253 are Done.
 
 ---
 
@@ -119,7 +119,7 @@ Backlog: LEM-230–LEM-253.
 | --- | --- | --- | --- | --- | --- |
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Done |
-| LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Backlog |
+| LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Done |
 
 ---
 
@@ -518,6 +518,19 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] No mutation, score/gate/finding/decision/evidence authority, report schema change, raw path, artifact content, or secret in output.
   - [x] Deterministic tests cover workflow wiring, clean/tampered/drifted/missing bundles, and no mutation/leakage.
 - **Evidence:** `docs/parity/evidence/LEM-252-ci-confidence-bundle-test-output.txt` (acceptance 1 file / 5 tests PASS; regression 38 files / 153 tests PASS with `--testTimeout 20000`; CLI build, targeted ESLint, and `pnpm parity:check` PASS). Decision Log `DL58`.
+
+### LEM-253 — Manual test plan and docs for Test Memory
+
+- **Status:** Done
+- **Depends on:** LEM-250, LEM-251, LEM-252
+- **Acceptance test:** `test -f docs/manual-testing-test-memory.md && rg -q '^# Manual Testing Plan' docs/manual-testing-test-memory.md && rg -q 'lemma memory (status|show|verify|diff|plan diff)' docs/manual-testing-test-memory.md && rg -q 'memory_digest|verify-confidence-bundle.mjs|/lemma-memory' docs/manual-testing-test-memory.md && for f in README.md docs/adr/0008-test-memory.md docs/parity/assay-feature-inventory.md BOARD.md; do rg -q -F 'docs/manual-testing-test-memory.md' "$f" || exit 1; done && pnpm parity:check`
+- **Acceptance criteria:**
+  - [x] Repeatable manual plan exists with prerequisites, ordered scenarios, expected results, evidence recording, and cleanup.
+  - [x] Covers CLI reads, replay/CI verification, installed `/lemma-memory`, API-only ledgers/explanations, redaction/scope, and tamper/drift checks.
+  - [x] Separates safe local exercises from manual-only browser/model/host flows with explicit status vocabulary.
+  - [x] States no mutation, score/gate/finding/decision/evidence authority and synthetic-secrets-only rule.
+  - [x] README, ADR 0008, parity inventory, and board link the plan; `pnpm parity:check` passes.
+- **Evidence:** `docs/parity/evidence/LEM-253-test-memory-manual-plan-test-output.txt` (acceptance link/structure/content checks PASS; parity:check PASS; manual smoke and tamper/drift smoke PASS). Decision Log `DL59`.
 
 ## Definition of Done for Every Card
 

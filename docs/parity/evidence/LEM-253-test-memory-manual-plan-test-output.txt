@@ -1,0 +1,34 @@
+LEM-253 — Manual test plan and docs for Test Memory
+Date: 2026-11-30
+
+Acceptance command:
+  test -f docs/manual-testing-test-memory.md &&
+  rg -q '^# Manual Testing Plan' docs/manual-testing-test-memory.md &&
+  rg -q 'lemma memory (status|show|verify|diff|plan diff)' docs/manual-testing-test-memory.md &&
+  rg -q 'memory_digest|verify-confidence-bundle.mjs|/lemma-memory' docs/manual-testing-test-memory.md &&
+  for f in README.md docs/adr/0008-test-memory.md docs/parity/assay-feature-inventory.md BOARD.md; do
+    rg -q -F 'docs/manual-testing-test-memory.md' "$f" || exit 1
+  done &&
+  pnpm parity:check
+
+Acceptance result: PASS
+  parity:check reports 281 assets and `parity:check PASS`.
+
+Manual smoke of the pasteable local path:
+  - `lemma --help` emitted one JSON object; exit 0.
+  - `lemma memory status|show|verify` against an empty throwaway root emitted one JSON object each; exit 0.
+  - `lemma memory diff` without `--report`/`--baseline` and `lemma memory show --id missing-entry` failed closed with typed errors; exit 2.
+  - Deterministic `lemma run` on examples/sample-repo with `--no-browser` produced a report with `determinism.proof.memory_digest` = 64-hex SHA-256; exit 0.
+  - `lemma memory status|show|verify|diff --report` against the bundle agreed with the report digest; exit 0.
+  - `lemma replay`, `lemma verify-evidence`, and `scripts/ci/verify-confidence-bundle.mjs` all agreed with the clean bundle; exit 0.
+  - Dry-run install for all five hosts passed; real OpenCode install produced `lemma-memory.md` containing only `status|show|verify|diff`.
+
+Adversarial smoke on disposable copies:
+  - Altered evidence manifest key: `verify-evidence` exit 1 with `tampered: true`, `signature_valid: false`; `replay` exit 1; CI verifier exit 1; verifier summary did not echo the altered key.
+  - Invalid appended memory NDJSON line: `memory verify` exit 1 and `memory diff --report` exit 1.
+
+Verified properties:
+  - Manual plan separates deterministic local checks from manual-only browser/model/host-runtime checks.
+  - Plan records Pass / Fail / Blocked / Degraded-as-expected and evidence paths only.
+  - No real credentials, raw artifact content, raw absolute paths, model prose, or mutation commands are used or emitted.
+  - Documentation only; no CLI, core, report schema, score, gate, finding, decision, evidence, or memory-write behavior changed.

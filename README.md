@@ -168,6 +168,7 @@ docker run --rm lemma-browser --help
 - CLI and agent behavior: [`docs/cli-and-agent.md`](./docs/cli-and-agent.md)
 - Adapter compatibility and install: [`docs/adapters.md`](./docs/adapters.md)
 - Architecture: [`docs/architecture.md`](./docs/architecture.md)
+- Manual Test Memory plan: [`docs/manual-testing-test-memory.md`](./docs/manual-testing-test-memory.md)
 - Work queue and decisions: [`BOARD.md`](./BOARD.md)
 - Parity mapping/evidence: [`docs/parity/assay-feature-inventory.md`](./docs/parity/assay-feature-inventory.md)
 - Contributing: [`CONTRIBUTING.md`](./CONTRIBUTING.md)

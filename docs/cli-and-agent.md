@@ -210,6 +210,7 @@ marketplace registration, the bundled `lemma-*` commands/skill, and the MCP serv
 - Product/invariant contract: [`README.md`](../README.md), [`AGENTS.md`](../AGENTS.md)
 - Work queue and acceptance evidence: [`BOARD.md`](../BOARD.md)
 - Architecture: [`docs/architecture.md`](./architecture.md)
+- Manual Test Memory plan: [`docs/manual-testing-test-memory.md`](./manual-testing-test-memory.md)
 - Parity mapping: [`docs/parity/assay-feature-inventory.md`](./parity/assay-feature-inventory.md)
 - Agent implementation: `packages/agent/src/`
 - CLI implementation: `packages/cli/src/`

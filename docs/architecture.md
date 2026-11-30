@@ -68,6 +68,8 @@ Shared host command/skill templates include one additive `/lemma-memory` operati
 
 CI builds a confidence bundle from a frozen, seeded `lemma run` in an isolated root and verifies it with `scripts/ci/verify-confidence-bundle.mjs` (LEM-252, DL58). The verifier is a read-only CLI consumer: it runs `replay`, `verify-evidence`, `memory verify`, and `memory diff`, then emits one `lemma.ci.confidence-bundle/v1` summary containing hashes, typed reason codes, and logical field paths only. It never writes state, sets score/gate/finding/severity/decision/evidence authority, or exposes raw paths, artifact content, or secrets.
 
+The repeatable operator plan for this surface is [`docs/manual-testing-test-memory.md`](./manual-testing-test-memory.md) (LEM-253, DL59). It keeps local deterministic checks separate from manual-only browser, model, and host-runtime flows and records authority-boundary expectations explicitly.
+
 ## Core modules
 
 | Module | Responsibility |

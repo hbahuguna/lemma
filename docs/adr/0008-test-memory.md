@@ -3,7 +3,7 @@
 - **Status:** Accepted 2026-11-29 — operator sign-off authorizes LEM-229; E26 implementation cards remain in Backlog until promoted
 - **Date:** 2026-11-29
 - **Owners:** LEM-229 (ADR owner), LEM-230–LEM-253 (implementation cards)
-- **Related:** `docs/architecture.md`, `BOARD.md` (E26, DL34), `TEST_MEMORY_BOARD.md`, ADR 0007, LEM-008, LEM-010, LEM-016, LEM-021, LEM-224, LEM-226, LEM-228
+- **Related:** `docs/architecture.md`, `BOARD.md` (E26, DL34), `TEST_MEMORY_BOARD.md`, [`docs/manual-testing-test-memory.md`](../manual-testing-test-memory.md), ADR 0007, LEM-008, LEM-010, LEM-016, LEM-021, LEM-224, LEM-226, LEM-228
 
 ## Context
 
@@ -188,7 +188,7 @@ the orchestrator owns ordering, budget, scoring, and the kill switch.
 | LEM-250 | `pnpm exec vitest run packages/core/test/memory/score-explanation.test.ts` |
 | LEM-251 | `pnpm exec vitest run packages/agent/test/memory-command-templates.test.ts packages/adapters/sdk/test/packaging-manifest.test.ts packages/cli/test/cli-install.test.ts packages/adapters/claude-code/test/claude-code-plugin.test.ts` |
 | LEM-252 | `pnpm --filter @lemma/cli build && pnpm exec vitest run packages/cli/test/ci-confidence-bundle.test.ts` |
-| LEM-253 | Manual plan: `docs/manual-testing-test-memory.md` |
+| LEM-253 | Manual plan: [`docs/manual-testing-test-memory.md`](../manual-testing-test-memory.md); acceptance: `test -f docs/manual-testing-test-memory.md && rg -q '^# Manual Testing Plan' docs/manual-testing-test-memory.md && rg -q 'lemma memory (status|show|verify|diff|plan diff)' docs/manual-testing-test-memory.md && rg -q 'memory_digest|verify-confidence-bundle.mjs|/lemma-memory' docs/manual-testing-test-memory.md && for f in README.md docs/adr/0008-test-memory.md docs/parity/assay-feature-inventory.md BOARD.md; do rg -q -F 'docs/manual-testing-test-memory.md' "$f" || exit 1; done && pnpm parity:check` |
 | LEM-254 | `pnpm exec vitest run packages/core/test/dependency-direction.test.ts packages/core/test/eval-design/eval-design.test.ts packages/pro/test/steered-plan/steered-plan.test.ts` |
 
 Full gate for the epic: `pnpm install && pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm test:parity && pnpm parity:check`.
