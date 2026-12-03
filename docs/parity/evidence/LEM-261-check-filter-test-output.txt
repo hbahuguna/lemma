@@ -1,0 +1,33 @@
+# LEM-261 acceptance evidence — lemma browser honors --check
+
+## Deterministic suite
+
+```
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+ ✓ packages/browser/test/inspection/inspection.test.ts (11 tests) 5344ms
+   ✓ LEM-261 explicit check filters are honored, never silently ignored > keeps the default set when no filter is provided  5253ms
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  17:06:55
+   Duration  8.18s (transform 1.30s, setup 0ms, collect 1.82s, tests 5.34s, environment 0ms, prepare 227ms)
+```
+
+## Real headed verification
+
+```bash
+# Scoped run: --check browser.accessibility is honored
+LEMMA_CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \\
+  node packages/cli/dist/cli.js browser https://the-internet.herokuapp.com/forgot_password \
+  --no-crawl --max-pages 1 --check browser.accessibility --timeout-ms 120000
+# scoped_checks: ["browser.accessibility"]
+# => failed; findings:
+#   medium | Control boundary contrast 1.69:1 fails WCAG AA (3:1 non-text) | #email
+#   medium | text input appears to collect email data without declaring its purpose (WCAG 1.3.5) | #email
+
+# Unknown id: typed error, nonzero exit
+LEMMA_CHROME_PATH="..." node packages/cli/dist/cli.js browser <URL> --check browser.nope
+# => {"ok":false,"error":{"type":"BrowserCheckFilterError","code":"harness_error",
+#     "message":"Unknown browser check(s): browser.nope. Implemented checks: browser.load,
+#     browser.console, browser.network, browser.content, browser.links, browser.security,
+#     browser.accessibility, browser.overflow, browser.focus_order, browser.steps."}} (exit 1)
+```

@@ -78,17 +78,19 @@ describe("LEM-167 browser inspection (browser package)", () => {
     );
   });
 
-  it("treats an invalid check filter as unscoped so interaction coverage is not silently dropped", async () => {
-    const result = await runBrowserInspectionInBrowser({
-      target: "https://example.com",
-      checks: ["browser.does-not-exist"],
-      runId: "run-insp-invalid-filter",
-      options: { noBrowser: true, root: "/tmp" } as any,
-    } as any);
-
-    expect(result.scoped_checks).toContain("browser.steps");
-    expect(result.summary.total).toBeGreaterThan(0);
-    expect(result.status).toBe("blocked");
+  it("rejects an invalid check filter with a typed error so the caller cannot believe a scoped check ran (LEM-261 contract)", async () => {
+    // Previous behavior (silently treated an unknown filter as unscoped) let a
+    // caller request `--check browser.accessibility` and receive the default
+    // set while believing the scoped check had executed. The LEM-261 contract
+    // is a typed BrowserCheckFilterError instead.
+    await expect(
+      runBrowserInspectionInBrowser({
+        target: "https://example.com",
+        checks: ["browser.does-not-exist"],
+        runId: "run-insp-invalid-filter",
+        options: { noBrowser: true, root: "/tmp" } as any,
+      } as any),
+    ).rejects.toMatchObject({ name: "BrowserCheckFilterError", unknownChecks: ["browser.does-not-exist"] });
   });
 
   it("blocks when browser runtime unavailable with explicit blocker and no fabricated screenshot", async () => {
@@ -153,5 +155,56 @@ describe("LEM-167 browser inspection (browser package)", () => {
     expect(deterministicFixPrompt("browser.load")).toBe(deterministicFixPrompt("browser.load"));
     expect(deterministicFixPrompt("browser.console")).toContain("console");
     expect(deterministicFixPrompt("browser.unknown-check").length).toBeGreaterThan(0);
+  });
+});
+
+describe("LEM-261 explicit check filters are honored, never silently ignored", () => {
+  it("runs an implemented check outside the default set (browser.accessibility) and scopes to it", async () => {
+    const result = await runBrowserInspectionInBrowser({
+      target: "https://example.com/forgot_password",
+      checks: ["browser.accessibility"],
+      pageView: fakePageView(),
+      runId: "run-insp-a11y",
+      options: { root: "/tmp" } as any,
+    } as any);
+
+    expect(result.scoped_checks).toEqual(["browser.accessibility"]);
+    expect(result.observations).toHaveLength(1);
+    expect(result.observations[0]?.check_id).toBe("browser.accessibility");
+    expect(String(result.observations[0]?.actual ?? "")).toContain("0 image(s) without alt");
+  });
+
+  it("throws a typed BrowserCheckFilterError for unknown check ids instead of running the defaults", async () => {
+    await expect(
+      runBrowserInspectionInBrowser({
+        target: "https://example.com",
+        checks: ["browser.accessibility", "browser.nope"],
+        pageView: fakePageView(),
+        runId: "run-insp-bad",
+        options: { root: "/tmp" } as any,
+      } as any),
+    ).rejects.toMatchObject({
+      name: "BrowserCheckFilterError",
+      unknownChecks: ["browser.nope"],
+      message: expect.stringContaining("browser.nope"),
+    });
+  });
+
+  it("keeps the default set when no filter is provided", async () => {
+    const result = await runBrowserInspectionInBrowser({
+      target: "https://example.com",
+      pageView: fakePageView(),
+      runId: "run-insp-default",
+      options: { root: "/tmp" } as any,
+    } as any);
+
+    expect(result.scoped_checks).toEqual([
+      "browser.load",
+      "browser.console",
+      "browser.network",
+      "browser.content",
+      "browser.links",
+      "browser.steps",
+    ]);
   });
 });

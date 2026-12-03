@@ -121,41 +121,98 @@ function scopedCheckIds(all: Check[], checks?: string[], scope?: BrowserInspecti
     ...normalizeStringArray(scope?.only),
   ]);
   if (explicit.size === 0) return all;
-  const filtered = all.filter((c) => explicit.has(c.id));
-  // An invalid check filter must never silently produce a run with zero checks
-  // (and therefore no interaction evidence). Treat it as unscoped instead.
-  if (filtered.length === 0) return all;
-  return filtered;
+  // LEM-261: unknown check ids are a typed usage error, never a silent fallback.
+  const unknown = Array.from(explicit).filter((id) => !IMPLEMENTED_BROWSER_CHECKS.has(id));
+  if (unknown.length > 0) throw new BrowserCheckFilterError(unknown);
+  const url = String(((all[0] as any)?.metadata ?? {}).url ?? "");
+  return Array.from(explicit).map((id) => browserCheckStub(id, url));
 }
 
-function defaultBrowserChecks(url: string): Check[] {
-  // default inspection set now includes automated interaction regression (clicks/forms/toggles/scroll/navigation)
-  const ids = [
-    "browser.load",
-    "browser.console",
-    "browser.network",
-    "browser.content",
-    "browser.links",
-    "browser.steps",
-  ];
-  return ids.map((id) => ({
-    id,
-    title: id === "browser.steps" ? "Automated interaction regression (clicks, forms, toggles, scroll, navigation)" : id,
+/**
+ * LEM-261: an explicit `--check` filter naming a check outside the implemented
+ * browser set is a typed usage error, never a silent fallback to the default
+ * set (the previous behavior ran the defaults while the caller believed a
+ * scoped check — for example `browser.accessibility` — had executed).
+ */
+export class BrowserCheckFilterError extends Error {
+  readonly unknownChecks: string[];
+  constructor(unknown: string[]) {
+    super(
+      `Unknown browser check(s): ${unknown.join(", ")}. Implemented checks: ${Array.from(IMPLEMENTED_BROWSER_CHECKS).join(", ")}.`,
+    );
+    this.name = "BrowserCheckFilterError";
+    this.unknownChecks = unknown;
+  }
+}
+
+/** Shared check stub details for every implemented browser check id (LEM-261). */
+const BROWSER_CHECK_DETAILS: Record<string, { title: string; domain: string; intent: string; expected: string }> = {
+  "browser.load": { title: "browser.load", domain: "functional", intent: "Focused browser inspection", expected: "Observable browser behavior captured with evidence" },
+  "browser.console": { title: "browser.console", domain: "functional", intent: "Focused browser inspection", expected: "Observable browser behavior captured with evidence" },
+  "browser.network": { title: "browser.network", domain: "functional", intent: "Focused browser inspection", expected: "Observable browser behavior captured with evidence" },
+  "browser.content": { title: "browser.content", domain: "functional", intent: "Focused browser inspection", expected: "Observable browser behavior captured with evidence" },
+  "browser.links": { title: "browser.links", domain: "functional", intent: "Focused browser inspection", expected: "Observable browser behavior captured with evidence" },
+  "browser.steps": {
+    title: "Automated interaction regression (clicks, forms, toggles, scroll, navigation)",
     domain: "functional",
+    intent: "Automatically exercise interactive UI flows (clicks, form fills/submits, toggles, selects, scrolling, navigation) and record evidence.",
+    expected: "Interactive elements are exercised safely with evidence-backed step results; failures and coverage gaps are reported.",
+  },
+  "browser.security": {
+    title: "Transport, headers, cookies, and forms use safe defaults",
+    domain: "security",
+    intent: "Reduce session theft, mixed-content injection, and clickjacking exposure.",
+    expected: "HTTPS, baseline security headers, secure cookies, and no insecure form targets.",
+  },
+  "browser.accessibility": {
+    title: "Rendered controls expose usable names and structure",
+    domain: "accessibility",
+    intent: "Ensure keyboard and assistive-technology users can identify and operate the page.",
+    expected:
+      "Images have alternatives, form controls have labels, controls have accessible names, IDs are unique, control boundaries meet 3:1 non-text contrast, and personal-data inputs declare their purpose (input type or autocomplete).",
+  },
+  "browser.overflow": {
+    title: "The page does not overflow the mobile viewport",
+    domain: "accessibility",
+    intent: "Catch horizontal scrolling and clipped content on small screens.",
+    expected: "No rendered element extends beyond the mobile viewport width.",
+  },
+  "browser.focus_order": {
+    title: "Keyboard focus order follows the document order",
+    domain: "accessibility",
+    intent: "Keep keyboard and assistive-technology navigation predictable.",
+    expected: "No positive tabindex values disturb the natural focus order.",
+  },
+};
+
+function browserCheckStub(id: string, url: string): Check {
+  const details = BROWSER_CHECK_DETAILS[id] ?? { title: id, domain: "functional", intent: "Focused browser inspection", expected: "Observable browser behavior captured with evidence" };
+  return {
+    id,
+    title: details.title,
+    domain: details.domain,
     kind: "browser",
-    intent: id === "browser.steps"
-      ? "Automatically exercise interactive UI flows (clicks, form fills/submits, toggles, selects, scrolling, navigation) and record evidence."
-      : "Focused browser inspection",
-    expected: id === "browser.steps"
-      ? "Interactive elements are exercised safely with evidence-backed step results; failures and coverage gaps are reported."
-      : "Observable browser behavior captured with evidence",
+    intent: details.intent,
+    expected: details.expected,
     requires: "url",
     persona: "",
     status: "planned",
     evidence: [],
     finding_ids: [],
     metadata: { url },
-  } as unknown as Check));
+  } as unknown as Check;
+}
+
+function defaultBrowserChecks(url: string): Check[] {
+  // default inspection set now includes automated interaction regression (clicks/forms/toggles/scroll/navigation)
+  return [
+    "browser.load",
+    "browser.console",
+    "browser.network",
+    "browser.content",
+    "browser.links",
+    "browser.steps",
+  ].map((id) => browserCheckStub(id, url));
 }
 
 /**

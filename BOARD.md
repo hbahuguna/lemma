@@ -550,7 +550,7 @@ land first.
 | LEM-258 | Stop failing `browser.content` on h1-count for h2-first pages with coherent heading structure | P2 | 3 | LEM-051 | Backlog |
 | LEM-259 | Scope `static.accessibility` markup findings to the assessed route for page-scoped URL targets | P2 | 3 | LEM-030, LEM-028 | Backlog |
 | LEM-260 | Keep the accessibility forms scenario from linking `browser.security` via hint-token collision | P2 | 2 | LEM-216 | Backlog |
-| LEM-261 | Honor explicit `--check` filters outside the default set in `lemma browser` and add the a11y pack to default inspection | P1 | 3 | LEM-053 | Backlog |
+| LEM-261 | Honor explicit `--check` filters in `lemma browser` with a typed error for unknown ids | P1 | 3 | LEM-053 | Done |
 | LEM-262 | Run the three-viewport mobile pack in the `lemma run` flow for accessibility/browser intents | P2 | 3 | LEM-219, LEM-220 | Backlog |
 | LEM-263 | Deterministic CDP page-readiness wait plus a `page_dom_not_ready` gate on DOM-dependent checks | P0 | 5 | LEM-050, LEM-051 | Done |
 
@@ -4272,6 +4272,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL59 | 2026-11-30 | LEM-253 publishes `docs/manual-testing-test-memory.md` as the operator plan for the shipped Test Memory surface: CLI reads, installed `/lemma-memory`, API-only ledgers/explanations, replay/CI verification, redaction/scope, tamper/drift, and manual-only browser/model/host flows. | The plan is documentation only. It separates deterministic local checks from capability-dependent checks with `Pass / Fail / Blocked / Degraded-as-expected`, uses synthetic secrets and throwaway roots, records paths and typed results rather than artifact content, and states that no mutation command or score/gate/finding/decision/evidence authority is added. No CLI, core, report, schema, adapter, or CI behavior changed. | Revisit when the manual surface or authority boundary changes, when host/model/browser flows become local deterministic checks, or when secret-handling rules change; each requires a new task and versioned/security review. |
 | DL60 | 2026-12-03 | `browser.accessibility` enforces WCAG AA 1.3.5 and 1.4.11: an input's purpose is declared by its semantic `type` (`email`/`tel`/`url`) or its `autocomplete` token, and when neither declares it the purpose is inferred from id/name/label keywords so a `type="text"` field named "email" is flagged; control boundary samples below 3:1 are flagged. Accessible-name computation substitutes descendant `<img alt>` text, and landmark duplicates are per-landmark-type, so single unnamed `main`/`footer` pairs no longer produce findings. | The operator's /forgot_password rerun found zero real findings while the email field actually fails 1.3.5 (no `autocomplete="email"`/`type="email"`) and 1.4.11 (1.69:1 boundary); the previous type-only rule could not see the untyped field, and the unnamed-control/duplicate-landmark false positives masked signal. Inference is conservative: only free-text fields with unambiguous email/tel/url keywords are flagged, and any declaration suppresses the finding. | Revisit if inference needs more purposes or label sources; extend `purposeTests`/`purposeDeclaringTypes` with a regression fixture per token. Report noise from `browser.content` h1-count, repo-wide `static.accessibility`, forms-scenario security linking, and desktop-only run viewports is tracked as LEM-258..LEM-262. |
 | DL61 | 2026-12-03 | LEM-263: browser capture waits for a rendered DOM before evaluating the snapshot — a bounded poll (`document.readyState` interactive/complete AND observable title/text) replaces the racy `Page.loadEventFired` wait that could resolve on a stale event — and every capture records `snapshot.pageReadiness`. When a capture records `ready: false` and the DOM is empty (no title, text, links, inputs, images, or controls), DOM-dependent checks (`browser.load`, `content`, `links`, `accessibility`, `overflow`, `focus_order`) return a typed blocked outcome (`page_dom_not_ready`, unblock: longer `--timeout-ms`); they never evaluate an empty capture into findings or passes. Transport/runtime checks (`console`, `network`, `security`) stay evaluable, and views without the readiness marker evaluate as before (backward compatible). | The 11:12 accessibility run captured a mid-parse DOM (empty title/text/links while the later screenshot was fine): `browser.accessibility`, `links`, `overflow`, and `focus_order` empty-passed, hiding the real findings, and `browser.load`/`content` produced false findings; the operator reported it in 2 of the last 4 runs. A bad capture is a harness limitation, not a product defect, and must be a visible gap. | Revisit if a target legitimately renders an empty document; such pages now report blocked with the unblock note instead of an empty-state finding — acceptable because the operator re-run path makes the genuinely-blank case explicit. |
+| DL62 | 2026-12-03 | LEM-261: an explicit `--check`/`--checks` (or scope) filter in `lemma browser` runs exactly the requested implemented checks — including `browser.security`, `browser.accessibility`, `browser.overflow`, and `browser.focus_order`, which sit outside the default inspection set — and an unknown id is a typed `BrowserCheckFilterError` listing the valid ids. This supersedes the LEM-167 fallback that silently treated an invalid filter as unscoped; the regression test for the old fallback behavior was updated to the new contract in the same change. | `lemma browser <URL> --check browser.accessibility` silently ran the default six checks while the caller believed the accessibility check had executed, so the operator's rerun concluded lemma's accessibility checks "have not run". A silent fallback can fabricate believed coverage; a typed error is capability-honest. The default inspection set is unchanged (documented `/lemma-browser` regression contract); scoped reruns are the supported path for the a11y pack. | Revisit if the default `/lemma-browser` set should include the a11y/responsive pack — that changes every default run's scope and needs its own task with an updated default contract. |
 
 ## Done
 
@@ -9585,3 +9586,35 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
     observations, existing fixtures) evaluate exactly as before — backward
     compatible; navigation-failure blocking still fires first.
 - **Verification:** Deterministic suite — **PASS** (`browser-readiness.test.ts` 7/7 including the exact run-167d5f3154 snapshot shape; mobile-pack, accessibility, dynamic-a11y, inspection suites green; `browser-checks.test.ts` shows only the pre-existing environment-flaky "preserves blocked degradation" failure, reproduced identically on clean HEAD). `pnpm build` — PASS. Real headed run `run-53344010fc` (page-scoped accessibility assessment): landing captured populated with `pageReadiness: {"ready":true,"ready_state":"complete","waited_ms":2}` in the evidence snapshot, both real WCAG findings present, no empty passes. Scoped `lemma browser --check browser.accessibility` run `browser-bc1f2cd7` also captured ready. Evidence: `docs/parity/evidence/LEM-263-page-readiness-test-output.txt`.
+
+### LEM-261 — Honor explicit `--check` filters in `lemma browser` with a typed error for unknown ids
+
+- **Epic:** E24 browser detection surface (report-driven hardening)
+- **Priority:** P1
+- **Points:** 3
+- **Depends on:** LEM-053
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `pnpm exec vitest run packages/browser/test/inspection --testTimeout 30000`.
+  Promoted from Backlog because the operator's rerun report explicitly asked
+  for the fix: "lemma browser ignores --check."
+- **Description:** `scopedCheckIds` filtered the requested checks against the
+  six-check default inspection set only; an explicit id outside that set (for
+  example `--check browser.accessibility`) produced an empty intersection and
+  silently fell back to the default set, so the caller believed a scoped check
+  had executed while the default regression ran instead.
+- **Acceptance criteria:**
+  - [x] An explicit `--check`/`--checks` (or scope `checks`/`checkIds`/`only`)
+    filter selects exactly the requested checks from the full implemented set
+    (`browser.load`, `console`, `network`, `content`, `links`, `steps`,
+    `security`, `accessibility`, `overflow`, `focus_order`), using shared stub
+    definitions for the non-default ids; the default set without a filter is
+    unchanged.
+  - [x] An unknown id throws a typed `BrowserCheckFilterError` naming the
+    unknown ids and listing the implemented ones; the CLI surfaces it as the
+    standard machine-readable error payload with a nonzero exit. No silent
+    fallback remains.
+  - [x] The LEM-167 regression asserting the old silently-unscoped fallback is
+    updated in the same change to assert the new typed-error contract, with a
+    comment linking the intentional supersession (see DL62).
+- **Verification:** `inspection.test.ts` — **PASS** (11/11: default set, scoped `browser.accessibility` with evaluated outcome, typed error for unknown ids). Real headed run: `lemma browser <URL> --no-crawl --max-pages 1 --check browser.accessibility` → `scoped_checks: ["browser.accessibility"]`, both real WCAG findings detected on a ready capture; `--check browser.nope` → `{"ok":false,"error":{"type":"BrowserCheckFilterError","message":"Unknown browser check(s): browser.nope. Implemented checks: ..."}}`, exit 1. Evidence: `docs/parity/evidence/LEM-261-check-filter-test-output.txt`.
