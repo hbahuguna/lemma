@@ -18,6 +18,10 @@ jobs:
     name: publish npm packages (provenance)
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'release' }}
+    env:
+      # The secrets context is not valid inside step-level if-conditionals;
+      # expose its presence through env (stringified true/false) instead.
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,11 +37,11 @@ jobs:
       - name: Build
         run: pnpm build
       - name: Publish packages with provenance
-        if: ${{ secrets.NPM_TOKEN != '' }}
+        if: env.HAS_NPM_TOKEN == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
         run: pnpm publish --recursive --no-git-checks --provenance --access public
       - name: Publish skipped (missing NPM_TOKEN)
-        if: ${{ secrets.NPM_TOKEN == '' }}
+        if: env.HAS_NPM_TOKEN != 'true'
         run: echo "NPM_TOKEN not configured; skipping npm publish (provenance-ready workflow)."
