@@ -9,7 +9,7 @@ import {
   type BrowserDispatchResult,
   type Check,
   type CheckOutcome,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import {
   degradeBrowserChecks,

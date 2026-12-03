@@ -5,7 +5,7 @@ import {
   ModelInvocationUnavailableError,
   StateStore,
   deriveCheckpointPlan,
-} from "@lemma/core";
+} from "@testradius/core";
 import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";

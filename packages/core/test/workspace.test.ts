@@ -14,18 +14,18 @@ interface WorkspacePackage {
 }
 
 const workspacePackages: readonly WorkspacePackage[] = [
-  { dir: "packages/core", name: "@lemma/core" },
-  { dir: "packages/agent", name: "@lemma/agent" },
-  { dir: "packages/browser", name: "@lemma/browser" },
-  { dir: "packages/cli", name: "@lemma/cli" },
-  { dir: "packages/cloud", name: "@lemma/cloud" },
-  { dir: "packages/personas", name: "@lemma/personas" },
-  { dir: "packages/adapters/opencode", name: "@lemma/adapters-opencode" },
-  { dir: "packages/adapters/claude-code", name: "@lemma/adapters-claude-code" },
-  { dir: "packages/adapters/codex", name: "@lemma/adapters-codex" },
-  { dir: "packages/adapters/antigravity", name: "@lemma/adapters-antigravity" },
-  { dir: "packages/adapters/cursor", name: "@lemma/adapters-cursor" },
-  { dir: "packages/pro", name: "@lemma/pro" },
+  { dir: "packages/core", name: "@testradius/core" },
+  { dir: "packages/agent", name: "@testradius/agent" },
+  { dir: "packages/browser", name: "@testradius/browser" },
+  { dir: "packages/cli", name: "@testradius/cli" },
+  { dir: "packages/cloud", name: "@testradius/cloud" },
+  { dir: "packages/personas", name: "@testradius/personas" },
+  { dir: "packages/adapters/opencode", name: "@testradius/adapters-opencode" },
+  { dir: "packages/adapters/claude-code", name: "@testradius/adapters-claude-code" },
+  { dir: "packages/adapters/codex", name: "@testradius/adapters-codex" },
+  { dir: "packages/adapters/antigravity", name: "@testradius/adapters-antigravity" },
+  { dir: "packages/adapters/cursor", name: "@testradius/adapters-cursor" },
+  { dir: "packages/pro", name: "@testradius/pro" },
 ];
 
 interface PackageManifest {
@@ -43,7 +43,7 @@ const readManifest = (dir: string): PackageManifest =>
 
 describe("workspace skeleton", () => {
   it("exposes the core package name", () => {
-    expect(PACKAGE_NAME).toBe("@lemma/core");
+    expect(PACKAGE_NAME).toBe("@testradius/core");
   });
 
   it.each(workspacePackages)("ships a buildable shell for $name", ({ dir, name }) => {
@@ -59,7 +59,7 @@ describe("workspace skeleton", () => {
     expect(readRepoFile(`${dir}/src/index.ts`)).toContain(name);
   });
 
-  it("keeps @lemma/core free of workspace dependencies", () => {
+  it("keeps @testradius/core free of workspace dependencies", () => {
     const core = readManifest("packages/core");
     const workspaceDeps = Object.entries(core.dependencies ?? {}).filter(([, version]) =>
       version.startsWith("workspace:"),
@@ -70,19 +70,19 @@ describe("workspace skeleton", () => {
 
   it("keeps the dependency direction one-way", () => {
     const allowedDependencies: Record<string, readonly string[]> = {
-      "@lemma/core": [],
-      "@lemma/agent": ["@lemma/core"],
-      "@lemma/browser": ["@lemma/core"],
-      "@lemma/cloud": ["@lemma/core"],
-      "@lemma/personas": ["@lemma/core"],
-      "@lemma/cli": ["@lemma/adapters-sdk", "@lemma/agent", "@lemma/core"],
-      "@lemma/adapters-sdk": ["@lemma/agent", "@lemma/core"],
-      "@lemma/adapters-opencode": ["@lemma/adapters-sdk", "@lemma/agent"],
-      "@lemma/adapters-claude-code": ["@lemma/adapters-sdk", "@lemma/agent"],
-      "@lemma/adapters-codex": ["@lemma/adapters-sdk", "@lemma/agent"],
-      "@lemma/adapters-antigravity": ["@lemma/adapters-sdk", "@lemma/agent"],
-      "@lemma/adapters-cursor": ["@lemma/adapters-sdk", "@lemma/agent"],
-      "@lemma/pro": ["@lemma/core"],
+      "@testradius/core": [],
+      "@testradius/agent": ["@testradius/core"],
+      "@testradius/browser": ["@testradius/core"],
+      "@testradius/cloud": ["@testradius/core"],
+      "@testradius/personas": ["@testradius/core"],
+      "@testradius/cli": ["@testradius/adapters-sdk", "@testradius/agent", "@testradius/core"],
+      "@testradius/adapters-sdk": ["@testradius/agent", "@testradius/core"],
+      "@testradius/adapters-opencode": ["@testradius/adapters-sdk", "@testradius/agent"],
+      "@testradius/adapters-claude-code": ["@testradius/adapters-sdk", "@testradius/agent"],
+      "@testradius/adapters-codex": ["@testradius/adapters-sdk", "@testradius/agent"],
+      "@testradius/adapters-antigravity": ["@testradius/adapters-sdk", "@testradius/agent"],
+      "@testradius/adapters-cursor": ["@testradius/adapters-sdk", "@testradius/agent"],
+      "@testradius/pro": ["@testradius/core"],
     };
 
     for (const { dir, name } of workspacePackages) {

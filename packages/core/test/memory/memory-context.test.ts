@@ -227,7 +227,7 @@ describe("LEM-247 redacted memory context compilation", () => {
       new URL("../../src/memory/memory-context.ts", import.meta.url),
       "utf8",
     );
-    for (const forbidden of ["@lemma/agent", "@lemma/browser", "playwright", "openai", "fetch("]) {
+    for (const forbidden of ["@testradius/agent", "@testradius/browser", "playwright", "openai", "fetch("]) {
       expect(source).not.toContain(forbidden);
     }
 

@@ -37,7 +37,7 @@ inventory). Current/ported command families include:
 
 - **Core run lifecycle:** `run`, `status`, `report`, `abort`, `prune`
   - `run`: execute an assessment and produce the machine-readable report contract.
-  - `mcp`: start the stdio MCP server (`@lemma/core/mcp`). stdout carries
+  - `mcp`: start the stdio MCP server (`@testradius/core/mcp`). stdout carries
     JSON-RPC protocol lines only; progress goes to stderr. Host plugins launch
     `lemma mcp` rather than importing core directly.
   - `status`/`report`: inspect persisted run/report state.
@@ -60,7 +60,7 @@ machine-readable interfaces rather than scraping human output.
 
 ## Agent loop
 
-`@lemma/agent` (`packages/agent/src/index.ts`) provides a host-neutral,
+`@testradius/agent` (`packages/agent/src/index.ts`) provides a host-neutral,
 deterministic **strict-judge** loop core (`runStrictJudgeLoop`) with injectable
 dependencies (`runHarness`, `askLlm`, optional `progress`/`sendFinal`/hooks).
 
@@ -93,7 +93,7 @@ dependencies (`runHarness`, `askLlm`, optional `progress`/`sendFinal`/hooks).
 
 ## Command catalog and builders
 
-`@lemma/agent` ports host-neutral command argument builders and the canonical
+`@testradius/agent` ports host-neutral command argument builders and the canonical
 slash-command catalog/intent mapping for adapters:
 
 - **Builders (`packages/agent/src/command-args.ts`):** `extractUrl`, `isUrl`,

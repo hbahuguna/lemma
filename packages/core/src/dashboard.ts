@@ -49,7 +49,7 @@ export interface StartDashboardOptions {
   /** Pro license/entitlement context passed to an injected Pro route handler. */
   proLicense?: unknown;
   /**
-   * Pro-only `/plan` handler. Hosts wire `@lemma/pro`'s `handlePlanRoute`;
+   * Pro-only `/plan` handler. Hosts wire `@testradius/pro`'s `handlePlanRoute`;
    * core never imports the Pro package (DL17). Without a handler the route
    * returns `pro_unavailable`.
    */

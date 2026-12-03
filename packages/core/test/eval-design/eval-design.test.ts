@@ -92,7 +92,7 @@ describe("LEM-184 AI evaluation design and review workflows", () => {
     });
   });
 
-  it("requires an injected model-eval port and never falls back to @lemma/pro", async () => {
+  it("requires an injected model-eval port and never falls back to @testradius/pro", async () => {
     await withTempDir(async (root) => {
       await initConfidenceWorkspace({ root, generatedAt: "2026-11-17T00:00:00Z" });
       const workspace = path.join(root, ".confidence");

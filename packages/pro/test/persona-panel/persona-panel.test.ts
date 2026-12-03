@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { lintPersonas } from "@lemma/core";
+import { lintPersonas } from "@testradius/core";
 import {
   DOCUMENTED_PANEL_MAX_SIZE,
   ProUnavailableError,

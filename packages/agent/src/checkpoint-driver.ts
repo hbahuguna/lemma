@@ -10,7 +10,7 @@ import {
   type CheckpointDriver,
   type CheckpointDriverRequest,
   type CheckpointDriverResponse,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import type { AgentDeps } from "./index.js";
 import type { SummaryCitationGate } from "./summary-citations.js";

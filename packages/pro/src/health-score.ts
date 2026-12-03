@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { StateError } from "@lemma/core";
+import { StateError } from "@testradius/core";
 
 import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "./entitlement.js";
 

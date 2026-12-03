@@ -10,7 +10,7 @@ import {
   EvidenceStore,
   TestMemoryStore,
   type TestMemoryEntryInput,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { main, type CliIO } from "../src/index.js";
 

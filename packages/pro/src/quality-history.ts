@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { StateError, atomicWriteJson, ensureDir, now, readJsonFile } from "@lemma/core";
+import { StateError, atomicWriteJson, ensureDir, now, readJsonFile } from "@testradius/core";
 
 // Dashboard (LEM-143) integration is explicitly out of scope for this task (LEM-160)
 // to avoid entangling the Pro tier with the free dashboard. A follow-up task can add

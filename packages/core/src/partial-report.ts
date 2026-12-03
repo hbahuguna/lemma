@@ -41,7 +41,7 @@ function phaseGroups(state: RunStateDomain): PartialReportV1["phases"] {
 
 async function loadBrowserPort(): Promise<BrowserCheckpointPort | null> {
   try {
-    return await import("@lemma/browser") as unknown as BrowserCheckpointPort;
+    return await import("@testradius/browser") as unknown as BrowserCheckpointPort;
   } catch {
     return null;
   }

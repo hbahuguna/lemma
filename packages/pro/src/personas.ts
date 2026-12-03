@@ -11,7 +11,7 @@ import {
   parsePersonaDocument,
   readJsonFile,
   type PersonaLintReport,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "./entitlement.js";
 

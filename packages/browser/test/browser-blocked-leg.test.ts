@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CheckStatus, type Check, type CheckOutcome } from "@lemma/core";
+import { CheckStatus, type Check, type CheckOutcome } from "@testradius/core";
 import { runBrowserChecks } from "../src/index.js";
 
 function makeCheck(id: string): Check {

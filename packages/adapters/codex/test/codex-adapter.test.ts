@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@lemma/agent";
-import { assertAdapterConformance, assertValidHostPackagingManifest } from "@lemma/adapters-sdk";
+import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@testradius/agent";
+import { assertAdapterConformance, assertValidHostPackagingManifest } from "@testradius/adapters-sdk";
 
 import {
   CODEX_ADAPTER_MANIFEST,
@@ -35,7 +35,7 @@ describe("LEM-103 Codex adapter", () => {
     });
 
     expect(CODEX_ADAPTER_MANIFEST.id).toBe("codex");
-    expect(CODEX_ADAPTER_MANIFEST.packageName).toBe("@lemma/adapters-codex");
+    expect(CODEX_ADAPTER_MANIFEST.packageName).toBe("@testradius/adapters-codex");
     expect(CODEX_ADAPTER_MANIFEST.capabilities.tools).toBe(false);
     expect(CODEX_ADAPTER_MANIFEST.capabilities.sessionEvents).toBe(false);
     expect(CODEX_ADAPTER_MANIFEST.capabilities.backgroundTasks).toBe(false);
@@ -52,7 +52,7 @@ describe("LEM-103 Codex adapter", () => {
     expect(registered.commands.length).toBeGreaterThan(0);
   });
 
-  it("maps catalog commands, command pack, and browser prompt/helpers via @lemma/agent primitives", async () => {
+  it("maps catalog commands, command pack, and browser prompt/helpers via @testradius/agent primitives", async () => {
     const descriptors = createCodexCommandDescriptors();
     expect(descriptors).toHaveLength(ASSAY_COMMAND_CATALOG.length);
     expect(descriptors.find((c) => c.name === "assay-browser")).toMatchObject({
@@ -134,7 +134,7 @@ describe("LEM-103 Codex adapter", () => {
 
   it("exports a validated host packaging manifest", () => {
     expect(CODEX_PACKAGING_MANIFEST.host).toBe("codex");
-    expect(CODEX_PACKAGING_MANIFEST.packageName).toBe("@lemma/adapters-codex");
+    expect(CODEX_PACKAGING_MANIFEST.packageName).toBe("@testradius/adapters-codex");
     expect(CODEX_PACKAGING_MANIFEST.layout).toEqual({
       commandsDir: ".codex/commands",
       skillPath: ".codex/skills/lemma/SKILL.md",

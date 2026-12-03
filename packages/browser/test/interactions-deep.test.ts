@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SourceFeature } from "@lemma/core";
+import type { SourceFeature } from "@testradius/core";
 
 import {
   CdpInteractionPage,

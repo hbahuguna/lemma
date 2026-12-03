@@ -1,6 +1,6 @@
 # `.lemma/` project state layout
 
-`lemma` stores durable run and workflow state under `.lemma/` in the target workspace root. Reads and writes go through shared primitives in `@lemma/core/state` (atomic writes, safe reads, directory creation, file locks). Packages must not reimplement these primitives.
+`lemma` stores durable run and workflow state under `.lemma/` in the target workspace root. Reads and writes go through shared primitives in `@testradius/core/state` (atomic writes, safe reads, directory creation, file locks). Packages must not reimplement these primitives.
 
 ## Subdirectories and files
 
@@ -23,10 +23,10 @@
 
 ## Guarantees
 
-- **Atomic writes:** JSON/file updates use `atomicWriteJson` / `atomicWriteFile` from `@lemma/core/state`.
+- **Atomic writes:** JSON/file updates use `atomicWriteJson` / `atomicWriteFile` from `@testradius/core/state`.
 - **Corruption handling:** Corrupt JSON/state is reported as a typed error (`CorruptStateError`/`StateError`) and preserved on disk for inspection. Validation and prune operations never silently delete corrupt state.
 - **Layout validation:** `ProjectState.validateLayout()` / `lemma doctor` report missing or corrupt directories/files as typed validation errors without mutating preserved state.
 
 ## Programmatic API
 
-`@lemma/core` exports `ProjectState` (see `packages/core/src/project-state.ts`) to create, read, validate, and prune layout-managed entries using shared state primitives.
+`@testradius/core` exports `ProjectState` (see `packages/core/src/project-state.ts`) to create, read, validate, and prune layout-managed entries using shared state primitives.

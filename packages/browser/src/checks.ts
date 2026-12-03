@@ -6,7 +6,7 @@ import {
   sanitizeUrl,
   type Check,
   type FindingDraft,
-} from "@lemma/core";
+} from "@testradius/core";
 
 export interface BrowserNavigationResult {
   url: string;

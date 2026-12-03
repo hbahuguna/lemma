@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { CheckStatus, type Check, type CheckOutcome } from "@lemma/core";
+import { CheckStatus, type Check, type CheckOutcome } from "@testradius/core";
 import {
   BrowserUnavailableError,
   resolveBrowserStorageState,

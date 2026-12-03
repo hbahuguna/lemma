@@ -82,7 +82,7 @@ describe("adapter conformance kit and fake host", () => {
       modelInvoke: false,
     });
     const host = createFakeHost({ id: "cursor", capabilities: caps });
-    const manifest = createAdapterManifest("cursor", caps, { packageName: "@lemma/adapters-cursor" });
+    const manifest = createAdapterManifest("cursor", caps, { packageName: "@testradius/adapters-cursor" });
 
     const negotiation = await assertAdapterConformance({ host, manifest });
     expect(typeof host.collectForm).toBe("undefined");

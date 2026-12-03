@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CheckStatus } from "@lemma/core";
+import { CheckStatus } from "@testradius/core";
 import { evaluateBrowserCheck, type BrowserPageView } from "../src/index.js";
 
 const evidenceRefs = {

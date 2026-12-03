@@ -2,7 +2,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { newId, now, parseTimestamp } from "@lemma/core";
+import { newId, now, parseTimestamp } from "@testradius/core";
 
 export const METERING_SCHEMA_VERSION = "quality-harness.metering/v1" as const;
 export const METERING_SCHEMA_INDEX_VERSION = "quality-harness.metering.schemas/v1" as const;

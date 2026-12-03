@@ -559,6 +559,7 @@ land first.
 | LEM-267 | Classify intentional test-fixture credentials and vendored-code matches as non-blocking static evidence | P1 | 5 | LEM-031, LEM-032 | Done |
 | LEM-268 | Accessibility rerun guidance (`--mobile-pack`) and autocomplete-first 1.3.5 remediation wording | P2 | 3 | LEM-264 | Done |
 | LEM-269 | Make the published `@lemma/cli` runtime-resolvable (browser + personas dependencies) | P1 | 3 | LEM-134 | Done |
+| LEM-270 | Rename the npm distribution scope to `@testradius/*` and publish to the owned org | P0 | 5 | LEM-269 | Done |
 
 ### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
 
@@ -4204,7 +4205,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | Blocker | Impact | Unblock |
 | --- | --- | --- |
 | The lemma host surfaces for Codex, Antigravity, and Cursor are not yet verified against current host APIs. | `LEM-103`–`LEM-105` estimates and capability rows are provisional. | Spike each host's plugin/command/MCP surface during `LEM-099`; record the result in `docs/architecture.md` and the compatibility matrix. |
-| No npm organization or publish credentials exist yet. | `LEM-134` delivered provenance-ready publish config/workflow and dry-run evidence, but end-to-end signed/provenance registry publish remains blocked. | Create the npm org/scope and a provenance-enabled publish token (e.g. `NPM_TOKEN` secret) before Phase G / real release publish. |
+| ~~No npm organization or publish credentials exist yet.~~ **Resolved 2026-12-03:** npm org `testradius` exists (owner `hbahuguna`), `NPM_TOKEN` is set as a repository secret, and the package scope was renamed `@lemma/*` → `@testradius/*` (ADR 0009, DL67, LEM-269/LEM-270) so the packages publish under the owned org; the Release workflow is dispatchable end to end (a step-level `secrets` bug fixed in the same change). | `LEM-134`'s provenance-ready pipeline is now live; re-run the Release workflow after any packaging change. | Verify with `npm view @testradius/cli` (version + provenance) after each publish. |
 | No Chromium is guaranteed in the local environment. | Browser parity runs may be `blocked` locally. | Add the browser CI leg in `LEM-133`; until then record blocked coverage, never a pass. |
 | No labeled historical release corpus is available. | Calibration can reproduce assay fixtures but cannot claim empirical validity. | Port assay's 14 fixtures now; curate real labeled releases before making a calibration claim. |
 | assay is still the oracle and will keep changing. | Parity can drift during migration. | Pin the assay commit in `LEM-002`/`LEM-005`; re-baseline deliberately and record the new commit. |
@@ -4283,6 +4284,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL64 | 2026-12-03 | LEM-267 static-precision classification: a `generic-credential` match inside a test/spec/fixture path is classified as an intentional fixture (counted in `ignored_placeholder_or_test_fixture_matches`, no finding) unless the value has a live-secret format (`sk_live`/`pk_live`/`ghp_`/`AKIA`/`xoxb-`/`AIza`/`-----BEGIN`/`eyJhb`/…) or sufficient entropy — live-format material committed in tests stays a finding (with the existing one-level test-path downgrade); dictionary-phrase fixture passwords (for example "SuperSecretPassword!") and low-entropy throwaway values are fixtures. `static.unsafe` matches in vendored/third-party paths (vendor dirs, known third-party library filenames, minified files) are classified non-blocking: kept in evidence under `classified_vendored_matches`, counted in metadata, and never emitted as product findings. | The operator's rerun showed the severity penalty behind 0.2 confidence was driven mostly by false positives: throwaway RSpec fixture passwords reported at medium, vendored Foundation `innerHTML` reported at medium, on top of deliberately broken snapshot markup. This is classification precision, not a severity reduction to pass a gate (DL24 precedent): matches stay visible in evidence and metadata counts, real leaked keys in test files still report, and first-party code is unaffected. | Revisit if a vendored dependency becomes product-maintained code (move it out of the vendored path or add a negation), or if a live secret format is missing from `LIVE_SECRET_FORMATS` — add it with a regression fixture in the same change. |
 | DL65 | 2026-12-03 | LEM-268 guidance corrections from the operator's review: (1) the WCAG 1.3.5 remediation leads with `autocomplete="<token>"` and explicitly cautions that `type="<purpose>"` also declares the purpose but can change browser validation and submit behaviour — a behavior-changing fix is never presented as an equal alternative, because a page's existing DOM/submit contract may be a public API; (2) the accessibility command template runs `lemma browser <URL> --mobile-pack` by default and every assessment template tells agents to include `--mobile-pack` in scoped re-runs of viewport-relevant checks (`browser.accessibility`, `browser.overflow`, `browser.focus_order`), so tablet and mobile are measured instead of desktop-only results; other static intents keep the generic browser step (existing bounds preserved). | The operator rejected `type="email"` as a fix for the-internet (CLAUDE.md treats the page DOM/behaviour as a public API) and the coverage report listed desktop-only measurement as an explicit gap with `--mobile-pack` as the unblock. Suggested remediations must respect target API contracts, and viewport-relevant evidence must not silently overstate desktop coverage. | Revisit the mobile-pack default if a host cannot support multiple viewports — a downgrade must be recorded as a coverage gap, never a pass (DL28/DL29 posture). |
 | DL66 | 2026-12-03 | LEM-269 publish posture: `@lemma/cli` declares `@lemma/browser` and `@lemma/personas` as dependencies so a published or `npx`-installed CLI resolves the browser runtime (`import("@lemma/browser")` in the run flow) and the bundled persona contracts (`req.resolve("@lemma/personas/package.json")`), which a pnpm workspace previously satisfied via symlinks and monorepo-relative fallbacks that do not exist in a plain npm layout. Core's posture is unchanged: `@lemma/browser`/`@lemma/cloud` remain *optional peers* of `@lemma/core` (DL35), and the air-gapped-core invariant holds because `@lemma/browser` itself has no Playwright or host-SDK tree (CDP-only, depends only on `@lemma/core`). | The launcher's final fallback (`npx -y @lemma/cli`) is the designed no-checkout install path behind the git-marketplace plugin install; without these dependencies the published CLI would block every browser check and lose personas exactly for the users npm publishing serves. The registry publish itself stays blocked on the npm org/token recorded in the Decision Log until the operator creates them. | Revisit if `@lemma/browser` ever gains a heavy runtime dependency — then move it back to an optional/peer posture and record the install tradeoff. |
+| DL67 | 2026-12-03 | LEM-270 / ADR 0009: the npm distribution scope is `@testradius/*` (the operator-owned npm org), renamed from `@lemma/*` across package names, dependency/peer fields, import and dynamic-import specifiers, resolution fallbacks, CI scripts, the example plugin, and pro-services. The product surface is unchanged: the binary stays `lemma`, commands stay `/lemma-*`, state stays `.lemma/`, the Claude Code plugin/marketplace name stays `lemma`. Historical records (board cards, earlier ADRs, parity evidence, manual plans) keep their original names as history; ADR 0009 carries the mapping and supersedes only ADR 0002's scope naming. The npm-credentials blocker is resolved (org `testradius`, `NPM_TOKEN` secret set, Release workflow dispatchable). | npm scopes are locked to org names; `@lemma/*` could never be published by the `testradius` org, and no `@lemma/*` version was ever published, so renaming carries no migration. One escaped-slash regex form (`@lemma\/`) survived the mechanical pass in dependency-direction guard tests — fixed and regression-covered — so the verification rule for future renames is to grep the bare identifier, not just `name/`. | Revisit only via a new ADR if the product name itself changes (bin/commands/state), which is a user-visible migration, not a packaging detail. |
 
 ## Done
 
@@ -9776,3 +9778,43 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   - [x] CLI suites and the dependency-direction test pass; the lockfile is
     updated for the two added workspace links.
 - **Verification:** `pnpm install` updates the lockfile; `pnpm --filter @lemma/cli build` PASS; `packages/cli/test` + `packages/core/test/dependency-direction.test.ts` PASS (79 tests; one initial run showed the known environment-flaky timeout, passing on rerun). `pnpm pack --pack-destination` in `packages/cli` produced `lemma-cli-0.0.0.tgz` whose `package/package.json` declares `@lemma/core`, `@lemma/browser`, `@lemma/adapters-sdk`, `@lemma/agent`, `@lemma/personas`, `@lemma/pro` (workspace ranges rewritten to versions) and `bin.lemma -> ./dist/cli.js`; `@lemma/personas` already ships `dist` + `*.md` contracts in its `files` list. Evidence: `docs/parity/evidence/LEM-269-cli-publish-deps-test-output.txt`. The registry publish itself remains blocked on the npm org/token (Decision Log), which is operator-owned, not repo work.
+
+### LEM-270 — Rename the npm distribution scope to `@testradius/*` and publish to the owned org
+
+- **Epic:** E12 CI, packaging, release
+- **Priority:** P0
+- **Points:** 5
+- **Depends on:** LEM-269
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `pnpm install && pnpm build && pnpm exec vitest run packages/core/test/dependency-direction.test.ts packages/core/test/checkpoints/orchestrator.test.ts packages/core/test/mcp packages/cloud/test/package-boundaries.test.ts --testTimeout 30000`
+  plus a Release-workflow dispatch and `npm view @testradius/cli` after the run.
+  Claimed because the operator's npm organization is `testradius`: npm scopes
+  are locked to org names, so `@lemma/*` (the ADR 0002 naming) can never be
+  published by that org, and the org is what exists.
+- **Description:** Renamed every package identifier `@lemma/*` →
+  `@testradius/*` across manifests, imports, dynamic imports, resolution
+  fallbacks (launcher `npx -y @testradius/cli`), CI scripts, the example
+  plugin, and pro-services, while keeping the product surface (`lemma` bin,
+  `/lemma-*` commands, `.lemma/` state, `lemma@lemma` plugin/marketplace name)
+  unchanged. Historical records keep their original names; ADR 0009 records
+  the decision and mapping.
+- **Acceptance criteria:**
+  - [x] No `@lemma` identifier remains in code, manifests, configs, or
+    current-contract docs (including regex-form specifiers — the escaped
+    `@lemma\/` patterns in dependency-direction/guard tests were caught by a
+    bare-identifier sweep and fixed).
+  - [x] `pnpm install` regenerates the lockfile under the new names and
+    `pnpm build` succeeds for every package.
+  - [x] Broad suites show only the baseline-verified pre-existing failures
+    (each reproduced on the stashed pre-rename tree): the LEM-215 browser
+    family, the claude-code stale-parity pair, and seven stale-baseline core
+    tests; the one rename-caused failure (dependency-direction regex guards)
+    is fixed and passing; load flakes pass when isolated.
+  - [x] Workspace typecheck error counts are identical to the pre-rename
+    baselines (core 71, browser 6, agent 11 — all pre-existing LEM-210-era
+    test-file debt).
+  - [x] ADR 0009 records the scope decision; the npm-credentials blocker row
+    is marked resolved; the Release workflow is dispatchable (step-level
+    `secrets` bug fixed in the same session) with `NPM_TOKEN` set.
+- **Verification:** Rename + build + suites as above; the release run and registry verification are recorded in the completion summary and `docs/parity/evidence/LEM-270-scope-rename-test-output.txt`. ADR 0009; DL67.

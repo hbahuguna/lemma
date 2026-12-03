@@ -110,7 +110,7 @@ describe("LEM-212 Claude Code plugin package", () => {
     expect(launcher).toContain("LEMMA_CLI_BIN");
     expect(launcher).toContain("packages/cli/dist/cli.js");
     expect(launcher).toContain("node_modules/.bin/lemma");
-    expect(launcher).toContain("npx -y @lemma/cli");
+    expect(launcher).toContain("npx -y @testradius/cli");
     expect((await stat(path.join(pluginRoot, "bin/lemma"))).mode & 0o111).not.toBe(0);
   });
 

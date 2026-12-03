@@ -1,4 +1,4 @@
-import { ProjectState, runContinuous } from "@lemma/core";
+import { ProjectState, runContinuous } from "@testradius/core";
 import { promises as fs } from "node:fs";
 import { accessSync, constants as fsConstants, lstatSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -76,7 +76,7 @@ import {
   type RunProgressV1,
   type RunStateDomain,
   type TestMemoryEntryV1,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import {
   CliUsageError,
@@ -93,13 +93,13 @@ import {
   OPERATIONAL_COMMAND_TEMPLATE_NAMES,
   isHostId,
   type HostId,
-} from "@lemma/adapters-sdk";
+} from "@testradius/adapters-sdk";
 import {
   ASSAY_COMMAND_CATALOG,
   renderAllCatalogCommandTemplates,
   renderLemmaSkillTemplate,
   renderOperationalCommandTemplate,
-} from "@lemma/agent";
+} from "@testradius/agent";
 import {
   ProUnavailableError,
   compareRevisions,
@@ -111,7 +111,7 @@ import {
   runModelEval,
   runPropertyProof,
   runSpecialistCommand,
-} from "@lemma/pro";
+} from "@testradius/pro";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -1065,7 +1065,7 @@ function bundledPersonasDir(): string | null {
   // 1) Installed package resolution (production installs)
   try {
     const req = createRequire(import.meta.url);
-    const pkgJson = req.resolve("@lemma/personas/package.json");
+    const pkgJson = req.resolve("@testradius/personas/package.json");
     const dir = tryDir(path.dirname(pkgJson));
     if (dir) return dir;
   } catch {
@@ -1155,7 +1155,7 @@ export const personasCommand: CliCommandHandler = async (argv) => {
   }
 
   if (action === "lint") {
-    const { buildRegistry } = await import("@lemma/core");
+    const { buildRegistry } = await import("@testradius/core");
     const registry = await buildRegistry({ root });
     const result = await lintPersonas(personasDir, registry.ids()) as unknown as Record<string, unknown>;
     result.root = root;

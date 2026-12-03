@@ -8,7 +8,7 @@ import {
   ensureDir,
   now,
   readJsonFile,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { requireProLicense, type ProLicenseContext } from "./entitlement.js";
 

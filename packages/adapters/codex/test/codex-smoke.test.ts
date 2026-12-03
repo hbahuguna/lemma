@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@lemma/agent";
-import { assertAdapterConformance, assertValidHostPackagingManifest } from "@lemma/adapters-sdk";
+import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@testradius/agent";
+import { assertAdapterConformance, assertValidHostPackagingManifest } from "@testradius/adapters-sdk";
 import { main as cliMain, type CliIO } from "../../../cli/src/index.js";
 
 import {

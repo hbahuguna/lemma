@@ -10,7 +10,7 @@ import {
   readJsonFile,
   redactUnknown,
   sha256Bytes,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { requireProLicense, type ProLicenseContext } from "./entitlement.js";
 

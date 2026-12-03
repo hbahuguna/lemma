@@ -253,7 +253,7 @@ export interface CheckpointRunOptions {
 }
 
 /**
- * Owns the checkpoint sequence. Ports are injected so @lemma/core stays free
+ * Owns the checkpoint sequence. Ports are injected so @testradius/core stays free
  * of host SDKs, LLM clients, and process execution.
  */
 export class CheckpointOrchestrator {

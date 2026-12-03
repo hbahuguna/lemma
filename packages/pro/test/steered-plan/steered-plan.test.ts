@@ -5,8 +5,8 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { StateStore, startDashboard } from "@lemma/core";
-import type { DashboardPlanRouteHandler } from "@lemma/core/dashboard";
+import { StateStore, startDashboard } from "@testradius/core";
+import type { DashboardPlanRouteHandler } from "@testradius/core/dashboard";
 import {
   ProUnavailableError,
   STEERED_PLAN_SCHEMA_VERSION,

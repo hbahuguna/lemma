@@ -1,15 +1,15 @@
 /**
- * @lemma/cli — Machine-first lemma CLI.
+ * @testradius/cli — Machine-first lemma CLI.
  *
  * See docs/architecture.md for the package graph and dependency direction.
  */
-import { EXIT_CODES, type ExitCode } from "@lemma/core";
+import { EXIT_CODES, type ExitCode } from "@testradius/core";
 
 import { emitError, writeJsonStdout, type CliIO } from "./errors.js";
 import { coreCommandSpecs } from "./commands.js";
 import { CliUsageError, type CliCommandSpec } from "./index-types.js";
 
-export const PACKAGE_NAME = "@lemma/cli" as const;
+export const PACKAGE_NAME = "@testradius/cli" as const;
 export const CLI_NAME = "lemma" as const;
 export const CLI_VERSION = "0.0.0" as const;
 

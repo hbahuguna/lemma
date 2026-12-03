@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { parseTimestamp } from "@lemma/core";
+import { parseTimestamp } from "@testradius/core";
 
 export const QUOTA_SCHEMA_VERSION = "quality-harness.quota/v1" as const;
 export const PLAN_SCHEMA_VERSION = "quality-harness.quota-plan/v1" as const;

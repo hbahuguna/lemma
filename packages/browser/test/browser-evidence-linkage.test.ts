@@ -17,7 +17,7 @@ import {
   type Check,
   type CheckOutcome,
   type RunStateDomain,
-} from "@lemma/core";
+} from "@testradius/core";
 import { runBrowserChecks } from "../src/index.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));

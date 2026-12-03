@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { EXIT_CODES } from "@lemma/core";
+import { EXIT_CODES } from "@testradius/core";
 
 import { main, type CliIO } from "../src/index.js";
 

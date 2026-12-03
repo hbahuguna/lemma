@@ -4,7 +4,7 @@ import os from "node:os";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { lintPersonas, loadPersonas, parseFrontmatter, readPersonaDocument } from "@lemma/core";
+import { lintPersonas, loadPersonas, parseFrontmatter, readPersonaDocument } from "@testradius/core";
 
 import {
   ManagerSession,

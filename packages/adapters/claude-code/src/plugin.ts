@@ -1,7 +1,7 @@
 /**
  * Claude Code plugin packaging assets.
  *
- * The command and skill bodies are generated from the shared @lemma/agent
+ * The command and skill bodies are generated from the shared @testradius/agent
  * templates, so the plugin is a generated artifact rather than a second copy
  * of the product surface. The launcher resolves the CLI at runtime; no plugin
  * file stores a checkout path.
@@ -12,8 +12,8 @@ import {
   renderLemmaSkillTemplate,
   renderOperationalCommandTemplate,
   type CommandTemplateOptions,
-} from "@lemma/agent";
-import { OPERATIONAL_COMMAND_TEMPLATE_NAMES, SKILL_TEMPLATE_NAME } from "@lemma/adapters-sdk";
+} from "@testradius/agent";
+import { OPERATIONAL_COMMAND_TEMPLATE_NAMES, SKILL_TEMPLATE_NAME } from "@testradius/adapters-sdk";
 
 export const CLAUDE_CODE_PLUGIN_NAME = "lemma" as const;
 export const CLAUDE_CODE_PLUGIN_VERSION = "0.0.0" as const;
@@ -61,17 +61,17 @@ if [ -n "$repo_root" ] && [ -f "$repo_root/packages/cli/dist/cli.js" ]; then
   exec node "$repo_root/packages/cli/dist/cli.js" "$@"
 fi
 
-# 2. Project-local install of @lemma/cli.
+# 2. Project-local install of @testradius/cli.
 if [ -x "./node_modules/.bin/lemma" ]; then
   exec "./node_modules/.bin/lemma" "$@"
 fi
 
 # 3. Published package (available once npm publish is unblocked).
 if command -v npx >/dev/null 2>&1; then
-  exec npx -y @lemma/cli "$@"
+  exec npx -y @testradius/cli "$@"
 fi
 
-printf '%s\\n' "lemma CLI not found: build @lemma/cli, install @lemma/cli in this project, or set LEMMA_CLI_BIN" >&2
+printf '%s\\n' "lemma CLI not found: build @testradius/cli, install @testradius/cli in this project, or set LEMMA_CLI_BIN" >&2
 exit 1
 `;
 

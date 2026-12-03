@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { newId, now, parseTimestamp } from "@lemma/core";
+import { newId, now, parseTimestamp } from "@testradius/core";
 
 export const AUTH_SCHEMA = "quality-harness.auth/v1" as const;
 export const AUDIT_SCHEMA = "quality-harness.auth.audit/v1" as const;

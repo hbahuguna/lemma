@@ -19,12 +19,12 @@ describe("LEM-108 host packaging manifest contract", () => {
     for (const host of HOST_IDS) {
       const manifest = createHostPackagingManifest({
         host,
-        packageName: `@lemma/adapters-${host}`,
+        packageName: `@testradius/adapters-${host}`,
         catalogCommandNames: catalogNames,
       });
       expect(manifest.schemaVersion).toBe(HOST_PACKAGING_SCHEMA_VERSION);
       expect(manifest.host).toBe(host);
-      expect(manifest.packageName).toBe(`@lemma/adapters-${host}`);
+      expect(manifest.packageName).toBe(`@testradius/adapters-${host}`);
       expect(manifest.layout).toEqual(DEFAULT_HOST_INSTALL_LAYOUTS[host]);
       expect(manifest.commands.catalogCount).toBe(60);
       expect(manifest.commands.catalogNames).toEqual(catalogNames);
@@ -54,7 +54,7 @@ describe("LEM-108 host packaging manifest contract", () => {
   it("rejects invalid or inconsistent manifests", () => {
     const valid = createHostPackagingManifest({
       host: "cursor",
-      packageName: "@lemma/adapters-cursor",
+      packageName: "@testradius/adapters-cursor",
       catalogCommandNames: catalogNames,
     });
     expect(validateHostPackagingManifest(null).ok).toBe(false);

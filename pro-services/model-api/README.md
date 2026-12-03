@@ -12,7 +12,7 @@ OpenAI-compatible `POST /v1/chat/completions` service for lemma's Pro tier.
 
 - **Licensing:** Unlicensed invocation returns `ProUnavailableError` (no Pro capability execution without a valid Pro entitlement; reuses LEM-114/LEM-117 entitlement contracts).
 - **Authorization:** Requests must present valid API credentials (Bearer token / `x-api-key`). Unauthorized requests are rejected with a typed error (`ModelApiUnauthorizedError`) **before inference**.
-- **Metering:** Each completion request is metered through the existing metering envelope (LEM-113) via `@lemma/cloud/metering` (`MeteringEmitter`), emitting a schema-validated envelope event to the configured sink.
+- **Metering:** Each completion request is metered through the existing metering envelope (LEM-113) via `@testradius/cloud/metering` (`MeteringEmitter`), emitting a schema-validated envelope event to the configured sink.
 
 ## Training data provenance
 

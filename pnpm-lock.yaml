@@ -47,49 +47,49 @@ importers:
 
   packages/adapters/antigravity:
     dependencies:
-      '@lemma/adapters-sdk':
+      '@testradius/adapters-sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@lemma/agent':
+      '@testradius/agent':
         specifier: workspace:*
         version: link:../../agent
 
   packages/adapters/claude-code:
     dependencies:
-      '@lemma/adapters-sdk':
+      '@testradius/adapters-sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@lemma/agent':
+      '@testradius/agent':
         specifier: workspace:*
         version: link:../../agent
 
   packages/adapters/codex:
     dependencies:
-      '@lemma/adapters-sdk':
+      '@testradius/adapters-sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@lemma/agent':
+      '@testradius/agent':
         specifier: workspace:*
         version: link:../../agent
 
   packages/adapters/cursor:
     dependencies:
-      '@lemma/adapters-sdk':
+      '@testradius/adapters-sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@lemma/agent':
+      '@testradius/agent':
         specifier: workspace:*
         version: link:../../agent
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../../core
 
   packages/adapters/opencode:
     dependencies:
-      '@lemma/adapters-sdk':
+      '@testradius/adapters-sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@lemma/agent':
+      '@testradius/agent':
         specifier: workspace:*
         version: link:../../agent
 
@@ -97,52 +97,52 @@ importers:
 
   packages/agent:
     dependencies:
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../core
-      '@lemma/pro':
+      '@testradius/pro':
         specifier: workspace:*
         version: link:../pro
 
   packages/browser:
     dependencies:
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../core
 
   packages/cli:
     dependencies:
-      '@lemma/adapters-sdk':
+      '@testradius/adapters-sdk':
         specifier: workspace:*
         version: link:../adapters/sdk
-      '@lemma/agent':
+      '@testradius/agent':
         specifier: workspace:*
         version: link:../agent
-      '@lemma/browser':
+      '@testradius/browser':
         specifier: workspace:*
         version: link:../browser
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../core
-      '@lemma/personas':
+      '@testradius/personas':
         specifier: workspace:*
         version: link:../personas
-      '@lemma/pro':
+      '@testradius/pro':
         specifier: workspace:*
         version: link:../pro
 
   packages/cloud:
     dependencies:
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../core
 
   packages/core:
     dependencies:
-      '@lemma/browser':
+      '@testradius/browser':
         specifier: workspace:*
         version: link:../browser
-      '@lemma/cloud':
+      '@testradius/cloud':
         specifier: workspace:*
         version: link:../cloud
       zod:
@@ -161,16 +161,16 @@ importers:
 
   packages/personas:
     dependencies:
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../core
 
   packages/pro:
     dependencies:
-      '@lemma/cloud':
+      '@testradius/cloud':
         specifier: workspace:*
         version: link:../cloud
-      '@lemma/core':
+      '@testradius/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

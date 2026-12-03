@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CheckStatus, dispatchWithBrowserAdapter, type BrowserAdapterCapabilities, type Check } from "@lemma/core";
+import { CheckStatus, dispatchWithBrowserAdapter, type BrowserAdapterCapabilities, type Check } from "@testradius/core";
 import { VibiumBrowserAdapter, createVibiumBrowserAdapter } from "../../src/index.js";
 
 function makeCheck(id: string): Check {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { discoverInteractionPlan } from "../src/interactions.js";
-import type { SourceFeature } from "@lemma/core";
+import type { SourceFeature } from "@testradius/core";
 
 const features: SourceFeature[] = [
   { id: "route-dashboard", kind: "route", label: "/dashboard", selector_hint: "", route_hint: "/dashboard", source: { path: "src/App.tsx", line: 2 } },

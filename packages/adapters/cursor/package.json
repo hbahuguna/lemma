@@ -1,5 +1,5 @@
 {
-  "name": "@lemma/adapters-cursor",
+  "name": "@testradius/adapters-cursor",
   "version": "0.0.0",
   "private": false,
   "type": "module",
@@ -23,9 +23,9 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@lemma/adapters-sdk": "workspace:*",
-    "@lemma/agent": "workspace:*",
-    "@lemma/core": "workspace:*"
+    "@testradius/adapters-sdk": "workspace:*",
+    "@testradius/agent": "workspace:*",
+    "@testradius/core": "workspace:*"
   },
   "engines": {
     "node": ">=20"

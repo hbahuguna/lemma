@@ -77,7 +77,7 @@ export interface RunEvalExecuteParams {
   modelConfig?: Record<string, unknown> | null;
   recordedAt?: string;
   /**
-   * Required LEM-163 model-eval port. The host wires `@lemma/pro`'s
+   * Required LEM-163 model-eval port. The host wires `@testradius/pro`'s
    * `runModelEval` explicitly; core never imports the Pro package (DL17).
    */
   runModelEval: (options: any) => Promise<any>;
@@ -256,7 +256,7 @@ export async function runEvalExecute(params: RunEvalExecuteParams): Promise<Eval
   }
 
   if (typeof params.runModelEval !== "function") {
-    throw new StateError("LEM-163 runModelEval port is required; wire @lemma/pro explicitly");
+    throw new StateError("LEM-163 runModelEval port is required; wire @testradius/pro explicitly");
   }
   const runner = params.runModelEval;
 

@@ -211,7 +211,7 @@ export function createDefaultPhaseHandlers(options: DefaultPhaseHandlersOptions 
       if (browserIndexes.length > 0) {
         if (!noBrowser && target?.kind === "url" && typeof target.resolved === "string") {
           try {
-            const mod = await import("@lemma/browser");
+            const mod = await import("@testradius/browser");
             const browserChecks = browserIndexes.map((i) => ctx.state.checks[i] as any);
             const byId = new Map(browserChecks.map((c: any) => [c.id, c]));
             await mod.runBrowserChecks({

@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@lemma/pro" as const;
+export const PACKAGE_NAME = "@testradius/pro" as const;
 
 export {
   PRO_ENTITLEMENT_SCHEMA_VERSIONS,

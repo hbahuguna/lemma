@@ -13,7 +13,7 @@ import {
   type CheckpointDefinition,
   type CheckpointDriverRequest,
   type TestMemoryEntryInput,
-} from "@lemma/core";
+} from "@testradius/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -389,7 +389,7 @@ describe("LEM-249 evidence citations in LLM summaries", () => {
       new URL("../../core/src/memory/summary-citations.ts", import.meta.url),
       "utf8",
     );
-    expect(coreSource).not.toContain("@lemma/agent");
+    expect(coreSource).not.toContain("@testradius/agent");
     expect(coreSource).not.toContain("playwright");
     expect(coreSource).not.toContain("askLlm");
   });

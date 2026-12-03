@@ -6,7 +6,7 @@
  * no partial execution.
  */
 
-import { HarnessError } from "@lemma/core";
+import { HarnessError } from "@testradius/core";
 
 export const PRO_LEARN_MORE_URL = "https://lemma.dev/pro" as const;
 export const PRO_UNAVAILABLE_CODE = "pro_unavailable" as const;

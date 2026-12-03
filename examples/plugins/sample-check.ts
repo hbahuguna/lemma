@@ -11,7 +11,7 @@ import {
   CheckStatus,
   definePlugin,
   type PluginContext,
-} from "@lemma/core";
+} from "@testradius/core";
 
 export const DEFINITION = {
   id: "example.package_metadata",

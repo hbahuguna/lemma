@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EXIT_CODES, HarnessError, PolicyThresholdError } from "@lemma/core";
+import { EXIT_CODES, HarnessError, PolicyThresholdError } from "@testradius/core";
 
 import {
   CLI_NAME,

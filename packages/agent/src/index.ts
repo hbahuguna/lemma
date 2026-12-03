@@ -1,5 +1,5 @@
 /**
- * @lemma/agent — Host-neutral agent loop and command catalog.
+ * @testradius/agent — Host-neutral agent loop and command catalog.
  *
  * LEM-086: strict-judge loop core (cap 7, allowlist, dedupe).
  * LEM-087: persisted agent state and in-session resume.
@@ -12,14 +12,14 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import { atomicWriteJson, ensureDir, readJsonFile } from "@lemma/core";
+import { atomicWriteJson, ensureDir, readJsonFile } from "@testradius/core";
 
 import { browserInvocation, browserViewportOptions, demoInvocation, rejectForbiddenModelCommandArgs, FORBIDDEN_MODEL_COMMAND_FLAGS, findForbiddenModelCommandFlags } from "./command-args.js";
 import { validateDecisionBounds } from "./decision-schema.js";
 import { formatHelpMessage, isSlashCommand, routeSlashCommand } from "./slash-commands.js";
 import { applySummaryCitationGate, type SummaryCitationGate } from "./summary-citations.js";
 
-export const PACKAGE_NAME = "@lemma/agent" as const;
+export const PACKAGE_NAME = "@testradius/agent" as const;
 
 export {
   SUBCOMMANDS,
@@ -970,7 +970,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     const lemmaReview = (d as any).lemma_review === true;
     if (lemmaReview) {
       try {
-        const { runReview } = await import("@lemma/core");
+        const { runReview } = await import("@testradius/core");
         const runId = (d as any).review_run_id || String(state.runSummaries[state.runSummaries.length - 1] || "");
         const reviewer = (d as any).review_reviewer || "independent-reviewer";
         const result = await runReview({ runId, reviewer, root: cwd || process.cwd() } as any);
@@ -988,7 +988,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     const lemmaUpgrade = (d as any).lemma_upgrade === true;
     if (lemmaUpgrade) {
       try {
-        const { runUpgrade } = await import("@lemma/core");
+        const { runUpgrade } = await import("@testradius/core");
         const result = await runUpgrade({
           root: cwd || process.cwd(),
           source: { kind: ((d as any).upgrade_kind || "manual") as any },
@@ -1008,7 +1008,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     const lemmaTests = (d as any).lemma_tests === true;
     if (lemmaTests) {
       try {
-        const { manageTests } = await import("@lemma/core");
+        const { manageTests } = await import("@testradius/core");
         await manageTests({
           action: (d as any).tests_action || "list",
           ...((d as any).tests_format ? { format: (d as any).tests_format } : {}),
@@ -1032,7 +1032,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
         const source = (d as any).generate_source || "page";
         const maxTests = (d as any).generate_max_tests;
         const url = (d as any).generate_url;
-        const { runGenerate } = await import("@lemma/core");
+        const { runGenerate } = await import("@testradius/core");
         const result = await runGenerate({ source, root: cwd || process.cwd(), ...(url ? { scope: { url } } : {}), ...(Number.isFinite(maxTests) ? { maxTests: Number(maxTests) } : {}) } as any);
         state.runSummaries.push(`Generated ${result.counts.generated} test intent(s)`);
         await sendFinal(`Generated ${result.counts.generated} test intent(s) (${result.counts.not_generated} not generated) in ${result.output_dir}.${buildExecutionSummary(state)}`);
@@ -1063,7 +1063,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
         };
         const questions = await loadJson(qArg);
         const answers = aArg ? await loadJson(aArg) : {};
-        const { StateStore, runHumanContext } = await import("@lemma/core");
+        const { StateStore, runHumanContext } = await import("@testradius/core");
         const store = new StateStore(cwd || process.cwd());
         const result = await runHumanContext({ runId, questions, answers, root: cwd || process.cwd(), ...(await store.exists() ? { stateStore: store } : {}) } as any);
         state.runSummaries.push(`Human context ${result.decision}: ${result.run_id}`);
@@ -1087,7 +1087,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
         const options = routedOptions && typeof routedOptions === "object" && !Array.isArray(routedOptions)
           ? routedOptions as Record<string, unknown>
           : browserViewportOptions(String((d as any).raw ?? ""));
-        const { runBrowserInspection } = await import("@lemma/core");
+        const { runBrowserInspection } = await import("@testradius/core");
         const result = await runBrowserInspection({ target, ...(checks ? { checks } : {}), root: cwd || process.cwd(), options } as any);
         if (!state.runIds.includes(result.run_id)) state.runIds.push(result.run_id);
         state.runSummaries.push(`Browser inspection ${result.status}: ${result.run_id}`);
@@ -1105,7 +1105,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     if (lemmaAuto) {
       const runId = (d as any).auto_run_id || `auto-${Date.now()}`;
       try {
-        const { runAutoLoop } = await import("@lemma/core");
+        const { runAutoLoop } = await import("@testradius/core");
         const result = await runAutoLoop({
           root: cwd || process.cwd(),
           target: { kind: "directory", resolved: cwd || process.cwd() },
@@ -1131,7 +1131,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
       const runId = (d as any).more_run_id || (state.runIds.length ? state.runIds[state.runIds.length - 1] : undefined);
       try {
         if (!runId) throw new Error("No run id available to continue with /lemma-more.");
-        const { StateStore, runMore, buildReport, EvidenceStore, RELEASE_CONFIDENCE } = await import("@lemma/core");
+        const { StateStore, runMore, buildReport, EvidenceStore, RELEASE_CONFIDENCE } = await import("@testradius/core");
         const store = new StateStore(cwd || process.cwd());
         const result = await runMore({ runId, stateStore: store } as any);
         let report: any = null;
@@ -1160,7 +1160,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     if (proModelEval) {
       const cases = (d as any).model_eval_cases || d.parsed?.named?.["cases"] || (d.args.join(" ").trim() || undefined);
       try {
-        const { runModelEval } = await import("@lemma/pro");
+        const { runModelEval } = await import("@testradius/pro");
         const result = await runModelEval({
           ...(cases ? { cases } : {}),
           modelConfig: null,
@@ -1186,7 +1186,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
       const targetArg = String((d as any).proof_target || d.parsed?.named?.["target_or_args"] || d.args.join(" ") || ".").trim() || ".";
       try {
         if (!property) throw new Error('Missing required property for proof workflow. Use /lemma-proof --property "<property>" --target "<path|url>".');
-        const { runPropertyProof } = await import("@lemma/pro");
+        const { runPropertyProof } = await import("@testradius/pro");
         const result = await runPropertyProof({
           property,
           target: targetArg,
@@ -1211,7 +1211,7 @@ export async function runStrictJudgeLoop(options: AgentOptions, deps: AgentDeps)
     if (proSpecialist) {
       const targetArg = String((d as any).pro_target || d.parsed?.named?.["target_or_args"] || d.args.join(" ") || ".").trim() || ".";
       try {
-        const { runSpecialistCommand } = await import("@lemma/pro");
+        const { runSpecialistCommand } = await import("@testradius/pro");
         const result = await runSpecialistCommand({
           specialist: proSpecialist,
           target: targetArg,

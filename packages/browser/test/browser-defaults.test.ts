@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CheckStatus, type Check, type CheckOutcome } from "@lemma/core";
+import { CheckStatus, type Check, type CheckOutcome } from "@testradius/core";
 import {
   DEFAULT_CRAWL_MAX_PAGES,
   DEFAULT_MOBILE_VIEWPORT,

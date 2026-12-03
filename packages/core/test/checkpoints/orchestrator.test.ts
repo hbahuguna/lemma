@@ -69,7 +69,7 @@ function recordingDriver(calls: string[]): CheckpointDriver {
 describe("LEM-221 core-owned checkpoint orchestrator", () => {
   it("keeps the checkpoint module free of host SDK and LLM imports", () => {
     const source = readFileSync(new URL("../../src/checkpoints/orchestrator.ts", import.meta.url), "utf8");
-    expect(source).not.toMatch(/from\s+["']@lemma\/(?:agent|cli|browser|cloud|pro|adapters-)/);
+    expect(source).not.toMatch(/from\s+["']@testradius\/(?:agent|cli|browser|cloud|pro|adapters-)/);
     expect(source).not.toMatch(/from\s+["'](?:playwright|@playwright\/test|@anthropic-ai\/|@opencode-ai\/|@openai\/codex)/);
   });
 

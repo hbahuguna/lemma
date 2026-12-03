@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ModelInvocationUnavailableError } from "@lemma/core";
+import { ModelInvocationUnavailableError } from "@testradius/core";
 import {
   commandToArgs,
   parseDecision,

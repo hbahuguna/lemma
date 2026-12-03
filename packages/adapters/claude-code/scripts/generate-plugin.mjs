@@ -1,8 +1,8 @@
 /**
- * Regenerate the checked-in Claude Code plugin from @lemma/agent templates.
+ * Regenerate the checked-in Claude Code plugin from @testradius/agent templates.
  *
  * Usage (from repo root):
- *   pnpm --filter @lemma/adapters-claude-code build
+ *   pnpm --filter @testradius/adapters-claude-code build
  *   node packages/adapters/claude-code/scripts/generate-plugin.mjs
  *
  * The parity test (test/claude-code-plugin.test.ts) fails if generated files
@@ -21,7 +21,7 @@ try {
   plugin = await import("../dist/index.js");
 } catch {
   throw new Error(
-    "Build @lemma/adapters-claude-code first: pnpm --filter @lemma/adapters-claude-code build",
+    "Build @testradius/adapters-claude-code first: pnpm --filter @testradius/adapters-claude-code build",
   );
 }
 

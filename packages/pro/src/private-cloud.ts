@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { SsrfError, StateError, redactText, validateUrl } from "@lemma/core";
+import { SsrfError, StateError, redactText, validateUrl } from "@testradius/core";
 
 import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "./entitlement.js";
 

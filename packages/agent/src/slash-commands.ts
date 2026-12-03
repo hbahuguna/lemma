@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { redactText, redactUnknown } from "@lemma/core";
+import { redactText, redactUnknown } from "@testradius/core";
 
 import { browserViewportOptions } from "./command-args.js";
 

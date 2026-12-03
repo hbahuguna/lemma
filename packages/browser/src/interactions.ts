@@ -5,7 +5,7 @@ import {
   type ScenarioPlan,
   type SourceFeature,
   type StepAction,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import type { BrowserScenarioEvidenceStoreLike, BrowserScenarioPageLike } from "./scenarios.js";
 import { executeScenarioPlan } from "./scenarios.js";

@@ -2,7 +2,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
-import { now, parseTimestamp } from "@lemma/core";
+import { now, parseTimestamp } from "@testradius/core";
 import { AuthStore } from "./auth.js";
 import { BillingStore } from "./billing.js";
 import { JobQueue } from "./queue.js";

@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { now } from "@lemma/core";
+import { now } from "@testradius/core";
 import { LedgerStore } from "./ledger.js";
 import { SignupStore } from "./signup.js";
 

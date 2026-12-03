@@ -86,7 +86,7 @@ async function main() {
     const cliModule = await import(pathToFileURL(entry).href);
     const verifyConfidenceBundle = cliModule.verifyConfidenceBundle;
     if (typeof verifyConfidenceBundle !== "function") {
-      throw new Error("Built @lemma/cli does not export verifyConfidenceBundle");
+      throw new Error("Built @testradius/cli does not export verifyConfidenceBundle");
     }
     const cliPath = flags.cli
       ? path.resolve(process.cwd(), flags.cli)

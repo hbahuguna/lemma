@@ -1,4 +1,4 @@
-export const PACKAGE_NAME = "@lemma/core";
+export const PACKAGE_NAME = "@testradius/core";
 export const PACKAGE_STATUS = "foundation";
 export const STATE_ROOT = ".lemma";
 

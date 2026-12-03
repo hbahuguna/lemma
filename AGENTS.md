@@ -48,7 +48,7 @@ it is not permission to move decision logic into a model.
   `cli`, `browser`, `cloud`, or `adapters`.
 - Optional behavior (browser, cloud, host integration) loads behind an explicit
   subpath export, peer dependency, feature flag, or dynamic import. Installing
-  `@lemma/core` must not install Playwright or a host SDK.
+  `@testradius/core` must not install Playwright or a host SDK.
 - Installed check plugins must be signed and owned by exactly one persona. A
   plugin that cannot be loaded or verified is a blocked check, never a pass and
   never a reason to fail the whole run.
@@ -116,7 +116,7 @@ A task is done only when all of the following are true:
 
 - TypeScript strict mode, ESM, Node.js 20+. No `any` in public APIs without a
   written justification.
-- Runtime dependencies in `@lemma/core` are limited to schema and parsing
+- Runtime dependencies in `@testradius/core` are limited to schema and parsing
   primitives (`zod`, a small YAML parser). Everything else is a peer dependency
   or an optional subpath.
 - Prefer the platform: `node:crypto`, `node:fs/promises`, `AbortSignal`. Do not

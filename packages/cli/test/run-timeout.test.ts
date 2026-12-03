@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { EXIT_CODES } from "@lemma/core";
+import { EXIT_CODES } from "@testradius/core";
 
 import { runCommandWithDeps, type RunCommandDeps } from "../src/commands.js";
 import type { CliIO } from "../src/index-types.js";

@@ -21,7 +21,7 @@ A clean checkout must pass all five commands before a change is reviewable.
 
 1. Read `AGENTS.md` first. It defines the invariants that no change may weaken.
 2. Claim exactly one task from `BOARD.md`. State the acceptance test up front.
-3. Keep `@lemma/core` free of host SDKs, CLI frameworks, Playwright, and cloud
+3. Keep `@testradius/core` free of host SDKs, CLI frameworks, Playwright, and cloud
    clients. Optional capability belongs behind a subpath export or peer
    dependency.
 4. Add or update a test for every behavior change. A blocked check is a

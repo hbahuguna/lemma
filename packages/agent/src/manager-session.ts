@@ -12,7 +12,7 @@ import {
   resetDeterminism,
   setDeterminism,
   type DeterminismOptions,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import type {
   AgentDeps,
@@ -405,7 +405,7 @@ export class ManagerSession {
           details: { command: d.command, intent: d.intent },
         } as any);
         try {
-          const { runReview } = await import("@lemma/core");
+          const { runReview } = await import("@testradius/core");
           const runId = (d as any).review_run_id || String(this.state.run_ids[this.state.run_ids.length - 1] || "");
           const reviewer = (d as any).review_reviewer || "independent-reviewer";
           const result = await runReview({ runId, reviewer, root: this.options.cwd } as any);
@@ -445,7 +445,7 @@ export class ManagerSession {
           details: { command: d.command, intent: d.intent },
         } as any);
         try {
-          const { runUpgrade } = await import("@lemma/core");
+          const { runUpgrade } = await import("@testradius/core");
           const result = await runUpgrade({
             root: this.options.cwd,
             source: { kind: ((d as any).upgrade_kind || "manual") as any },
@@ -487,7 +487,7 @@ export class ManagerSession {
           details: { command: d.command, intent: d.intent },
         } as any);
         try {
-          const { manageTests } = await import("@lemma/core");
+          const { manageTests } = await import("@testradius/core");
           const result = await manageTests({
             action: (d as any).tests_action || "list",
             ...((d as any).tests_format ? { format: (d as any).tests_format } : {}),
@@ -533,7 +533,7 @@ export class ManagerSession {
           const source = (d as any).generate_source || "page";
           const maxTests = (d as any).generate_max_tests;
           const url = (d as any).generate_url;
-          const { runGenerate } = await import("@lemma/core");
+          const { runGenerate } = await import("@testradius/core");
           const result = await runGenerate({ source, root: this.options.cwd, ...(url ? { scope: { url } } : {}), ...(Number.isFinite(maxTests) ? { maxTests: Number(maxTests) } : {}) } as any);
           this.state.status = "completed";
           await emitAndRecord(this.state, this.options.sink, {
@@ -586,7 +586,7 @@ export class ManagerSession {
           };
           const questions = await loadJson(qArg);
           const answers = aArg ? await loadJson(aArg) : {};
-          const { StateStore, runHumanContext } = await import("@lemma/core");
+          const { StateStore, runHumanContext } = await import("@testradius/core");
           const store = new StateStore(this.options.cwd);
           const result = await runHumanContext({ runId, questions, answers, root: this.options.cwd, ...(await store.exists() ? { stateStore: store } : {}) } as any);
           this.state.status = "completed";
@@ -632,7 +632,7 @@ export class ManagerSession {
           const options = routedOptions && typeof routedOptions === "object" && !Array.isArray(routedOptions)
             ? routedOptions as Record<string, unknown>
             : browserViewportOptions(String((d as any).raw ?? ""));
-          const { runBrowserInspection } = await import("@lemma/core");
+          const { runBrowserInspection } = await import("@testradius/core");
           const result = await runBrowserInspection({ target, ...(checks ? { checks } : {}), root: this.options.cwd, options } as any);
           this.state.run_ids = Array.from(new Set([...(this.state.run_ids ?? []), result.run_id]));
           this.state.status = "completed";
@@ -672,7 +672,7 @@ export class ManagerSession {
           details: { command: d.command, intent: d.intent, run_id: runId },
         } as any);
         try {
-          const { runAutoLoop } = await import("@lemma/core");
+          const { runAutoLoop } = await import("@testradius/core");
           const result = await runAutoLoop({
             root: this.options.cwd,
             target: { kind: "directory", resolved: this.options.cwd },
@@ -720,7 +720,7 @@ export class ManagerSession {
         } as any);
         try {
           if (!runId) throw new Error("No run id available to continue with /lemma-more.");
-          const { StateStore, runMore, buildReport, EvidenceStore, RELEASE_CONFIDENCE } = await import("@lemma/core");
+          const { StateStore, runMore, buildReport, EvidenceStore, RELEASE_CONFIDENCE } = await import("@testradius/core");
           const store = new StateStore(this.options.cwd);
           const result = await runMore({ runId, stateStore: store } as any);
           let report: any = null;
@@ -770,7 +770,7 @@ export class ManagerSession {
           details: { command: d.command, intent: d.intent },
         } as any);
         try {
-          const { runModelEval } = await import("@lemma/pro");
+          const { runModelEval } = await import("@testradius/pro");
           const result = await runModelEval({
             ...(cases ? { cases } : {}),
             modelConfig: null,
@@ -819,7 +819,7 @@ export class ManagerSession {
           if (!property) {
             throw new Error("Missing required property for proof workflow. Use /lemma-proof --property \"<property>\" --target \"<path|url>\" or `lemma pro proof --property ... --target ...`.");
           }
-          const { runPropertyProof } = await import("@lemma/pro");
+          const { runPropertyProof } = await import("@testradius/pro");
           const result = await runPropertyProof({
             property,
             target,
@@ -864,7 +864,7 @@ export class ManagerSession {
           details: { command: d.command, intent: d.intent, specialist: proSpecialist },
         } as any);
         try {
-          const { runSpecialistCommand } = await import("@lemma/pro");
+          const { runSpecialistCommand } = await import("@testradius/pro");
           const targetArg = String((d as any).pro_target || d.parsed?.named?.["target_or_args"] || d.args.join(" ") || ".").trim() || ".";
           const result = await runSpecialistCommand({
             specialist: proSpecialist,

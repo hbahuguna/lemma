@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { proCommand } from "../src/commands.js";
-import { ProUnavailableError } from "@lemma/pro";
+import { ProUnavailableError } from "@testradius/pro";
 
 describe("LEM-157 CLI pro specialist routing", () => {
   it("routes `lemma pro <specialist>` and returns typed ProUnavailableError when unlicensed (no partial execution)", async () => {

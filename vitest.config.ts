@@ -7,34 +7,34 @@ const fromRoot = (path: string): string => fileURLToPath(new URL(path, import.me
 export default defineConfig({
   resolve: {
     alias: [
-      { find: "@lemma/core", replacement: fromRoot("./packages/core/src/index.ts") },
-      { find: "@lemma/agent", replacement: fromRoot("./packages/agent/src/index.ts") },
-      { find: "@lemma/browser", replacement: fromRoot("./packages/browser/src/index.ts") },
-      { find: "@lemma/cli", replacement: fromRoot("./packages/cli/src/index.ts") },
-      { find: "@lemma/cloud", replacement: fromRoot("./packages/cloud/src/index.ts") },
-      { find: "@lemma/personas", replacement: fromRoot("./packages/personas/src/index.ts") },
+      { find: "@testradius/core", replacement: fromRoot("./packages/core/src/index.ts") },
+      { find: "@testradius/agent", replacement: fromRoot("./packages/agent/src/index.ts") },
+      { find: "@testradius/browser", replacement: fromRoot("./packages/browser/src/index.ts") },
+      { find: "@testradius/cli", replacement: fromRoot("./packages/cli/src/index.ts") },
+      { find: "@testradius/cloud", replacement: fromRoot("./packages/cloud/src/index.ts") },
+      { find: "@testradius/personas", replacement: fromRoot("./packages/personas/src/index.ts") },
       {
-        find: "@lemma/adapters-opencode",
+        find: "@testradius/adapters-opencode",
         replacement: fromRoot("./packages/adapters/opencode/src/index.ts"),
       },
       {
-        find: "@lemma/adapters-claude-code",
+        find: "@testradius/adapters-claude-code",
         replacement: fromRoot("./packages/adapters/claude-code/src/index.ts"),
       },
       {
-        find: "@lemma/adapters-codex",
+        find: "@testradius/adapters-codex",
         replacement: fromRoot("./packages/adapters/codex/src/index.ts"),
       },
       {
-        find: "@lemma/adapters-antigravity",
+        find: "@testradius/adapters-antigravity",
         replacement: fromRoot("./packages/adapters/antigravity/src/index.ts"),
       },
       {
-        find: "@lemma/adapters-cursor",
+        find: "@testradius/adapters-cursor",
         replacement: fromRoot("./packages/adapters/cursor/src/index.ts"),
       },
       {
-        find: "@lemma/adapters-sdk",
+        find: "@testradius/adapters-sdk",
         replacement: fromRoot("./packages/adapters/sdk/src/index.ts"),
       },
     ],

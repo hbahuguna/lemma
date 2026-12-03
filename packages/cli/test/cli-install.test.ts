@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS } from "@lemma/adapters-sdk";
-import { EXIT_CODES } from "@lemma/core";
+import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS } from "@testradius/adapters-sdk";
+import { EXIT_CODES } from "@testradius/core";
 
 import { main, type CliIO } from "../src/index.js";
 

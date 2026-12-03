@@ -3,12 +3,12 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
 
-import { atomicWriteJson, ensureDir, readJsonFile } from "@lemma/core";
-import { AuthError, AuthStore, SCOPE_READ, SCOPE_RUN } from "@lemma/cloud/auth";
-import { MeteringEmitter } from "@lemma/cloud/metering";
-import { JobQueue, STATUS_COMPLETED, STATUS_QUEUED, type QueueJob } from "@lemma/cloud/queue";
-import { QuotaExceeded, QuotaPlan, QuotaStore } from "@lemma/cloud/quota";
-import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "@lemma/pro/entitlement";
+import { atomicWriteJson, ensureDir, readJsonFile } from "@testradius/core";
+import { AuthError, AuthStore, SCOPE_READ, SCOPE_RUN } from "@testradius/cloud/auth";
+import { MeteringEmitter } from "@testradius/cloud/metering";
+import { JobQueue, STATUS_COMPLETED, STATUS_QUEUED, type QueueJob } from "@testradius/cloud/queue";
+import { QuotaExceeded, QuotaPlan, QuotaStore } from "@testradius/cloud/quota";
+import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "@testradius/pro/entitlement";
 
 export const REPORTS_API_BASE = "/api/reports" as const;
 

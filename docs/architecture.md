@@ -15,32 +15,32 @@ Status: **ratified** by `LEM-003` (2026-11-14). Changes require an ADR and a Dec
 ## Package graph
 
 ```text
-@lemma/adapters-opencode ─┐
-@lemma/adapters-claude   ─┤
-@lemma/adapters-codex    ─┼──> @lemma/agent ──> @lemma/core <── @lemma/pro
-@lemma/adapters-antigrav ─┤          │              │              │
-@lemma/adapters-cursor   ─┘          │              ├──> schemas (types + zod)
-@lemma/cli ──────────────────────────┘              │              │
-@lemma/browser ──(peer: playwright)─────────────────┤              └─(peer, optional)──> @lemma/cloud
-@lemma/cloud ───────────────────────────────────────┘                    (LEM-114/117 entitlement/auth reuse)
+@testradius/adapters-opencode ─┐
+@testradius/adapters-claude   ─┤
+@testradius/adapters-codex    ─┼──> @testradius/agent ──> @testradius/core <── @testradius/pro
+@testradius/adapters-antigrav ─┤          │              │              │
+@testradius/adapters-cursor   ─┘          │              ├──> schemas (types + zod)
+@testradius/cli ──────────────────────────┘              │              │
+@testradius/browser ──(peer: playwright)─────────────────┤              └─(peer, optional)──> @testradius/cloud
+@testradius/cloud ───────────────────────────────────────┘                    (LEM-114/117 entitlement/auth reuse)
 ```
 
-`@lemma/pro` is the commercial, entitlement-gated tier (separate package, per ADR 0006). It depends on `@lemma/core` public APIs only and may use `@lemma/cloud` public entitlement/auth/signup contracts as a documented optional peer to reuse LEM-114/117 (no parallel auth). `@lemma/pro` ships `ProUnavailableError` (stable code `pro_unavailable`, actionable message naming the Lemma Pro tier and learn-more link, no implementation details) and refuses unlicensed invocations before any Pro work (no crash, no silent pass, no partial execution).
+`@testradius/pro` is the commercial, entitlement-gated tier (separate package, per ADR 0006). It depends on `@testradius/core` public APIs only and may use `@testradius/cloud` public entitlement/auth/signup contracts as a documented optional peer to reuse LEM-114/117 (no parallel auth). `@testradius/pro` ships `ProUnavailableError` (stable code `pro_unavailable`, actionable message naming the Lemma Pro tier and learn-more link, no implementation details) and refuses unlicensed invocations before any Pro work (no crash, no silent pass, no partial execution).
 
 Rules:
 
-- `@lemma/core` imports no host SDK, no CLI framework, no Playwright, and no
+- `@testradius/core` imports no host SDK, no CLI framework, no Playwright, and no
   network client beyond the explicitly validated browser/SSRF boundary.
-- `@lemma/agent` imports `@lemma/core` and host-neutral interfaces only.
-- `@lemma/adapters-*` import `@lemma/agent` and one host SDK.
-- `@lemma/browser` is optional. `@lemma/core` exposes a `BrowserRunner` port; the
+- `@testradius/agent` imports `@testradius/core` and host-neutral interfaces only.
+- `@testradius/adapters-*` import `@testradius/agent` and one host SDK.
+- `@testradius/browser` is optional. `@testradius/core` exposes a `BrowserRunner` port; the
   browser package supplies the Playwright implementation. LEM-243 checkpoint ledgers
-  in `@lemma/browser` write only core-owned Test Memory links and derive read-only
+  in `@testradius/browser` write only core-owned Test Memory links and derive read-only
   resume plans; they carry no score, gate, decision, or finding authority.
-- `@lemma/cloud` is optional. The OSS CLI never requires it.
-- `@lemma/pro` is optional and commercial. `@lemma/pro` depends on `@lemma/core`
-  public APIs only (and documented peers such as `@lemma/cloud` for LEM-114/117
-  entitlement/auth reuse). `@lemma/core` must never import `@lemma/pro`. The
+- `@testradius/cloud` is optional. The OSS CLI never requires it.
+- `@testradius/pro` is optional and commercial. `@testradius/pro` depends on `@testradius/core`
+  public APIs only (and documented peers such as `@testradius/cloud` for LEM-114/117
+  entitlement/auth reuse). `@testradius/core` must never import `@testradius/pro`. The
   dependency direction is enforced in CI/tests via
   `packages/core/test/dependency-direction.test.ts` (core↛pro and pro→core+documented
   peers assertions) and `packages/core/test/workspace.test.ts`.
@@ -50,17 +50,17 @@ Rules:
   read a compiled, redacted context package and propose candidates through a
   typed port; only core may validate, promote, score, or write durable entries.
   No vector database, embedding dependency, host SDK, or LLM client is added to
-  `@lemma/core`.
+  `@testradius/core`.
 
 ### Adapter ownership and ship order
 
 | Host | Adapter package | Owner | First-ship status |
 | --- | --- | --- | --- |
-| OpenCode | `@lemma/adapters-opencode` | LEM-101 | **Ship first** (immediate target, with Claude Code) |
-| Claude Code | `@lemma/adapters-claude-code` | LEM-102 | **Ship first** (immediate target, with OpenCode) |
-| Codex | `@lemma/adapters-codex` | LEM-103 | Follow-on (shared conformance kit) |
-| Antigravity | `@lemma/adapters-antigravity` | LEM-104 | Follow-on (shared conformance kit) |
-| Cursor | `@lemma/adapters-cursor` | LEM-105 | Follow-on (shared conformance kit) |
+| OpenCode | `@testradius/adapters-opencode` | LEM-101 | **Ship first** (immediate target, with Claude Code) |
+| Claude Code | `@testradius/adapters-claude-code` | LEM-102 | **Ship first** (immediate target, with OpenCode) |
+| Codex | `@testradius/adapters-codex` | LEM-103 | Follow-on (shared conformance kit) |
+| Antigravity | `@testradius/adapters-antigravity` | LEM-104 | Follow-on (shared conformance kit) |
+| Cursor | `@testradius/adapters-cursor` | LEM-105 | Follow-on (shared conformance kit) |
 
 All adapters implement the shared `AgentHost` contract and capability manifest, and must pass the shared conformance kit before being documented as supported.
 
@@ -83,7 +83,7 @@ The repeatable operator plan for this surface is [`docs/manual-testing-test-memo
 | `personas` | Frontmatter parsing, contract loading, schema validation, ownership derivation/disjointness enforcement |
 | `static` | Source inventory, git-aware scanning, secret/unsafe/a11y rules |
 | `evidence` | Hashed artifact store, checkpoint manifest, signing, verification |
-| `memory` | Versioned `lemma.test-memory/v1` zod contract and append-only `.lemma/memory/entries.ndjson` store with hashed records and typed verification (LEM-230); plans, test cases, coverage ledger, gaps/suppressions, failure signatures, interaction recipes; LEM-008 redaction and active-run scope validation before persistence (LEM-231); canonical snapshot digest in `determinism.proof` replayed by `lemma replay` (LEM-232); core-owned candidate/validated/stale/retired lifecycle with manifest-backed promotion and append-only transitions (LEM-233, DL39); read-only `lemma memory status|show|verify|diff` with hashed field-level diffs (LEM-234, DL40); additive `lemma.test-coverage/v1` links and deterministic `lemma.coverage-ledger/v1` snapshot built from verified entries, never a second scoring engine (LEM-235, DL41); additive gap/suppression links with `lemma.gaps-suppressions-ledger/v1`, owner/reason/expiry, read-only LEM-069 legacy source, and no score or severity authority (LEM-236, DL42); core-owned source/target/build/viewport/persona/LEM-021 registry-fingerprint drift detection with `lemma.memory-staleness/v1`, append-only stale sweep, and no stale reuse (LEM-237, DL43); additive `lemma.failure-signature/v1` links and `lemma.failure-signature-catalog/v1` triage dedupe that preserves every finding id and evidence ref without severity or score authority (LEM-238, DL44); core-owned `lemma.test-plan/v1` version links with redacted canonical snapshots and read-only `lemma memory plan diff` emitting hashed field paths only (LEM-239, DL45); read-only `lemma.delta-test-plan/v1` builder that selects changed-file/route impacted scenarios from verified plan history, marks retained scenarios as not-re-executed coverage gaps, and forces full replan on stale or missing baselines (LEM-240, DL46); core-owned stable semantic ids and `lemma.selector-registry/v1` that classify source selectors and require human approval with hashed evidence before any fallback is usable (LEM-241, DL47); core-owned `lemma.interaction-recipe/v1` candidate generation from usable registry records with typed skips for blocked fallbacks, duplicates, unsupported kinds, and missing selectors, never promoting recipes or fabricating evidence (LEM-242, DL48); additive `lemma.browser-checkpoint/v1` links with derived `lemma.browser-checkpoint-ledger/v1` and `lemma.browser-resume-plan/v1` snapshots that group canonical route/viewport state, verify manifest-backed evidence before a completed checkpoint passes, and refuse resume on halted or drifted contexts (LEM-243, DL49); additive `lemma.run-progress/v1` and `lemma.partial-report/v1` contracts stream fixed progress lines to stderr and describe completed, interrupted, and not-started phases plus ledger-backed viewport evidence on timeout, with caller abort reasons never persisted and halted runs never auto-resumed (LEM-244, DL50); additive `lemma.browser-session/v1`, `lemma.browser-profile-staleness/v1`, and `lemma.browser-profile-cleanup/v1` contracts keep redacted CDP session markers in browser-owned profile dirs, confirm process exit before removal, and derive stale profiles from verified ledger run ids and process liveness without score or finding authority (LEM-245, DL51); additive `lemma.browser-trace-facts/v1` and `lemma.browser-trace-replay/v1` contracts compare redacted, hash-only trace facts read from verified evidence, emit typed drift/tamper/coverage gaps, respect LEM-245 profile markers without resurrection, and carry no score/gate/finding/decision/evidence/resume authority (LEM-246, DL52); additive `lemma.memory-context/v1` compiler projects only current, verified, scope-matched validated entries as re-redacted canonical facts with hashed links and non-authoritative status counts, fails closed on drift or verification issues, keeps a missing log as a stable empty package, and explicitly carries no score/gate/severity/finding/decision/suppression/promotion/evidence/memory-write authority (LEM-247, DL53); additive `lemma.memory-proposal/v1` and `lemma.memory-proposal-result/v1` contracts with an `@lemma/agent` port that translates untrusted model JSON, rejects authority fields, delegates redaction/scope/hash/append-only persistence to the core `TestMemoryStore.propose()` gate, writes only `candidate` entries, and never promotes or creates evidence (LEM-248, DL54); additive `lemma.summary-citation-result/v1` with core verification of opaque tokens against manifest-verified, validated coverage evidence and an `@lemma/agent` gate that withholds uncited or secret-bearing model summaries before `sendFinal`, manager persistence, or checkpoint responses, with no score/gate/finding/decision/evidence authority (LEM-249, DL55); additive `lemma.score-explanation/v1` core projection copies already-computed confidence from the authoritative report, admits only evidence-verified gap claims with opaque citation tokens, and offers non-scored counterfactual unblock metadata without score/gate/finding/decision/evidence authority (LEM-250, DL56) |
+| `memory` | Versioned `lemma.test-memory/v1` zod contract and append-only `.lemma/memory/entries.ndjson` store with hashed records and typed verification (LEM-230); plans, test cases, coverage ledger, gaps/suppressions, failure signatures, interaction recipes; LEM-008 redaction and active-run scope validation before persistence (LEM-231); canonical snapshot digest in `determinism.proof` replayed by `lemma replay` (LEM-232); core-owned candidate/validated/stale/retired lifecycle with manifest-backed promotion and append-only transitions (LEM-233, DL39); read-only `lemma memory status|show|verify|diff` with hashed field-level diffs (LEM-234, DL40); additive `lemma.test-coverage/v1` links and deterministic `lemma.coverage-ledger/v1` snapshot built from verified entries, never a second scoring engine (LEM-235, DL41); additive gap/suppression links with `lemma.gaps-suppressions-ledger/v1`, owner/reason/expiry, read-only LEM-069 legacy source, and no score or severity authority (LEM-236, DL42); core-owned source/target/build/viewport/persona/LEM-021 registry-fingerprint drift detection with `lemma.memory-staleness/v1`, append-only stale sweep, and no stale reuse (LEM-237, DL43); additive `lemma.failure-signature/v1` links and `lemma.failure-signature-catalog/v1` triage dedupe that preserves every finding id and evidence ref without severity or score authority (LEM-238, DL44); core-owned `lemma.test-plan/v1` version links with redacted canonical snapshots and read-only `lemma memory plan diff` emitting hashed field paths only (LEM-239, DL45); read-only `lemma.delta-test-plan/v1` builder that selects changed-file/route impacted scenarios from verified plan history, marks retained scenarios as not-re-executed coverage gaps, and forces full replan on stale or missing baselines (LEM-240, DL46); core-owned stable semantic ids and `lemma.selector-registry/v1` that classify source selectors and require human approval with hashed evidence before any fallback is usable (LEM-241, DL47); core-owned `lemma.interaction-recipe/v1` candidate generation from usable registry records with typed skips for blocked fallbacks, duplicates, unsupported kinds, and missing selectors, never promoting recipes or fabricating evidence (LEM-242, DL48); additive `lemma.browser-checkpoint/v1` links with derived `lemma.browser-checkpoint-ledger/v1` and `lemma.browser-resume-plan/v1` snapshots that group canonical route/viewport state, verify manifest-backed evidence before a completed checkpoint passes, and refuse resume on halted or drifted contexts (LEM-243, DL49); additive `lemma.run-progress/v1` and `lemma.partial-report/v1` contracts stream fixed progress lines to stderr and describe completed, interrupted, and not-started phases plus ledger-backed viewport evidence on timeout, with caller abort reasons never persisted and halted runs never auto-resumed (LEM-244, DL50); additive `lemma.browser-session/v1`, `lemma.browser-profile-staleness/v1`, and `lemma.browser-profile-cleanup/v1` contracts keep redacted CDP session markers in browser-owned profile dirs, confirm process exit before removal, and derive stale profiles from verified ledger run ids and process liveness without score or finding authority (LEM-245, DL51); additive `lemma.browser-trace-facts/v1` and `lemma.browser-trace-replay/v1` contracts compare redacted, hash-only trace facts read from verified evidence, emit typed drift/tamper/coverage gaps, respect LEM-245 profile markers without resurrection, and carry no score/gate/finding/decision/evidence/resume authority (LEM-246, DL52); additive `lemma.memory-context/v1` compiler projects only current, verified, scope-matched validated entries as re-redacted canonical facts with hashed links and non-authoritative status counts, fails closed on drift or verification issues, keeps a missing log as a stable empty package, and explicitly carries no score/gate/severity/finding/decision/suppression/promotion/evidence/memory-write authority (LEM-247, DL53); additive `lemma.memory-proposal/v1` and `lemma.memory-proposal-result/v1` contracts with an `@testradius/agent` port that translates untrusted model JSON, rejects authority fields, delegates redaction/scope/hash/append-only persistence to the core `TestMemoryStore.propose()` gate, writes only `candidate` entries, and never promotes or creates evidence (LEM-248, DL54); additive `lemma.summary-citation-result/v1` with core verification of opaque tokens against manifest-verified, validated coverage evidence and an `@testradius/agent` gate that withholds uncited or secret-bearing model summaries before `sendFinal`, manager persistence, or checkpoint responses, with no score/gate/finding/decision/evidence authority (LEM-249, DL55); additive `lemma.score-explanation/v1` core projection copies already-computed confidence from the authoritative report, admits only evidence-verified gap claims with opaque citation tokens, and offers non-scored counterfactual unblock metadata without score/gate/finding/decision/evidence authority (LEM-250, DL56) |
 | `scoring` | `weighted-coverage-v1` math, caps, gate policy |
 | `report` | `lemma.report/v1` builder and JSON Schema validation |
 | `state` | Atomic progress, events, history, retention, kill file |
@@ -170,7 +170,7 @@ host validation confirms them, these capabilities remain provisional and must be
 declared as limitations when unavailable (never silently emulated).
 
 **LEM-102 Claude Code adapter note (2026-11-16, provisional/honest):** The
-`@lemma/adapters-claude-code` surface treats native forms as unavailable by
+`@testradius/adapters-claude-code` surface treats native forms as unavailable by
 default (TBD/unverified host form API in this environment; paste/secure
 env-reference fallback), models MCP resource discovery via injected primitives
 when provided, treats limited background jobs and worktrees as unavailable by
@@ -178,7 +178,7 @@ default unless explicitly provided/verified, and keeps all unverified
 capabilities declared honestly through manifest/negotiation (no silent emulation).
 
 **LEM-103 Codex adapter note (2026-11-16, provisional/honest):** The
-`@lemma/adapters-codex` surface declares capability-honest defaults for the
+`@testradius/adapters-codex` surface declares capability-honest defaults for the
 current unverified Codex host surface (tools/session events/background jobs/
 worktrees/native forms unavailable by default; MCP/commands/question/progress/
 model invocation supported via injected primitives when provided) and exports a
@@ -188,7 +188,7 @@ unknown/limited capabilities remain declared limitations until host-specific
 validation (`LEM-103` follow-on packaging/E2E tasks).
 
 **LEM-104 Antigravity adapter note (2026-11-16, provisional/honest):** The
-`@lemma/adapters-antigravity` surface declares capability-honest defaults for
+`@testradius/adapters-antigravity` surface declares capability-honest defaults for
 the current unverified Antigravity host extension surface (native forms/session
 events/background jobs unavailable by default where TBD/unverified; worktrees
 unavailable; commands/tools/question/MCP/progress/model invocation supported via
@@ -196,7 +196,7 @@ injected primitives when provided). TBD/unverified capabilities remain declared
 limitations through manifest/negotiation until host-specific validation.
 
 **LEM-105 Cursor adapter note (2026-11-16, provisional/honest):** The
-`@lemma/adapters-cursor` surface declares capability-honest defaults for the
+`@testradius/adapters-cursor` surface declares capability-honest defaults for the
 current unverified Cursor host surface (partial question UI and limited session
 events treated as unavailable by default for honest degradation; native forms/
 background jobs/worktrees unavailable; commands/tools/MCP/progress/model
@@ -217,7 +217,7 @@ until host-specific validation.
 
 ## Agent loop
 
-The host-neutral loop lives in `@lemma/agent`. It is a bounded judge over the
+The host-neutral loop lives in `@testradius/agent`. It is a bounded judge over the
 deterministic engine, not a replacement for it.
 
 - Initial deterministic run is mandatory.
@@ -273,7 +273,7 @@ The adapter never parses evidence itself. It renders the report contract.
 
 | Decision | Owner task |
 | --- | --- |
-| Package scope (`@lemma/*` vs `lemma-*`) and CLI name | LEM-009 |
+| Package scope (`@testradius/*` vs `lemma-*`) and CLI name | LEM-009 |
 | YAML parser choice for workflows | LEM-012 |
 | JSON Schema generation from zod | LEM-004 |
 | Playwright distribution (peer dep vs bundled) | LEM-050 |

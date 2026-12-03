@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type * as LemmaCore from "@lemma/core";
+import type * as LemmaCore from "@testradius/core";
 
 const { browserRunSpy } = vi.hoisted(() => ({
   browserRunSpy: vi.fn((_params: Record<string, unknown>) => ({
@@ -22,7 +22,7 @@ const { browserRunSpy } = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("@lemma/core", async (importOriginal) => {
+vi.mock("@testradius/core", async (importOriginal) => {
   const actual = await importOriginal<typeof LemmaCore>();
   return { ...actual, runBrowserInspection: browserRunSpy };
 });

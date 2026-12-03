@@ -296,7 +296,7 @@ export async function runBrowserInspection(params: RunBrowserInspectionParams): 
 
   let browserMod: any;
   try {
-    browserMod = await import("@lemma/browser");
+    browserMod = await import("@testradius/browser");
   } catch (err) {
     // browser package unavailable -> blocked with explicit blocker, no fabricated screenshot
     const reason = `Browser inspection runtime unavailable: ${(err as Error)?.message || String(err)}`;
@@ -305,7 +305,7 @@ export async function runBrowserInspection(params: RunBrowserInspectionParams): 
       check_id: "browser.load",
       reason,
       boundary: "browser_runtime",
-      unblock_evidence: ["Install/configure @lemma/browser and Playwright/Chromium, then rerun."],
+      unblock_evidence: ["Install/configure @testradius/browser and Playwright/Chromium, then rerun."],
     };
     const obs = (params.checks && params.checks.length ? params.checks : ["browser.load"]).map((id) =>
       withViewportMetadata({
@@ -313,7 +313,7 @@ export async function runBrowserInspection(params: RunBrowserInspectionParams): 
         status: "blocked",
         actual: reason,
         evidence: { screenshot: null, console: null, network: null, refs: [] },
-        fix_prompt: "Ensure @lemma/browser and a Playwright browser runtime are installed and available.",
+        fix_prompt: "Ensure @testradius/browser and a Playwright browser runtime are installed and available.",
         findings: [],
         blocked: true,
         blocker: { ...blocker, check_id: id, id: `blocker:${id}` },
@@ -350,7 +350,7 @@ export async function runBrowserInspection(params: RunBrowserInspectionParams): 
 
   const runInspection = browserMod.runBrowserInspectionInBrowser as ((input: any) => Promise<any>) | undefined;
   if (typeof runInspection !== "function") {
-    throw new StateError("Browser inspection is not available in @lemma/browser runtime");
+    throw new StateError("Browser inspection is not available in @testradius/browser runtime");
   }
 
   const inspection = await runInspection({

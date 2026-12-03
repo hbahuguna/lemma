@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ProUnavailableError, saveRevision } from "@lemma/pro";
+import { ProUnavailableError, saveRevision } from "@testradius/pro";
 import { proCommand } from "../../src/commands.js";
 
 async function mkdtemp(prefix: string): Promise<string> {

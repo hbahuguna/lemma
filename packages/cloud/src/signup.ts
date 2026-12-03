@@ -2,7 +2,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
-import { newId, now, parseTimestamp } from "@lemma/core";
+import { newId, now, parseTimestamp } from "@testradius/core";
 import { AuthStore, SCOPE_ADMIN, SCOPE_EXPORT, SCOPE_READ, SCOPE_RUN } from "./auth.js";
 import { QuotaPlan, QuotaStore, RESOURCES, quotaPeriod } from "./quota.js";
 import type { QuotaResource } from "./quota.js";

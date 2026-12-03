@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 
-import { StateError, atomicWriteJson, ensureDir, readJsonFile, redactText, redactUnknown } from "@lemma/core";
+import { StateError, atomicWriteJson, ensureDir, readJsonFile, redactText, redactUnknown } from "@testradius/core";
 
 import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "./entitlement.js";
 

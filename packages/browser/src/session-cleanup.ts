@@ -17,7 +17,7 @@ import {
   type BrowserProfileCleanupV1,
   type BrowserProfileStalenessV1,
   type BrowserSessionV1,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { buildBrowserCheckpointLedger } from "./checkpoint-ledger.js";
 

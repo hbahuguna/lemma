@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { EXIT_CODES, HarnessError } from "@lemma/core";
+import { EXIT_CODES, HarnessError } from "@testradius/core";
 
 import { CliUsageError, type CliCommandHandler, type CliIO } from "./index-types.js";
 

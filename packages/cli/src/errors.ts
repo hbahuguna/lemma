@@ -1,4 +1,4 @@
-import { EXIT_CODES, exitCodeForError, toErrorPayload, type ErrorPayload, type ExitCode } from "@lemma/core";
+import { EXIT_CODES, exitCodeForError, toErrorPayload, type ErrorPayload, type ExitCode } from "@testradius/core";
 
 export interface CliIO {
   stdout: (text: string) => void;

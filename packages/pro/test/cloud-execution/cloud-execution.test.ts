@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { JobQueue, QuotaError as CloudQuotaError } from "@lemma/cloud";
+import { JobQueue, QuotaError as CloudQuotaError } from "@testradius/cloud";
 import { ProUnavailableError, runCloudAssessment } from "../../src/index.js";
 
 const dirs: string[] = [];

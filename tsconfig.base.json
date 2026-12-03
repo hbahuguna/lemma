@@ -29,43 +29,43 @@
     ],
     "baseUrl": ".",
     "paths": {
-      "@lemma/core": [
+      "@testradius/core": [
         "packages/core/src/index.ts"
       ],
-      "@lemma/agent": [
+      "@testradius/agent": [
         "packages/agent/src/index.ts"
       ],
-      "@lemma/browser": [
+      "@testradius/browser": [
         "packages/browser/src/index.ts"
       ],
-      "@lemma/cli": [
+      "@testradius/cli": [
         "packages/cli/src/index.ts"
       ],
-      "@lemma/cloud": [
+      "@testradius/cloud": [
         "packages/cloud/src/index.ts"
       ],
-      "@lemma/personas": [
+      "@testradius/personas": [
         "packages/personas/src/index.ts"
       ],
-      "@lemma/adapters-opencode": [
+      "@testradius/adapters-opencode": [
         "packages/adapters/opencode/src/index.ts"
       ],
-      "@lemma/adapters-claude-code": [
+      "@testradius/adapters-claude-code": [
         "packages/adapters/claude-code/src/index.ts"
       ],
-      "@lemma/adapters-codex": [
+      "@testradius/adapters-codex": [
         "packages/adapters/codex/src/index.ts"
       ],
-      "@lemma/adapters-antigravity": [
+      "@testradius/adapters-antigravity": [
         "packages/adapters/antigravity/src/index.ts"
       ],
-      "@lemma/adapters-cursor": [
+      "@testradius/adapters-cursor": [
         "packages/adapters/cursor/src/index.ts"
       ],
-      "@lemma/adapters-sdk": [
+      "@testradius/adapters-sdk": [
         "packages/adapters/sdk/src/index.ts"
       ],
-      "@lemma/pro": [
+      "@testradius/pro": [
         "packages/pro/src/index.ts"
       ]
     }

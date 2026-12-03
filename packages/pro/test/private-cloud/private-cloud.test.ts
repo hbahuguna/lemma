@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { SsrfError } from "@lemma/core";
+import { SsrfError } from "@testradius/core";
 
 import {
   ProUnavailableError,

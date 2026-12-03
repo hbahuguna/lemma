@@ -3,7 +3,7 @@ import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 
 import { coreCommandSpecs, createCommandRegistry, main, type CliIO } from "../src/index.js";
-import { MCP_PROTOCOL_REVISION } from "@lemma/core";
+import { MCP_PROTOCOL_REVISION } from "@testradius/core";
 
 interface JsonRpcLine {
   jsonrpc: string;

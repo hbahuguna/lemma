@@ -9,7 +9,7 @@ import {
   recordPlanVersion,
   type MemoryScopeContext,
   type TestPlan,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { main, type CliIO } from "../src/index.js";
 

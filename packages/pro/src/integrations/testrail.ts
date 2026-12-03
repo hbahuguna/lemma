@@ -7,7 +7,7 @@ import {
   ensureDir,
   now,
   redactUnknown,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { requireProLicense, type ProLicenseContext } from "../entitlement.js";
 import { NotOptedInError } from "./jira-xray.js";

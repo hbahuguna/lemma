@@ -1,8 +1,8 @@
 /**
- * @lemma/adapters-cursor — Cursor host adapter.
+ * @testradius/adapters-cursor — Cursor host adapter.
  *
  * Provides a capability-honest Cursor adapter surface on top of the shared
- * AgentHost/manifest contract and @lemma/agent primitives. Host-specific I/O is
+ * AgentHost/manifest contract and @testradius/agent primitives. Host-specific I/O is
  * injected so this package does not depend on Cursor host SDKs at build/test time.
  */
 
@@ -15,7 +15,7 @@ import {
   normalizeMcpResourceEntries,
   type BrowserAgentPromptInput,
   type CatalogInvocationResult,
-} from "@lemma/agent";
+} from "@testradius/agent";
 import {
   createAdapterManifest,
   createCapabilities,
@@ -34,9 +34,9 @@ import {
   type SecretRef,
   type SessionContext,
   type ToolDescriptor,
-} from "@lemma/adapters-sdk";
+} from "@testradius/adapters-sdk";
 
-export const PACKAGE_NAME = "@lemma/adapters-cursor" as const;
+export const PACKAGE_NAME = "@testradius/adapters-cursor" as const;
 
 export const CURSOR_DEFAULT_CAPABILITIES: HostCapabilities = createCapabilities({
   commands: true,
@@ -280,9 +280,9 @@ export async function registerCursorCommands(
 
 // --- Native MCP server compatibility (LEM-151) ---
 // Cursor adapter migrates MCP tool execution to lemma's native MCP server handlers
-// exposed by @lemma/core/mcp. This preserves the shared AgentHost contract while
+// exposed by @testradius/core/mcp. This preserves the shared AgentHost contract while
 // allowing Cursor-hosted flows to invoke lemma tools through the canonical server.
-import { handleMcpRequest, MCP_PROTOCOL_REVISION, getMcpToolDefinitions } from "@lemma/core";
+import { handleMcpRequest, MCP_PROTOCOL_REVISION, getMcpToolDefinitions } from "@testradius/core";
 
 export interface LemmaMcpCallResult {
   ok: boolean;

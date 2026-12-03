@@ -11,7 +11,7 @@ import {
   MemoryProposalResultV1Schema,
   resolveMemoryLogPath,
   type MemoryScopeContext,
-} from "@lemma/core";
+} from "@testradius/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMemoryProposalPort } from "../src/index.js";

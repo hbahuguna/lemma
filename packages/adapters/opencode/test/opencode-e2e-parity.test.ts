@@ -4,8 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@lemma/agent";
-import { assertAdapterConformance } from "@lemma/adapters-sdk";
+import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@testradius/agent";
+import { assertAdapterConformance } from "@testradius/adapters-sdk";
 import { main as cliMain, type CliIO } from "../../../cli/src/index.js";
 
 import {
@@ -125,9 +125,9 @@ describe("LEM-109 OpenCode end-to-end parity suite", () => {
 
   it("provides adapter/host/command/prompt parity without a live OpenCode runtime", async () => {
     expect(OPENCODE_ADAPTER_MANIFEST.id).toBe("opencode");
-    expect(OPENCODE_ADAPTER_MANIFEST.packageName).toBe("@lemma/adapters-opencode");
+    expect(OPENCODE_ADAPTER_MANIFEST.packageName).toBe("@testradius/adapters-opencode");
     expect(OPENCODE_PACKAGING_MANIFEST.host).toBe("opencode");
-    expect(OPENCODE_PACKAGING_MANIFEST.packageName).toBe("@lemma/adapters-opencode");
+    expect(OPENCODE_PACKAGING_MANIFEST.packageName).toBe("@testradius/adapters-opencode");
 
     const registered: { commands: unknown[]; tools: unknown[]; progress: string[]; finals: string[] } = {
       commands: [],

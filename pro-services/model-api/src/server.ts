@@ -1,8 +1,8 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 
-import { MeteringEmitter } from "@lemma/cloud/metering";
-import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "@lemma/pro/entitlement";
+import { MeteringEmitter } from "@testradius/cloud/metering";
+import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "@testradius/pro/entitlement";
 
 export const MODEL_API_VERSION = "v1" as const;
 export const MODEL_API_MODEL_ID = "lemma-qa-ft-v1" as const;

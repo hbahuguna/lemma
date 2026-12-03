@@ -1,5 +1,5 @@
 /**
- * @lemma/adapters-sdk — shared host-neutral AgentHost adapter contract.
+ * @testradius/adapters-sdk — shared host-neutral AgentHost adapter contract.
  *
  * Defines capability-negotiated interfaces used by host adapters. This package
  * contains no host SDK imports and no product/scoring logic.

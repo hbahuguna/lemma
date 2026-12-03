@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@lemma/agent";
-import { assertAdapterConformance, assertValidHostPackagingManifest, negotiateCapabilities } from "@lemma/adapters-sdk";
+import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@testradius/agent";
+import { assertAdapterConformance, assertValidHostPackagingManifest, negotiateCapabilities } from "@testradius/adapters-sdk";
 
 import {
   CURSOR_ADAPTER_MANIFEST,
@@ -37,7 +37,7 @@ describe("LEM-105 Cursor adapter", () => {
     });
 
     expect(CURSOR_ADAPTER_MANIFEST.id).toBe("cursor");
-    expect(CURSOR_ADAPTER_MANIFEST.packageName).toBe("@lemma/adapters-cursor");
+    expect(CURSOR_ADAPTER_MANIFEST.packageName).toBe("@testradius/adapters-cursor");
     expect(CURSOR_ADAPTER_MANIFEST.capabilities.questionUi).toBe(false);
     expect(CURSOR_ADAPTER_MANIFEST.capabilities.sessionEvents).toBe(false);
     expect(CURSOR_ADAPTER_MANIFEST.capabilities.nativeForms).toBe(false);
@@ -59,7 +59,7 @@ describe("LEM-105 Cursor adapter", () => {
     expect(registered.tools.length).toBeGreaterThan(0);
   });
 
-  it("maps catalog commands and browser prompt/helpers via @lemma/agent primitives", async () => {
+  it("maps catalog commands and browser prompt/helpers via @testradius/agent primitives", async () => {
     const descriptors = createCursorCommandDescriptors();
     expect(descriptors).toHaveLength(ASSAY_COMMAND_CATALOG.length);
     expect(descriptors.find((c) => c.name === "assay-browser")).toMatchObject({
@@ -131,7 +131,7 @@ describe("LEM-105 Cursor adapter", () => {
 
   it("exports a validated host packaging manifest", () => {
     expect(CURSOR_PACKAGING_MANIFEST.host).toBe("cursor");
-    expect(CURSOR_PACKAGING_MANIFEST.packageName).toBe("@lemma/adapters-cursor");
+    expect(CURSOR_PACKAGING_MANIFEST.packageName).toBe("@testradius/adapters-cursor");
     expect(CURSOR_PACKAGING_MANIFEST.layout).toEqual({
       commandsDir: ".cursor/commands",
       skillPath: ".cursor/skills/lemma/SKILL.md",

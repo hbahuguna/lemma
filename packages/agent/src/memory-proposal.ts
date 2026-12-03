@@ -12,7 +12,7 @@ import {
   type MemoryScopeContext,
   type TestMemoryProposalInput,
   type TestMemoryRecordV1,
-} from "@lemma/core";
+} from "@testradius/core";
 
 export interface MemoryProposalPortOptions {
   root: string;
@@ -119,7 +119,7 @@ function mapStoreError(error: unknown): { reasons: MemoryProposalReason[]; field
 /**
  * Agent-facing candidate port. It translates untrusted model JSON and maps
  * core outcomes to typed metadata; all validation, redaction, scope checks,
- * hashing, and persistence stay in `@lemma/core`.
+ * hashing, and persistence stay in `@testradius/core`.
  */
 export function createMemoryProposalPort(
   options: MemoryProposalPortOptions,

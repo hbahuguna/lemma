@@ -1,5 +1,5 @@
 {
-  "name": "@lemma/agent",
+  "name": "@testradius/agent",
   "version": "0.0.0",
   "private": false,
   "type": "module",
@@ -23,8 +23,8 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@lemma/core": "workspace:*",
-    "@lemma/pro": "workspace:*"
+    "@testradius/core": "workspace:*",
+    "@testradius/pro": "workspace:*"
   },
   "engines": {
     "node": ">=20"

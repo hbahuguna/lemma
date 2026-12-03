@@ -5,7 +5,7 @@ import {
   type MemoryScopeContext,
   type SummaryCitationCandidateV1,
   type SummaryCitationResultV1,
-} from "@lemma/core";
+} from "@testradius/core";
 
 export interface SummaryCitationGateOptions {
   root: string;

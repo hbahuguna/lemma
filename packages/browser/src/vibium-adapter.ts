@@ -9,7 +9,7 @@ import {
   type BrowserDispatchRequest,
   type BrowserDispatchResult,
   type Check,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { degradeBrowserChecks } from "./runtime.js";
 

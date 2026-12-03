@@ -2,8 +2,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 
-import { QuotaError as CoreQuotaError } from "@lemma/core";
-import { JobQueue, QuotaError as CloudQuotaError, QuotaStore, type QuotaPlan } from "@lemma/cloud";
+import { QuotaError as CoreQuotaError } from "@testradius/core";
+import { JobQueue, QuotaError as CloudQuotaError, QuotaStore, type QuotaPlan } from "@testradius/cloud";
 
 import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "./entitlement.js";
 

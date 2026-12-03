@@ -12,7 +12,7 @@ import {
   type BrowserTraceReplayReason,
   type BrowserTraceReplayV1,
   type EvidenceVerification,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import {
   browserSessionDigest,

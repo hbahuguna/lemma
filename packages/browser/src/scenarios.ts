@@ -9,7 +9,7 @@ import {
   type ScenarioPlan,
   type StepAction,
   type StepResult,
-} from "@lemma/core";
+} from "@testradius/core";
 
 export interface BrowserScenarioEvidenceStoreLike {
   saveJson(

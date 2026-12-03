@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { CheckStatus, type Check, type CheckOutcome } from "@lemma/core";
+import { CheckStatus, type Check, type CheckOutcome } from "@testradius/core";
 import { runBrowserChecks } from "../src/index.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));

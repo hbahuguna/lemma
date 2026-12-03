@@ -11,7 +11,7 @@ import {
   BrowserCheckpointLedgerV1Schema,
   buildJsonSchemas,
   type BrowserCheckpointLedgerV1,
-} from "@lemma/core";
+} from "@testradius/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {

@@ -5,11 +5,11 @@ a bundled CLI launcher), not just loose files under `.claude/`. The plugin files
 live at `packages/adapters/claude-code/plugin/`; the marketplace catalog lives
 at the repository root in `.claude-plugin/marketplace.json`.
 
-The plugin is generated from the same `@lemma/agent` templates used by every
+The plugin is generated from the same `@testradius/agent` templates used by every
 other host. To regenerate after a template change:
 
 ```bash
-pnpm --filter @lemma/adapters-claude-code build
+pnpm --filter @testradius/adapters-claude-code build
 node packages/adapters/claude-code/scripts/generate-plugin.mjs
 ```
 
@@ -125,7 +125,7 @@ The plugin declares `.mcp.json`:
 }
 ```
 
-`lemma mcp` is a real CLI subcommand backed by `@lemma/core/mcp`. It speaks
+`lemma mcp` is a real CLI subcommand backed by `@testradius/core/mcp`. It speaks
 JSON-RPC over stdio (`initialize`, `tools/list`, `tools/call`, `ping`). Tools
 appear in Claude Code as `mcp__plugin_lemma_lemma__<tool>`:
 
@@ -146,8 +146,8 @@ claude plugin validate /path/to/lemma/packages/adapters/claude-code/plugin
 1. `LEMMA_CLI_BIN` — explicit path to an executable (a `.js`/`.mjs` value is run with `node`).
 2. `<plugin>/../../../..` + `packages/cli/dist/cli.js` — a local checkout or a
    git-installed marketplace that still has the build.
-3. `./node_modules/.bin/lemma` — a project-local `@lemma/cli` install.
-4. `npx -y @lemma/cli` — the published package, once publishing is unblocked
+3. `./node_modules/.bin/lemma` — a project-local `@testradius/cli` install.
+4. `npx -y @testradius/cli` — the published package, once publishing is unblocked
    (see the npm credentials blocker in `BOARD.md`).
 
 To point at a specific build without modifying the plugin:

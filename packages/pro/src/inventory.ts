@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import { StateError, atomicWriteJson, ensureDir, now, readJsonFile } from "@lemma/core";
+import { StateError, atomicWriteJson, ensureDir, now, readJsonFile } from "@testradius/core";
 
 import { requireProLicense, type ProLicenseContext } from "./entitlement.js";
 

@@ -3,7 +3,7 @@
  *
  * The core checkpoint orchestrator owns ordering, gates, scoring, and the
  * decision. This module only builds the bounded `CheckpointDriver` port that
- * @lemma/agent supplies to it. There are two explicit configurations:
+ * @testradius/agent supplies to it. There are two explicit configurations:
  *
  * 1. `--driver <executable> [--driver-arg <arg> ...]` — a local bridge that
  *    reads a prompt on stdin and writes one JSON decision on stdout.
@@ -14,8 +14,8 @@
  */
 import { spawn } from "node:child_process";
 
-import { createAgentCheckpointDriver, type AgentDeps } from "@lemma/agent";
-import { ModelInvocationUnavailableError, redactText, type CheckpointDriver } from "@lemma/core";
+import { createAgentCheckpointDriver, type AgentDeps } from "@testradius/agent";
+import { ModelInvocationUnavailableError, redactText, type CheckpointDriver } from "@testradius/core";
 
 import { CliUsageError, type CliIO } from "./index-types.js";
 

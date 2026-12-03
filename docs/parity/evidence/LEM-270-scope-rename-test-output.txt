@@ -1,0 +1,44 @@
+# LEM-270 acceptance evidence — npm scope rename @lemma/* → @testradius/*
+
+## Rename coverage
+
+```
+173 files rewritten (manifests, imports, launcher, CI scripts, examples, pro-services)
+25 historical files skipped on purpose (BOARD.md, TEST_MEMORY_BOARD.md, docs/adr/*, docs/parity/*, docs/manual-*)
+escaped-regex form caught by bare-identifier sweep and fixed:
+       0
+(0 remaining in code after the fix)
+```
+
+## Build + guard suites under the new names
+
+```
+$ pnpm install && pnpm build
+
+packages/cli build: Done
+$ pnpm exec vitest run dependency-direction + escaped-regex guard files
+      Tests  18 passed (18)
+```
+
+## Typecheck baselines unchanged
+
+```
+@testradius/core: 71
+@testradius/browser: 6
+@testradius/agent: 11
+(pre-rename baselines: core 71, browser 6, agent 11 — all pre-existing test-file debt)
+```
+
+## Baseline classification of the broad-suite failures
+
+```
+Each failing test was reproduced on the stashed PRE-RENAME tree (clean HEAD):
+LEM-215 browser family (blocked-leg, capture-artifacts, defaults, runtime,
+storage-state, adapter-conformance, checks blocked-degradation) — pre-existing.
+claude-code adapter packaging manifest + e2e stale parity — pre-existing.
+workspace/category-coverage/continuous/evidence-tamper/incident/policy/
+report-contract (7) — pre-existing stale-baseline debt (LEM-255 class).
+ci-confidence-bundle / orchestrate-driver / claude-code-plugin / analytics —
+parallel-load flakes; all pass when run isolated.
+Rename-caused (fixed): dependency-direction regex guards — now passing.
+```

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { deriveCheckpointPlan, EXIT_CODES, ModelInvocationUnavailableError } from "@lemma/core";
+import { deriveCheckpointPlan, EXIT_CODES, ModelInvocationUnavailableError } from "@testradius/core";
 
 import { createCliCheckpointDriver, readDriverConfig } from "../src/checkpoint-driver.js";
 import { coreCommandSpecs, createCommandRegistry, dispatch, type CliIO } from "../src/index.js";

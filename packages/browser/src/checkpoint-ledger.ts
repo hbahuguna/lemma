@@ -24,7 +24,7 @@ import {
   type TestMemoryEntryV1,
   type TestMemoryProposalInput,
   type TestMemoryRecordV1,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { normalizeRoute } from "./checks.js";
 

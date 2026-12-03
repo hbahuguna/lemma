@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { StateError } from "@lemma/core";
+import { StateError } from "@testradius/core";
 import {
   ProUnavailableError,
   compareRevisions,

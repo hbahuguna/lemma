@@ -1,5 +1,5 @@
 /**
- * @lemma/browser — Optional Playwright-backed Operate layer.
+ * @testradius/browser — Optional Playwright-backed Operate layer.
  *
  * LEM-050: optional runtime loading and blocked degradation.
  * LEM-051: load/console/network/content/links evaluators and runtime integration.

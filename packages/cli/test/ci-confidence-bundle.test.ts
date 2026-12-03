@@ -15,7 +15,7 @@ import {
   buildReport,
   createDefaultPhaseHandlers,
   type TestMemoryEntryInput,
-} from "@lemma/core";
+} from "@testradius/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ConfidenceBundleVerification } from "../src/ci-confidence-bundle.js";

@@ -1,4 +1,4 @@
-import { HarnessError, type ExitCode } from "@lemma/core";
+import { HarnessError, type ExitCode } from "@testradius/core";
 import type { CliIO } from "./errors.js";
 
 export interface CliCommandResult {

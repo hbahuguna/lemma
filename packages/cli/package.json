@@ -1,5 +1,5 @@
 {
-  "name": "@lemma/cli",
+  "name": "@testradius/cli",
   "version": "0.0.0",
   "private": false,
   "type": "module",
@@ -27,12 +27,12 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
-    "@lemma/agent": "workspace:*",
-    "@lemma/browser": "workspace:*",
-    "@lemma/core": "workspace:*",
-    "@lemma/adapters-sdk": "workspace:*",
-    "@lemma/personas": "workspace:*",
-    "@lemma/pro": "workspace:*"
+    "@testradius/agent": "workspace:*",
+    "@testradius/browser": "workspace:*",
+    "@testradius/core": "workspace:*",
+    "@testradius/adapters-sdk": "workspace:*",
+    "@testradius/personas": "workspace:*",
+    "@testradius/pro": "workspace:*"
   },
   "engines": {
     "node": ">=20"

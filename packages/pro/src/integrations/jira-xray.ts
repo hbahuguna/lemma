@@ -9,7 +9,7 @@ import {
   now,
   redactUnknown,
   type ErrorCode,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { requireProLicense, type ProLicenseContext } from "../entitlement.js";
 

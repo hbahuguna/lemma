@@ -1,5 +1,5 @@
 {
-  "name": "@lemma/core",
+  "name": "@testradius/core",
   "version": "0.0.0",
   "private": false,
   "type": "module",
@@ -85,14 +85,14 @@
     "provenance": true
   },
   "peerDependencies": {
-    "@lemma/browser": "workspace:*",
-    "@lemma/cloud": "workspace:*"
+    "@testradius/browser": "workspace:*",
+    "@testradius/cloud": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@lemma/browser": {
+    "@testradius/browser": {
       "optional": true
     },
-    "@lemma/cloud": {
+    "@testradius/cloud": {
       "optional": true
     }
   }

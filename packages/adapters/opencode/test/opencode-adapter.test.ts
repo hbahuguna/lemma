@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@lemma/agent";
-import { assertAdapterConformance, assertValidHostPackagingManifest, negotiateCapabilities } from "@lemma/adapters-sdk";
+import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@testradius/agent";
+import { assertAdapterConformance, assertValidHostPackagingManifest, negotiateCapabilities } from "@testradius/adapters-sdk";
 
 import {
   OPENCODE_ADAPTER_MANIFEST,
@@ -37,7 +37,7 @@ describe("LEM-101 OpenCode adapter", () => {
     });
 
     expect(OPENCODE_ADAPTER_MANIFEST.id).toBe("opencode");
-    expect(OPENCODE_ADAPTER_MANIFEST.packageName).toBe("@lemma/adapters-opencode");
+    expect(OPENCODE_ADAPTER_MANIFEST.packageName).toBe("@testradius/adapters-opencode");
     expect(OPENCODE_ADAPTER_MANIFEST.capabilities.commands).toBe(true);
 
     const negotiation = await assertAdapterConformance({
@@ -54,7 +54,7 @@ describe("LEM-101 OpenCode adapter", () => {
     expect(registered.tools.length).toBeGreaterThan(0);
   });
 
-  it("maps catalog commands and browser prompt/helpers via @lemma/agent primitives", async () => {
+  it("maps catalog commands and browser prompt/helpers via @testradius/agent primitives", async () => {
     const descriptors = createOpenCodeCommandDescriptors();
     expect(descriptors).toHaveLength(ASSAY_COMMAND_CATALOG.length);
     expect(descriptors.find((c) => c.name === "assay-browser")).toMatchObject({
@@ -127,7 +127,7 @@ describe("LEM-101 OpenCode adapter", () => {
 
   it("exports a validated host packaging manifest", () => {
     expect(OPENCODE_PACKAGING_MANIFEST.host).toBe("opencode");
-    expect(OPENCODE_PACKAGING_MANIFEST.packageName).toBe("@lemma/adapters-opencode");
+    expect(OPENCODE_PACKAGING_MANIFEST.packageName).toBe("@testradius/adapters-opencode");
     expect(OPENCODE_PACKAGING_MANIFEST.layout).toEqual({
       commandsDir: ".opencode/commands",
       skillPath: ".opencode/skills/lemma/SKILL.md",

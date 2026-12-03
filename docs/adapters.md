@@ -15,14 +15,14 @@ See also: [`docs/architecture.md`](./architecture.md), [`docs/cli-and-agent.md`]
 
 | Host ID | Host | Adapter package | Manifest name | Status |
 | --- | --- | --- | --- | --- |
-| `opencode` | OpenCode | `@lemma/adapters-opencode` | OpenCode | Implemented; in-repo e2e parity suite (LEM-109) |
-| `claude-code` | Claude Code | `@lemma/adapters-claude-code` | Claude Code | Implemented; in-repo e2e suite (LEM-110) |
-| `codex` | Codex | `@lemma/adapters-codex` | Codex | Implemented (provisional host surface); in-repo smoke suite (LEM-111) |
-| `antigravity` | Antigravity | `@lemma/adapters-antigravity` | Antigravity | Implemented (provisional host surface); in-repo smoke suite (LEM-111) |
-| `cursor` | Cursor | `@lemma/adapters-cursor` | Cursor | Implemented (provisional host surface); in-repo smoke suite (LEM-111) |
+| `opencode` | OpenCode | `@testradius/adapters-opencode` | OpenCode | Implemented; in-repo e2e parity suite (LEM-109) |
+| `claude-code` | Claude Code | `@testradius/adapters-claude-code` | Claude Code | Implemented; in-repo e2e suite (LEM-110) |
+| `codex` | Codex | `@testradius/adapters-codex` | Codex | Implemented (provisional host surface); in-repo smoke suite (LEM-111) |
+| `antigravity` | Antigravity | `@testradius/adapters-antigravity` | Antigravity | Implemented (provisional host surface); in-repo smoke suite (LEM-111) |
+| `cursor` | Cursor | `@testradius/adapters-cursor` | Cursor | Implemented (provisional host surface); in-repo smoke suite (LEM-111) |
 
 All adapters implement the shared `AgentHost` contract/capability manifest from
-`@lemma/adapters-sdk`, use host-neutral primitives from `@lemma/agent` for
+`@testradius/adapters-sdk`, use host-neutral primitives from `@testradius/agent` for
 catalog/intent/command builders and browser prompt helpers, and are exercised via
 injected/fake primitives and SDK conformance (no host SDK runtime dependency at
 build/test time).
@@ -50,7 +50,7 @@ availability beyond these defaults may be unverified/provisional (see per-host n
 ### Required degradation behavior (capability-honest)
 
 Missing/unavailable capabilities must be declared and handled honestly (never silently
-emulated). Negotiation/degradation primitives (`@lemma/adapters-sdk`) and adapter
+emulated). Negotiation/degradation primitives (`@testradius/adapters-sdk`) and adapter
 conformance enforce this contract:
 
 | Limitation / missing capability | Required behavior |
@@ -65,8 +65,8 @@ conformance enforce this contract:
 ## Install and packaging
 
 Host integration assets are installed per project via the machine-first CLI installer
-(LEM-107), using shared template generators (`@lemma/agent`) and shared per-host
-packaging manifest/layout definitions (`@lemma/adapters-sdk`, LEM-108). No host
+(LEM-107), using shared template generators (`@testradius/agent`) and shared per-host
+packaging manifest/layout definitions (`@testradius/adapters-sdk`, LEM-108). No host
 runtime, absolute checkout paths, or build-time host SDK dependencies are required.
 
 ```bash
@@ -79,7 +79,7 @@ file paths/counts. Existing files are not overwritten without `--force`; `--dry-
 reports without writing.
 
 **Assets installed per host (deterministic, template-derived):**
-- 59 assay catalog command templates (from `@lemma/agent` `ASSAY_COMMAND_CATALOG`)
+- 59 assay catalog command templates (from `@testradius/agent` `ASSAY_COMMAND_CATALOG`)
 - 7 operational command templates: `assay`, `assay-status`, `assay-report`,
   `assay-abort`, `assay-verify-evidence`, `assay-orchestrate`, `assay-replay`
 - 1 lemma skill template: `SKILL.md`
@@ -103,31 +103,31 @@ with these layouts and asset counts/names.
 
 ## Per-host status
 
-### OpenCode (`@lemma/adapters-opencode`)
+### OpenCode (`@testradius/adapters-opencode`)
 - **Defaults:** commands/tools/question UI/MCP/session events/progress/model/background/worktrees enabled; native forms unavailable by default (paste/env-ref).
 - **Surfaces:** `OPENCODE_ADAPTER_MANIFEST`, `OPENCODE_PACKAGING_MANIFEST`, `createOpenCodeHost`, `createOpenCodeCommandDescriptors`/`registerOpenCodeCommands`, `resolveOpenCodeCatalogInvocation`, `buildOpenCodeBrowserAgentPrompt`.
 - **Verification:** adapter/conformance/mapping tests (LEM-101) and in-repo OpenCode end-to-end parity suite (LEM-109) covering install/assets, adapter/host/conformance/command-prompt mapping, and deterministic CLI run/status/report parity without a live OpenCode runtime.
 - **Notes:** live host-runtime plugin wiring/event subscription remain follow-on work.
 
-### Claude Code (`@lemma/adapters-claude-code`)
+### Claude Code (`@testradius/adapters-claude-code`)
 - **Defaults:** commands/tools/question UI/MCP/session events/progress/model enabled; native forms, background tasks, and worktrees unavailable by default (provisional/TBD host details).
 - **Surfaces:** `CLAUDE_CODE_ADAPTER_MANIFEST`, `CLAUDE_CODE_PACKAGING_MANIFEST`, `createClaudeCodeHost`, `createClaudeCodeCommandDescriptors`/`registerClaudeCodeCommands`, `resolveClaudeCodeCatalogInvocation`, `buildClaudeCodeBrowserAgentPrompt`.
 - **Verification:** adapter/conformance/mapping tests (LEM-102) and in-repo Claude Code end-to-end suite (LEM-110) covering install/assets, adapter/host/conformance/command-prompt mapping, and deterministic CLI run/status/report parity without a live Claude Code runtime.
 - **Notes:** host form/MCP/plugin/background/task APIs not verified in this environment; behavior remains capability-honest and provisional.
 
-### Codex (`@lemma/adapters-codex`) — provisional
+### Codex (`@testradius/adapters-codex`) — provisional
 - **Defaults:** commands/question UI/MCP/progress/model enabled; tools, native forms, session events, background tasks, worktrees unavailable by default.
 - **Surfaces:** `CODEX_ADAPTER_MANIFEST`, `CODEX_PACKAGING_MANIFEST`, `createCodexHost`, `createCodexCommandDescriptors`/`registerCodexCommands`, `createCodexCommandPack` (format `lemma.codex-command-pack/provisional`), `resolveCodexCatalogInvocation`, `buildCodexBrowserAgentPrompt`.
 - **Verification:** adapter/conformance/mapping/command-pack tests (LEM-103) and in-repo Codex smoke suite (LEM-111) covering install/assets, adapter/host conformance, and representative command/command-pack/prompt mapping.
 - **Notes:** Codex command-pack/host API format and limited/unverified capabilities are provisional pending live host validation.
 
-### Antigravity (`@lemma/adapters-antigravity`) — provisional
+### Antigravity (`@testradius/adapters-antigravity`) — provisional
 - **Defaults:** commands/tools/question UI/MCP/progress/model enabled; native forms, session events, background tasks, worktrees unavailable by default.
 - **Surfaces:** `ANTIGRAVITY_ADAPTER_MANIFEST`, `ANTIGRAVITY_PACKAGING_MANIFEST`, `createAntigravityHost`, `createAntigravityCommandDescriptors`/`registerAntigravityCommands`, `resolveAntigravityCatalogInvocation`, `buildAntigravityBrowserAgentPrompt`.
 - **Verification:** adapter/conformance/mapping tests (LEM-104) and in-repo Antigravity smoke suite (LEM-111) covering install/assets, adapter/host conformance, and representative command/prompt mapping.
 - **Notes:** extension/tool/form/session/background surfaces are provisional/TBD pending live host validation.
 
-### Cursor (`@lemma/adapters-cursor`) — provisional
+### Cursor (`@testradius/adapters-cursor`) — provisional
 - **Defaults:** commands/tools/MCP/progress/model enabled; question UI treated unavailable by default (partial/unverified), native forms/session events/background tasks/worktrees unavailable.
 - **Surfaces:** `CURSOR_ADAPTER_MANIFEST`, `CURSOR_PACKAGING_MANIFEST`, `createCursorHost`, `createCursorCommandDescriptors`/`registerCursorCommands`, `resolveCursorCatalogInvocation`, `buildCursorBrowserAgentPrompt`.
 - **Verification:** adapter/conformance/mapping tests (LEM-105) and in-repo Cursor smoke suite (LEM-111) covering install/assets, adapter/host conformance, and representative command/prompt mapping.

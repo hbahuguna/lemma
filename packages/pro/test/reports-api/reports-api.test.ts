@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { SCOPE_READ, SCOPE_RUN } from "@lemma/cloud/auth";
+import { SCOPE_READ, SCOPE_RUN } from "@testradius/cloud/auth";
 import { ProUnavailableError } from "../../src/index.js";
 
 import { createReportsApiServer } from "../../../../pro-services/reports-api/src/server.ts";

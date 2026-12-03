@@ -1,7 +1,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { newId, now, parseTimestamp } from "@lemma/core";
+import { newId, now, parseTimestamp } from "@testradius/core";
 import { EVENT_TYPES, EVENT_UNITS, validateEvent } from "./metering.js";
 import { quotaResourceForEvent } from "./quota.js";
 

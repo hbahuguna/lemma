@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@lemma/agent";
-import { assertAdapterConformance, assertValidHostPackagingManifest, negotiateCapabilities } from "@lemma/adapters-sdk";
+import { ASSAY_COMMAND_CATALOG, buildBrowserAgentPrompt } from "@testradius/agent";
+import { assertAdapterConformance, assertValidHostPackagingManifest, negotiateCapabilities } from "@testradius/adapters-sdk";
 
 import {
   CLAUDE_CODE_ADAPTER_MANIFEST,
@@ -37,7 +37,7 @@ describe("LEM-102 Claude Code adapter", () => {
     });
 
     expect(CLAUDE_CODE_ADAPTER_MANIFEST.id).toBe("claude-code");
-    expect(CLAUDE_CODE_ADAPTER_MANIFEST.packageName).toBe("@lemma/adapters-claude-code");
+    expect(CLAUDE_CODE_ADAPTER_MANIFEST.packageName).toBe("@testradius/adapters-claude-code");
     expect(CLAUDE_CODE_ADAPTER_MANIFEST.capabilities.nativeForms).toBe(false);
     expect(CLAUDE_CODE_ADAPTER_MANIFEST.capabilities.backgroundTasks).toBe(false);
     expect(CLAUDE_CODE_ADAPTER_MANIFEST.capabilities.worktrees).toBe(false);
@@ -56,7 +56,7 @@ describe("LEM-102 Claude Code adapter", () => {
     expect(registered.tools.length).toBeGreaterThan(0);
   });
 
-  it("maps catalog commands and browser prompt/helpers via @lemma/agent primitives", async () => {
+  it("maps catalog commands and browser prompt/helpers via @testradius/agent primitives", async () => {
     const descriptors = createClaudeCodeCommandDescriptors();
     expect(descriptors).toHaveLength(ASSAY_COMMAND_CATALOG.length);
     expect(descriptors.find((c) => c.name === "lemma-browser")).toMatchObject({
@@ -129,7 +129,7 @@ describe("LEM-102 Claude Code adapter", () => {
 
   it("exports a validated host packaging manifest", () => {
     expect(CLAUDE_CODE_PACKAGING_MANIFEST.host).toBe("claude-code");
-    expect(CLAUDE_CODE_PACKAGING_MANIFEST.packageName).toBe("@lemma/adapters-claude-code");
+    expect(CLAUDE_CODE_PACKAGING_MANIFEST.packageName).toBe("@testradius/adapters-claude-code");
     expect(CLAUDE_CODE_PACKAGING_MANIFEST.layout).toEqual({
       commandsDir: ".claude/commands",
       skillPath: ".claude/skills/lemma/SKILL.md",

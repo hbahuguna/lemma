@@ -9,14 +9,14 @@ const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const coreSrc = join(repoRoot, "packages/core/src");
 
 const forbiddenPackages = [
-  "@lemma/agent",
-  "@lemma/cli",
-  "@lemma/browser",
-  "@lemma/cloud",
-  "@lemma/pro",
+  "@testradius/agent",
+  "@testradius/cli",
+  "@testradius/browser",
+  "@testradius/cloud",
+  "@testradius/pro",
 ];
 const forbiddenPrefixes = [
-  "@lemma/adapters-",
+  "@testradius/adapters-",
   "@opencode-ai/",
   "@anthropic-ai/",
   "@openai/codex",
@@ -44,7 +44,7 @@ function forbiddenLabel(spec: string): string | null {
   if (forbiddenExact.has(spec)) return "playwright";
   for (const prefix of forbiddenPrefixes) {
     if (spec === prefix || spec.startsWith(prefix)) {
-      return prefix === "@lemma/adapters-" ? "@lemma/adapters-*" : "host-sdk";
+      return prefix === "@testradius/adapters-" ? "@testradius/adapters-*" : "host-sdk";
     }
   }
   for (const pkg of forbiddenPackages) {
@@ -80,7 +80,7 @@ function collectViolations(dir: string, optionalPeers: Set<string>, labelRoot = 
     }
 
     // Dynamic imports are allowed only for declared optional peers (ADR 0001,
-    // AGENTS.md). @lemma/pro is not an optional peer: core↛pro stays absolute.
+    // AGENTS.md). @testradius/pro is not an optional peer: core↛pro stays absolute.
     const dynamicImportRe = /import\s*\(\s*["']([^"']+)["']\s*\)/g;
     while ((match = dynamicImportRe.exec(text)) !== null) {
       const spec = match[1] ?? "";
@@ -103,29 +103,29 @@ describe("architecture dependency direction", () => {
   it("allows dynamic optional peers but rejects static optional peers and dynamic core↛pro imports", () => {
     const dir = mkdtempSync(join(tmpdir(), "lemma-dependency-direction-"));
     try {
-      writeFileSync(join(dir, "allowed.ts"), 'const m = await import("@lemma/browser");\n');
-      writeFileSync(join(dir, "blocked-dynamic.ts"), 'const m = await import("@lemma/pro");\n');
-      writeFileSync(join(dir, "blocked-static.ts"), 'import { x } from "@lemma/browser";\n');
+      writeFileSync(join(dir, "allowed.ts"), 'const m = await import("@testradius/browser");\n');
+      writeFileSync(join(dir, "blocked-dynamic.ts"), 'const m = await import("@testradius/pro");\n');
+      writeFileSync(join(dir, "blocked-static.ts"), 'import { x } from "@testradius/browser";\n');
 
-      expect(collectViolations(dir, new Set(["@lemma/browser"]), dir)).toEqual([
-        "blocked-dynamic.ts dynamic import of forbidden dependency: @lemma/pro",
-        "blocked-static.ts static import of forbidden dependency: @lemma/browser",
+      expect(collectViolations(dir, new Set(["@testradius/browser"]), dir)).toEqual([
+        "blocked-dynamic.ts dynamic import of forbidden dependency: @testradius/pro",
+        "blocked-static.ts static import of forbidden dependency: @testradius/browser",
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   });
 
-  it("keeps @lemma/pro source limited to @lemma/core and documented peers (no core/adapters/host leakage)", () => {
+  it("keeps @testradius/pro source limited to @testradius/core and documented peers (no core/adapters/host leakage)", () => {
     const proSrc = join(repoRoot, "packages/pro/src");
     const files = listTsFiles(proSrc);
     expect(files.length).toBeGreaterThan(0);
 
     const allowed = [
       /^node:/,
-      /^@lemma\/core(?:\/[^"']*)?$/,
+      /^@testradius\/core(?:\/[^"']*)?$/,
       // documented optional peer for LEM-114/LEM-117 entitlement/auth contract reuse (no parallel auth)
-      /^@lemma\/cloud(?:\/entitlements|\/signup|\/auth)?$/,
+      /^@testradius\/cloud(?:\/entitlements|\/signup|\/auth)?$/,
     ];
     const importRe = /(?:from\s+["']([^"']+)["'])|(?:import\s*\(\s*["']([^"']+)["']\s*\))/g;
     const violations: string[] = [];

@@ -50,10 +50,10 @@ describe("LEM-122 cloud package boundaries and optional extras", () => {
         import: `./dist/${sub}.js`,
       });
     }
-    expect(Object.keys(manifest.dependencies ?? {})).toEqual(["@lemma/core"]);
+    expect(Object.keys(manifest.dependencies ?? {})).toEqual(["@testradius/core"]);
   });
 
-  it("keeps cloud isolated: no workspace package depends on @lemma/cloud and no non-cloud source imports it", () => {
+  it("keeps cloud isolated: no workspace package depends on @testradius/cloud and no non-cloud source imports it", () => {
     const workspacePackages = [
       "packages/core/package.json",
       "packages/agent/package.json",
@@ -75,15 +75,15 @@ describe("LEM-122 cloud package boundaries and optional extras", () => {
         ...(manifest.optionalDependencies ?? {}),
       };
       if (rel === "packages/cloud/package.json") {
-        expect(deps["@lemma/cloud"]).toBeUndefined();
+        expect(deps["@testradius/cloud"]).toBeUndefined();
       } else if (rel === "packages/core/package.json") {
         // core may declare cloud only as an optional peer (contract/subpath integration)
-        if (deps["@lemma/cloud"]) {
-          expect(manifest.peerDependencies?.["@lemma/cloud"]).toBeTruthy();
-          expect(manifest.peerDependenciesMeta?.["@lemma/cloud"]?.optional).toBe(true);
+        if (deps["@testradius/cloud"]) {
+          expect(manifest.peerDependencies?.["@testradius/cloud"]).toBeTruthy();
+          expect(manifest.peerDependenciesMeta?.["@testradius/cloud"]?.optional).toBe(true);
         }
       } else {
-        expect(deps["@lemma/cloud"], `${rel} must not depend on @lemma/cloud`).toBeUndefined();
+        expect(deps["@testradius/cloud"], `${rel} must not depend on @testradius/cloud`).toBeUndefined();
       }
     }
 
@@ -99,7 +99,7 @@ describe("LEM-122 cloud package boundaries and optional extras", () => {
       "packages/adapters/antigravity/src",
       "packages/adapters/cursor/src",
     ];
-    const pattern = /from\s+["']@lemma\/cloud(?:\/[^"']*)?["']|import\s*\(\s*["']@lemma\/cloud/;
+    const pattern = /from\s+["']@testradius\/cloud(?:\/[^"']*)?["']|import\s*\(\s*["']@testradius\/cloud/;
     const violations: string[] = [];
     for (const dir of sourceDirs) {
       for (const file of listSourceFiles(join(repoRoot, dir))) {

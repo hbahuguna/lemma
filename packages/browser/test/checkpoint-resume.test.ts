@@ -9,7 +9,7 @@ import {
   digestMemorySync,
   inspectMemorySync,
   type MemoryScopeContext,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import {
   buildBrowserCheckpointLedger,

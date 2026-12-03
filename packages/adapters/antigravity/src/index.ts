@@ -1,8 +1,8 @@
 /**
- * @lemma/adapters-antigravity — Antigravity host adapter.
+ * @testradius/adapters-antigravity — Antigravity host adapter.
  *
  * Provides a capability-honest Antigravity adapter surface on top of the shared
- * AgentHost/manifest contract and @lemma/agent primitives. Host-specific I/O is
+ * AgentHost/manifest contract and @testradius/agent primitives. Host-specific I/O is
  * injected so this package does not depend on Antigravity host SDKs at
  * build/test time.
  */
@@ -16,7 +16,7 @@ import {
   normalizeMcpResourceEntries,
   type BrowserAgentPromptInput,
   type CatalogInvocationResult,
-} from "@lemma/agent";
+} from "@testradius/agent";
 import {
   createAdapterManifest,
   createCapabilities,
@@ -35,9 +35,9 @@ import {
   type SecretRef,
   type SessionContext,
   type ToolDescriptor,
-} from "@lemma/adapters-sdk";
+} from "@testradius/adapters-sdk";
 
-export const PACKAGE_NAME = "@lemma/adapters-antigravity" as const;
+export const PACKAGE_NAME = "@testradius/adapters-antigravity" as const;
 
 export const ANTIGRAVITY_DEFAULT_CAPABILITIES: HostCapabilities = createCapabilities({
   commands: true,

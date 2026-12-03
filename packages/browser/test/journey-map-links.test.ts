@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildJourneyMap } from "@lemma/core";
+import { buildJourneyMap } from "@testradius/core";
 
 describe("LEM-147 journey map links (browser artifacts)", () => {
   it("preserves browser route/check screenshot evidence refs as linkable journey map node/check evidence", () => {

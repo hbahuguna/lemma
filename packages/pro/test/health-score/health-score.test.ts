@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { buildHtmlReport, summarizeReport } from "@lemma/core";
+import { buildHtmlReport, summarizeReport } from "@testradius/core";
 
 import { ProUnavailableError, computeHealthScore, rankFindings, validateHealthScore } from "../../src/index.js";
 

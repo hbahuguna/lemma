@@ -8,7 +8,7 @@ it is never executed as a passing check.
 ## Contract
 
 - **Export:** `PLUGIN` is a `CheckPlugin` created with
-  `definePlugin(...)` from `@lemma/core` / `@lemma/core/plugins`
+  `definePlugin(...)` from `@testradius/core` / `@testradius/core/plugins`
   (`definition`, `evaluate`, optional `signature`).
 - **Definition:** declares stable `id`, `title`, `domain`, `kind`, `intent`,
   `expected`, `base_weight`, and `requires` in the registry-compatible shape
@@ -37,7 +37,7 @@ real secrets):
 ```bash
 mkdir -p .lemma/plugins
 node <<'NODE'
-import { saveTrustKeys, resolvePluginTrustFile } from '@lemma/core/plugins';
+import { saveTrustKeys, resolvePluginTrustFile } from '@testradius/core/plugins';
 saveTrustKeys(resolvePluginTrustFile(process.cwd()), { 'example-key': 'replace-with-a-random-secret' });
 NODE
 chmod 600 .lemma/plugins/trusted_keys.json
@@ -47,7 +47,7 @@ Sign the plugin entry point with the same key id and secret:
 
 ```bash
 node <<'NODE'
-import { signPlugin } from '@lemma/core/plugins';
+import { signPlugin } from '@testradius/core/plugins';
 import { DEFINITION } from './sample-check.ts'; // or the installed module path/export
 console.log(signPlugin(DEFINITION, 'sample_check:PLUGIN', 'example-key', 'replace-with-a-random-secret'));
 NODE
@@ -84,7 +84,7 @@ A plugin that reaches a tool or scope boundary should return a blocked outcome
 with a blocker instead of a finding:
 
 ```ts
-import { CheckOutcome, CheckStatus } from "@lemma/core";
+import { CheckOutcome, CheckStatus } from "@testradius/core";
 
 const outcome = new CheckOutcome({
   status: CheckStatus.BLOCKED,

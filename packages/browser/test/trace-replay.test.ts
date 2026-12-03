@@ -8,7 +8,7 @@ import {
   BROWSER_TRACE_REPLAY_SCHEMA_VERSION,
   buildJsonSchemas,
   EvidenceStore,
-} from "@lemma/core";
+} from "@testradius/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { BROWSER_SESSION_MARKER_FILE, writeBrowserSessionMarker } from "../src/session-cleanup.js";

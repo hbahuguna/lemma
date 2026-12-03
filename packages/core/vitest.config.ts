@@ -7,7 +7,7 @@ const fromRoot = (path: string): string => fileURLToPath(new URL(path, import.me
 export default defineConfig({
   resolve: {
     alias: {
-      "@lemma/core": fromRoot("./src/index.ts"),
+      "@testradius/core": fromRoot("./src/index.ts"),
     },
   },
   test: {

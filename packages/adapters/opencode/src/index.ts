@@ -1,8 +1,8 @@
 /**
- * @lemma/adapters-opencode — OpenCode host adapter.
+ * @testradius/adapters-opencode — OpenCode host adapter.
  *
  * Provides a capability-honest OpenCode adapter surface on top of the shared
- * AgentHost/manifest contract and @lemma/agent primitives. Host-specific I/O is
+ * AgentHost/manifest contract and @testradius/agent primitives. Host-specific I/O is
  * injected so this package does not depend on @opencode/plugin at build/test time.
  */
 
@@ -15,7 +15,7 @@ import {
   normalizeMcpResourceEntries,
   type BrowserAgentPromptInput,
   type CatalogInvocationResult,
-} from "@lemma/agent";
+} from "@testradius/agent";
 import {
   createAdapterManifest,
   createCapabilities,
@@ -34,9 +34,9 @@ import {
   type SecretRef,
   type SessionContext,
   type ToolDescriptor,
-} from "@lemma/adapters-sdk";
+} from "@testradius/adapters-sdk";
 
-export const PACKAGE_NAME = "@lemma/adapters-opencode" as const;
+export const PACKAGE_NAME = "@testradius/adapters-opencode" as const;
 
 export const OPENCODE_DEFAULT_CAPABILITIES: HostCapabilities = createCapabilities({
   commands: true,

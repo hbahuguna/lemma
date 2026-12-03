@@ -1,8 +1,8 @@
 /**
- * @lemma/adapters-codex — Codex host adapter.
+ * @testradius/adapters-codex — Codex host adapter.
  *
  * Provides a capability-honest Codex adapter surface on top of the shared
- * AgentHost/manifest contract and @lemma/agent primitives. Host-specific I/O is
+ * AgentHost/manifest contract and @testradius/agent primitives. Host-specific I/O is
  * injected so this package does not depend on Codex host SDKs at build/test time.
  */
 
@@ -15,7 +15,7 @@ import {
   normalizeMcpResourceEntries,
   type BrowserAgentPromptInput,
   type CatalogInvocationResult,
-} from "@lemma/agent";
+} from "@testradius/agent";
 import {
   createAdapterManifest,
   createCapabilities,
@@ -34,9 +34,9 @@ import {
   type SecretRef,
   type SessionContext,
   type ToolDescriptor,
-} from "@lemma/adapters-sdk";
+} from "@testradius/adapters-sdk";
 
-export const PACKAGE_NAME = "@lemma/adapters-codex" as const;
+export const PACKAGE_NAME = "@testradius/adapters-codex" as const;
 
 export const CODEX_DEFAULT_CAPABILITIES: HostCapabilities = createCapabilities({
   commands: true,

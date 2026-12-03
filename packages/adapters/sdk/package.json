@@ -1,5 +1,5 @@
 {
-  "name": "@lemma/adapters-sdk",
+  "name": "@testradius/adapters-sdk",
   "version": "0.0.0",
   "private": false,
   "type": "module",

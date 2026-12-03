@@ -27,7 +27,7 @@ import {
   type InvalidFinding,
   type RunStateDomain,
   type Target,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { ProUnavailableError, requireProLicense, type ProLicenseContext } from "../entitlement.js";
 
@@ -271,7 +271,7 @@ function extractEvidenceRefs(report: Record<string, unknown>): string[] {
 
 async function safeInspectInventory(target: Target): Promise<Record<string, unknown>> {
   try {
-    const mod = await import("@lemma/core");
+    const mod = await import("@testradius/core");
     const Inspector = (mod as any).SourceInspector;
     if (typeof Inspector === "function" && target.kind !== "url") {
       const root = target.resolved || target.raw || process.cwd();
@@ -289,7 +289,7 @@ async function safeInspectInventory(target: Target): Promise<Record<string, unkn
 
 async function runStaticChecksForState(state: RunStateDomain, store: StateStore, target: Target): Promise<void> {
   try {
-    const mod = await import("@lemma/core");
+    const mod = await import("@testradius/core");
     const Runner = (mod as any).StaticCheckRunner;
     if (typeof Runner !== "function") return;
     const root = target.kind === "url" ? (store.root || process.cwd()) : (target.resolved || target.raw || store.root || process.cwd());
@@ -420,7 +420,7 @@ export async function runSpecialistCommand(options: RunSpecialistCommandOptions)
     const riskPhase = state.phases.find((p) => p.name === "risk_analysis") as any;
     riskPhase.status = PhaseStatus.RUNNING; riskPhase.started_at = now();
     try {
-      const mod = await import("@lemma/core");
+      const mod = await import("@testradius/core");
       const analyze = (mod as any).analyzeRisk;
       const inventory = await safeInspectInventory(target);
       (state as any).inventory = inventory;

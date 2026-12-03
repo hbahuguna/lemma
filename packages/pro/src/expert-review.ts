@@ -8,7 +8,7 @@ import {
   readJsonFile,
   redactText,
   redactUnknown,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import { ProUnavailableError, isProLicensed, type ProLicenseContext } from "./entitlement.js";
 

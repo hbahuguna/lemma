@@ -1,4 +1,4 @@
-import { redactText, redactUnknown, sanitizeUrl } from "@lemma/core";
+import { redactText, redactUnknown, sanitizeUrl } from "@testradius/core";
 
 const SENSITIVE_HEADERS = new Set([
   "authorization",

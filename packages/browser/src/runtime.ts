@@ -16,7 +16,7 @@ import {
   type ScenarioPlan,
   type SourceFeature,
   redactText,
-} from "@lemma/core";
+} from "@testradius/core";
 
 import {
   IMPLEMENTED_BROWSER_CHECKS,

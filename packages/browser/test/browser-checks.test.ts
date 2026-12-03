@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CheckStatus, Severity, type Check, type CheckOutcome } from "@lemma/core";
+import { CheckStatus, Severity, type Check, type CheckOutcome } from "@testradius/core";
 import {
   evaluateBrowserCheck,
   runBrowserChecks,

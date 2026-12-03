@@ -195,7 +195,7 @@ describe("LEM-151 MCP server", () => {
     const files = ["tools.ts", "server.ts", "index.ts"];
     for (const f of files) {
       const src = await fs.readFile(path.join(here, f), "utf8");
-      expect(src).not.toMatch(/@lemma\/adapters/);
+      expect(src).not.toMatch(/@testradius\/adapters/);
       expect(src).not.toMatch(/packages\/adapters/);
     }
   });
