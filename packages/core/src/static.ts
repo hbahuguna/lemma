@@ -661,8 +661,43 @@ function entropy(value: string): number {
   return total;
 }
 
+/**
+ * Live-format secret prefixes/key material markers. A value matching these is
+ * potentially live even when it is committed inside a test/fixture file, so it
+ * is never classified as an intentional test fixture.
+ */
+const LIVE_SECRET_FORMATS = [
+  "-----begin",
+  "sk_live",
+  "pk_live",
+  "rk_live",
+  "whsec_live",
+  "ghp_",
+  "gho_",
+  "ghu_",
+  "ghs_",
+  "github_pat_",
+  "akia",
+  "asia",
+  "xoxb-",
+  "xoxp-",
+  "xoxa-",
+  "aiza",
+  "eyjhb",
+];
+
+function looksLiveSecretFormat(value: string): boolean {
+  const lower = value.trim().toLowerCase();
+  return LIVE_SECRET_FORMATS.some((prefix) => lower.startsWith(prefix)) || lower.includes("-----begin");
+}
+
+/** Dictionary-phrase credential words: real secrets are not built from these. */
+const TEST_CREDENTIAL_WORDS = /(secret|password|passwd|example|sample|dummy|fake|throwaway|qwerty|abc123|notreal)/i;
+
 function isTestCredentialFixture(value: string, rel: string): boolean {
   if (!isTestPath(rel)) return false;
+  // Live-format material committed in a test file stays a finding.
+  if (looksLiveSecretFormat(value)) return false;
   const lower = value.toLowerCase();
   return (
     lower.startsWith("sk_test") ||
@@ -673,8 +708,40 @@ function isTestCredentialFixture(value: string, rel: string): boolean {
     lower.startsWith("dummy-") ||
     lower.startsWith("dummy_") ||
     lower.startsWith("llm-") ||
-    lower.startsWith("ambient-")
+    lower.startsWith("ambient-") ||
+    // Dictionary-phrase credentials committed inside test fixtures (for
+    // example "SuperSecretPassword!") are intentional test data, not leaked
+    // production secrets; low-entropy throwaway values are the same.
+    TEST_CREDENTIAL_WORDS.test(lower) ||
+    entropy(value) < 3.0
   );
+}
+
+/**
+ * Vendored/third-party paths are not maintainable product code: findings
+ * there are classified as non-blocking evidence (the product fixes them by
+ * upgrading the dependency), never as severity-driving product findings.
+ */
+const VENDORED_PATH_HINTS = [
+  "vendor/",
+  "vendors/",
+  "node_modules/",
+  "bower_components/",
+  "third-party/",
+  "third_party/",
+  "thirdparty/",
+  "external/",
+];
+
+const VENDORED_FILE_HINTS =
+  /^(jquery|foundation|modernizr|bootstrap|prototype|mootools|backbone|underscore|lodash|moment|requirejs|hammer|sizzle|dojo|yui|angular|react|vue|ember|polyfill|select2|datatables|chart)([-.][a-z0-9]+)*$/i;
+
+export function isVendoredPath(rel: string): boolean {
+  const lower = rel.toLowerCase();
+  if (VENDORED_PATH_HINTS.some((hint) => lower.includes(hint))) return true;
+  const base = (lower.split("/").pop() ?? "").replace(/\.[a-z0-9]+$/, "");
+  if (base.endsWith(".min") || lower.endsWith(".min.js") || lower.endsWith(".min.css")) return true;
+  return VENDORED_FILE_HINTS.test(base);
 }
 
 export function looksPlaceholder(value: string): boolean {
@@ -1473,6 +1540,15 @@ export class StaticCheckRunner {
       line: number;
       excerpt: string;
     }> = [];
+    // Vendored/third-party matches are classified, not reported: they are not
+    // maintainable product code (fix = upgrade the dependency), so they must
+    // never drive product severity.
+    const vendoredMatches: Array<{
+      rule: string;
+      file: string;
+      line: number;
+      excerpt: string;
+    }> = [];
 
     outer: for (const [rel, fullPath] of this.iterFiles(CODE_EXTENSIONS)) {
       const text = this.readText(fullPath);
@@ -1482,6 +1558,10 @@ export class StaticCheckRunner {
         const line = lines[i] ?? "";
         for (const rule of UNSAFE_RULES) {
           if (rule.pattern.test(line)) {
+            if (isVendoredPath(rel)) {
+              vendoredMatches.push({ rule: rule.id, file: rel, line: i + 1, excerpt: line.trim().slice(0, 180) });
+              continue;
+            }
             matches.push({
               rule: rule.id,
               severity: downgradeSeverity(rule.severity, rel),
@@ -1497,19 +1577,35 @@ export class StaticCheckRunner {
 
     const evidence = await this.save(
       "unsafe-pattern-scan",
-      { matches },
+      {
+        matches,
+        classified_vendored_matches: vendoredMatches,
+        note:
+          vendoredMatches.length > 0
+            ? "Vendored/third-party code matches are classified non-blocking: they are not maintainable product code; review a dependency upgrade separately."
+            : "Values are excerpted from source only; no artifact is executed.",
+      },
       check,
       "High-risk source pattern matches.",
     );
     const outcome = new CheckOutcome({
       status: CheckStatus.PASSED,
-      actual: "No high-risk source patterns matched.",
+      actual:
+        vendoredMatches.length > 0
+          ? `No high-risk source patterns matched in maintainable source; ${vendoredMatches.length} vendored-code match(es) classified non-blocking in evidence.`
+          : "No high-risk source patterns matched.",
       evidence: [evidence],
-      metadata: { matches: matches.length },
+      metadata: {
+        matches: matches.length,
+        ...(vendoredMatches.length > 0 ? { classified_vendored_matches: vendoredMatches.length } : {}),
+      },
     });
     if (matches.length === 0) return outcome;
 
     outcome.actual = `${matches.length} high-risk source pattern match(es) found.`;
+    if (vendoredMatches.length > 0) {
+      outcome.actual += ` ${vendoredMatches.length} vendored-code match(es) classified non-blocking in evidence.`;
+    }
     const grouped = new Map<string, { rule: string; file: string; line: number; excerpt: string; severity: string; count: number }>();
     for (const item of matches) {
       const key = `${item.rule}\0${item.file}`;

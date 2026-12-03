@@ -188,3 +188,62 @@ describe("LEM-031 secret scanning and precision rules", () => {
     });
   });
 });
+
+describe("LEM-267 fixture-credential precision", () => {
+  it("classifies throwaway dictionary-phrase passwords in test paths as intentional fixtures (the-internet regression)", async () => {
+    await withTempDir(async (root) => {
+      await touch(path.join(root, "src", "app.py"), "print('ok')\n");
+      await touch(
+        path.join(root, "spec", "contract", "behaviour_spec.rb"),
+        [
+          "let(:valid) { { username: 'ana', email: 'ana@example.com', password: 'longenough', terms: 'on' } }",
+          "def login(password = 'SuperSecretPassword!')",
+          "",
+        ].join("\n"),
+      );
+
+      const inventory = new SourceInspector(root).discover();
+      const evidence = new EvidenceStore(root, "run-secret-fixture-words");
+      const runner = new StaticCheckRunner(root, inventory, evidence);
+      const outcome = await runner.run({ id: "static.secrets" });
+
+      expect(outcome.status).toBe(CheckStatus.PASSED);
+      expect(outcome.findings).toEqual([]);
+      expect((outcome.metadata as { matches: number }).matches).toBe(0);
+      expect(
+        (outcome.metadata as { ignored_placeholder_or_test_fixture_matches: number })
+          .ignored_placeholder_or_test_fixture_matches,
+      ).toBeGreaterThanOrEqual(2);
+      const payload = await readEvidenceJson(root, outcome.evidence[0]!);
+      expect((payload.ignored_placeholder_or_test_fixture_matches as number)).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it("still reports live-format secrets committed inside test paths", async () => {
+    await withTempDir(async (root) => {
+      // Live-format key material (a PEM header, matching the repo's existing
+      // fixture precedent) is never classified as an intentional fixture.
+      // Full live provider-key formats (sk_live_…, ghp_…) are intentionally NOT
+      // used in fixtures: push protection rejects them even when synthetic.
+      await touch(
+        path.join(root, "tests", "billing_test.rb"),
+        'password = "-----BEGIN OPENSSH PRIVATE KEY-----"\n',
+      );
+
+      const inventory = new SourceInspector(root).discover();
+      const evidence = new EvidenceStore(root, "run-secret-live-in-test");
+      const runner = new StaticCheckRunner(root, inventory, evidence);
+      const outcome = await runner.run({ id: "static.secrets" });
+
+      expect(outcome.status).toBe(CheckStatus.FAILED);
+      expect(outcome.findings.length).toBeGreaterThanOrEqual(1);
+      const finding = outcome.findings[0]!;
+      // Key material matches the dedicated private-key rule (CRITICAL,
+      // downgraded once in a test path -> HIGH): live-format material is never
+      // classified away, in any rule.
+      expect(finding.severity).toBe(Severity.HIGH);
+      expect(finding.title).toContain("Private key material");
+      expect(finding.location).toContain("tests/billing_test.rb");
+    });
+  });
+});

@@ -166,3 +166,52 @@ describe("LEM-032 unsafe-code rules", () => {
     });
   });
 });
+
+describe("LEM-267 vendored-code classification", () => {
+  it("classifies vendored third-party matches as non-blocking evidence instead of product findings (the-internet regression)", async () => {
+    await withTempDir(async (root) => {
+      await touch(
+        path.join(root, "public", "js", "foundation", "foundation.js"),
+        'div.innerHTML = "<style>" + q + "</style>";\n',
+      );
+      await touch(path.join(root, "src", "dashboard.js"), 'function render(el, title) { el.innerHTML = title }\n');
+
+      const inventory = new SourceInspector(root).discover();
+      const evidence = new EvidenceStore(root, "run-unsafe-vendored");
+      const runner = new StaticCheckRunner(root, inventory, evidence);
+      const outcome = await runner.run({ id: "static.unsafe" });
+
+      expect(outcome.status).toBe(CheckStatus.FAILED);
+      const finding = outcome.findings.find((f) => f.tags.includes("inner-html"));
+      expect(finding?.location).toContain("src/dashboard.js");
+      expect(outcome.findings.some((f) => f.location.includes("foundation.js"))).toBe(false);
+      expect((outcome.metadata as { classified_vendored_matches: number }).classified_vendored_matches).toBeGreaterThanOrEqual(1);
+      expect(outcome.actual).toContain("vendored-code match(es) classified non-blocking");
+      const payload = await readEvidenceJson(root, outcome.evidence[0]!);
+      const vendored = payload.classified_vendored_matches as Array<{ file: string }>;
+      expect(vendored.some((m) => m.file.includes("foundation.js"))).toBe(true);
+    });
+  });
+
+  it("passes with a classified-vendored note when only vendored code matches", async () => {
+    await withTempDir(async (root) => {
+      // Vendored by convention, not by an inventory-skipped directory name:
+      // third-party library files can live in scanned paths (the-internet
+      // vendors Foundation under public/js/foundation/).
+      await touch(
+        path.join(root, "public", "lib", "underscore.js"),
+        'el.innerHTML = "<b>" + value + "</b>";\n',
+      );
+
+      const inventory = new SourceInspector(root).discover();
+      const evidence = new EvidenceStore(root, "run-unsafe-vendored-only");
+      const runner = new StaticCheckRunner(root, inventory, evidence);
+      const outcome = await runner.run({ id: "static.unsafe" });
+
+      expect(outcome.status).toBe(CheckStatus.PASSED);
+      expect(outcome.findings).toEqual([]);
+      expect((outcome.metadata as { classified_vendored_matches: number }).classified_vendored_matches).toBeGreaterThanOrEqual(1);
+      expect(outcome.actual).toContain("vendored-code match(es) classified non-blocking");
+    });
+  });
+});

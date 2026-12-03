@@ -1,0 +1,53 @@
+# LEM-267 acceptance evidence — static fixture/vendor precision
+
+## Deterministic suites
+
+```
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+ ✓ packages/core/test/static-precision-recall-corpus/static-precision-recall.test.ts (1 test) 237ms
+ ✓ packages/core/test/unsafe-scan/unsafe-scan.test.ts (6 tests) 286ms
+ ✓ packages/core/test/secret-scan/secret-scan.test.ts (7 tests) 334ms
+ ✓ packages/core/test/static-checks/static-checks.test.ts (6 tests) 523ms
+ Test Files  4 passed (4)
+      Tests  20 passed (20)
+   Start at  18:13:41
+   Duration  3.33s (transform 1.36s, setup 0ms, collect 6.72s, tests 1.38s, environment 2ms, prepare 1.55s)
+```
+
+## Baseline debt (unchanged)
+
+```
+core typecheck: 71 pre-existing errors before and after this change (LEM-210-era test debt).
+iterFiles already excludes *.min.* at the inventory level, so vendored classification targets
+conventionally-vendored files in scanned paths (e.g. public/js/foundation/foundation.js).
+```
+
+## Real headed verification (the-internet workspace, page-scoped accessibility assessment)
+
+Before (run-3d26c19f89, previous build): score 0.2, findings included
+- medium | static.secrets | Credential-like value hard-coded in source (2 matches in spec/contract/behaviour_spec.rb)
+- medium | static.secrets | Credential-like value hard-coded in source (1 match in spec/contract/users_api_spec.rb)
+- medium | static.unsafe | HTML assigned through innerHTML (1 occurrence in public/js/foundation/foundation.js)
+
+After (run-ad210182df, this change):
+
+```json
+{
+  "run": "run-ad210182df",
+  "decision": "hold",
+  "score": "0.2 -> 39.5",
+  "static.secrets": "passed — No credential-like values found in scanned source. (3 spec fixtures classified)",
+  "static.unsafe": "passed — No high-risk source patterns matched in maintainable source; 1 vendored-code match(es) classified non-blocking",
+  "remaining medium findings": [
+    "browser.security | Baseline security headers are missing (genuine: the-internet lacks HSTS/CSP/Referrer-Policy)",
+    "browser.accessibility | text input appears to collect email data without declaring its purpose (WCAG 1.3.5)",
+    "browser.accessibility | Control boundary contrast 1.69:1 fails WCAG AA (3:1 non-text)"
+  ]
+}
+```
+
+The decision stays `hold` because the remaining findings are real. The
+severity penalty no longer counts throwaway fixture passwords, vendored
+library code, or deliberately broken snapshot markup as product defects;
+the static accessibility fixture findings remain visible at low/info
+(route-scoping for page-scoped URL targets stays tracked as LEM-259).
