@@ -28,8 +28,10 @@
   },
   "dependencies": {
     "@lemma/agent": "workspace:*",
+    "@lemma/browser": "workspace:*",
     "@lemma/core": "workspace:*",
     "@lemma/adapters-sdk": "workspace:*",
+    "@lemma/personas": "workspace:*",
     "@lemma/pro": "workspace:*"
   },
   "engines": {

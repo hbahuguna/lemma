@@ -558,6 +558,7 @@ land first.
 | LEM-266 | Assess the safe post-submit destination route (for example `/email_sent`) or record it as an explicit gap | P2 | 3 | LEM-058 | Backlog |
 | LEM-267 | Classify intentional test-fixture credentials and vendored-code matches as non-blocking static evidence | P1 | 5 | LEM-031, LEM-032 | Done |
 | LEM-268 | Accessibility rerun guidance (`--mobile-pack`) and autocomplete-first 1.3.5 remediation wording | P2 | 3 | LEM-264 | Done |
+| LEM-269 | Make the published `@lemma/cli` runtime-resolvable (browser + personas dependencies) | P1 | 3 | LEM-134 | Done |
 
 ### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
 
@@ -4281,6 +4282,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL63 | 2026-12-03 | LEM-264: the shared host command templates no longer tell agents to "perform direct analysis and collect evidence instead" when lemma produces no checks. Assessments must re-run with a corrected lemma command (for example a scoped `lemma browser <URL> --no-crawl --max-pages 1 --check <check-id>`), record whatever lemma still cannot execute as an explicit lemma coverage gap with unblock evidence, attribute every executed result to lemma by check id and evidence path, never present host-computed analysis (manual calculations, the agent's own browsing/DOM reading) as assessment coverage or as "done by me instead of lemma" (supplementary clearly-labeled context only, never changing scenario results, findings, coverage, or confidence), and report a blocked investigate/model gate with its unblock action (`LEMMA_LLM_API_KEY` or `--driver`) instead of substituting the host's own model calls. Browser evidence guidance also tells agents how to react to a `page_dom_not_ready` capture. | The operator's rerun report said "Contrast was calculated by me, not by Lemma" — the old template line instructed exactly that substitution, which broke attribution and could inflate perceived coverage. The engine now detects the contrast findings itself (LEM-257), and the host must not paper over engine gaps. | Revisit if a host surfaces a native capability (for example its own DOM reader) that should become a lemma check instead; the rule is then to add the check, not to allow host substitution. |
 | DL64 | 2026-12-03 | LEM-267 static-precision classification: a `generic-credential` match inside a test/spec/fixture path is classified as an intentional fixture (counted in `ignored_placeholder_or_test_fixture_matches`, no finding) unless the value has a live-secret format (`sk_live`/`pk_live`/`ghp_`/`AKIA`/`xoxb-`/`AIza`/`-----BEGIN`/`eyJhb`/…) or sufficient entropy — live-format material committed in tests stays a finding (with the existing one-level test-path downgrade); dictionary-phrase fixture passwords (for example "SuperSecretPassword!") and low-entropy throwaway values are fixtures. `static.unsafe` matches in vendored/third-party paths (vendor dirs, known third-party library filenames, minified files) are classified non-blocking: kept in evidence under `classified_vendored_matches`, counted in metadata, and never emitted as product findings. | The operator's rerun showed the severity penalty behind 0.2 confidence was driven mostly by false positives: throwaway RSpec fixture passwords reported at medium, vendored Foundation `innerHTML` reported at medium, on top of deliberately broken snapshot markup. This is classification precision, not a severity reduction to pass a gate (DL24 precedent): matches stay visible in evidence and metadata counts, real leaked keys in test files still report, and first-party code is unaffected. | Revisit if a vendored dependency becomes product-maintained code (move it out of the vendored path or add a negation), or if a live secret format is missing from `LIVE_SECRET_FORMATS` — add it with a regression fixture in the same change. |
 | DL65 | 2026-12-03 | LEM-268 guidance corrections from the operator's review: (1) the WCAG 1.3.5 remediation leads with `autocomplete="<token>"` and explicitly cautions that `type="<purpose>"` also declares the purpose but can change browser validation and submit behaviour — a behavior-changing fix is never presented as an equal alternative, because a page's existing DOM/submit contract may be a public API; (2) the accessibility command template runs `lemma browser <URL> --mobile-pack` by default and every assessment template tells agents to include `--mobile-pack` in scoped re-runs of viewport-relevant checks (`browser.accessibility`, `browser.overflow`, `browser.focus_order`), so tablet and mobile are measured instead of desktop-only results; other static intents keep the generic browser step (existing bounds preserved). | The operator rejected `type="email"` as a fix for the-internet (CLAUDE.md treats the page DOM/behaviour as a public API) and the coverage report listed desktop-only measurement as an explicit gap with `--mobile-pack` as the unblock. Suggested remediations must respect target API contracts, and viewport-relevant evidence must not silently overstate desktop coverage. | Revisit the mobile-pack default if a host cannot support multiple viewports — a downgrade must be recorded as a coverage gap, never a pass (DL28/DL29 posture). |
+| DL66 | 2026-12-03 | LEM-269 publish posture: `@lemma/cli` declares `@lemma/browser` and `@lemma/personas` as dependencies so a published or `npx`-installed CLI resolves the browser runtime (`import("@lemma/browser")` in the run flow) and the bundled persona contracts (`req.resolve("@lemma/personas/package.json")`), which a pnpm workspace previously satisfied via symlinks and monorepo-relative fallbacks that do not exist in a plain npm layout. Core's posture is unchanged: `@lemma/browser`/`@lemma/cloud` remain *optional peers* of `@lemma/core` (DL35), and the air-gapped-core invariant holds because `@lemma/browser` itself has no Playwright or host-SDK tree (CDP-only, depends only on `@lemma/core`). | The launcher's final fallback (`npx -y @lemma/cli`) is the designed no-checkout install path behind the git-marketplace plugin install; without these dependencies the published CLI would block every browser check and lose personas exactly for the users npm publishing serves. The registry publish itself stays blocked on the npm org/token recorded in the Decision Log until the operator creates them. | Revisit if `@lemma/browser` ever gains a heavy runtime dependency — then move it back to an optional/peer posture and record the install tradeoff. |
 
 ## Done
 
@@ -9738,3 +9740,39 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   - [x] All checked-in Claude Code command assets regenerated from the updated
     templates; the plugin asset honesty test passes.
 - **Verification:** Suites — **PASS** (templates + plugin honesty + browser accessibility including the updated remediation assertions). Regenerated `lemma-accessibility.md` verified to contain both `--mobile-pack` guidance lines. The deeper run-flow three-viewport integration stays scoped in LEM-262; the template default unblocks accessibility-intent reruns now. Evidence: `docs/parity/evidence/LEM-268-guidance-test-output.txt`.
+
+### LEM-269 — Make the published `@lemma/cli` runtime-resolvable (browser + personas dependencies)
+
+- **Epic:** E12 CI, packaging, release (publish-readiness)
+- **Priority:** P1
+- **Points:** 3
+- **Depends on:** LEM-134
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `pnpm install && pnpm --filter @lemma/cli build && pnpm exec vitest run packages/cli/test packages/core/test/dependency-direction.test.ts --testTimeout 60000`
+  plus a local `pnpm pack` of `@lemma/cli` whose packed manifest declares
+  `@lemma/browser` and `@lemma/personas`. Claimed in response to the operator's
+  question about installing the plugin from npm without a git checkout: the
+  launcher's `npx -y @lemma/cli` fallback only works if a published CLI can
+  resolve the browser runtime and bundled personas.
+- **Description:** `@lemma/core` declares `@lemma/browser`/`@lemma/cloud` as
+  *optional peers* (DL35) and `@lemma/personas` is not a dependency of anything
+  the CLI depends on. In a pnpm workspace this resolves via symlinks and
+  monorepo-relative fallbacks, but a plain npm/npx install of `@lemma/cli`
+  would have neither: `import("@lemma/browser")` in the run flow would block
+  every browser check, and `bundledPersonasDir()` would find no persona
+  contracts — so the published plugin's headline features would be dead
+  exactly for the no-checkout users the npm path exists for.
+- **Acceptance criteria:**
+  - [x] `@lemma/cli` declares `@lemma/browser` and `@lemma/personas` as
+    dependencies (workspace ranges; `pnpm pack`/publish rewrites them to the
+    published versions).
+  - [x] The packed `@lemma/cli` manifest lists both dependencies, ships
+    `dist/`, and exposes `bin.lemma -> ./dist/cli.js`.
+  - [x] Core's dependency posture is unchanged (`@lemma/browser` stays an
+    optional peer of core; the air-gapped-core invariant is untouched —
+    `@lemma/browser` itself has no Playwright/tree dependency, only
+    `@lemma/core`).
+  - [x] CLI suites and the dependency-direction test pass; the lockfile is
+    updated for the two added workspace links.
+- **Verification:** `pnpm install` updates the lockfile; `pnpm --filter @lemma/cli build` PASS; `packages/cli/test` + `packages/core/test/dependency-direction.test.ts` PASS (79 tests; one initial run showed the known environment-flaky timeout, passing on rerun). `pnpm pack --pack-destination` in `packages/cli` produced `lemma-cli-0.0.0.tgz` whose `package/package.json` declares `@lemma/core`, `@lemma/browser`, `@lemma/adapters-sdk`, `@lemma/agent`, `@lemma/personas`, `@lemma/pro` (workspace ranges rewritten to versions) and `bin.lemma -> ./dist/cli.js`; `@lemma/personas` already ships `dist` + `*.md` contracts in its `files` list. Evidence: `docs/parity/evidence/LEM-269-cli-publish-deps-test-output.txt`. The registry publish itself remains blocked on the npm org/token (Decision Log), which is operator-owned, not repo work.

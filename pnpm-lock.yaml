@@ -118,9 +118,15 @@ importers:
       '@lemma/agent':
         specifier: workspace:*
         version: link:../agent
+      '@lemma/browser':
+        specifier: workspace:*
+        version: link:../browser
       '@lemma/core':
         specifier: workspace:*
         version: link:../core
+      '@lemma/personas':
+        specifier: workspace:*
+        version: link:../personas
       '@lemma/pro':
         specifier: workspace:*
         version: link:../pro

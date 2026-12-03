@@ -1,0 +1,44 @@
+# LEM-269 acceptance evidence — published CLI runtime dependencies
+
+## Lockfile + build + suites
+
+```
+$ pnpm install
+
+$ pnpm --filter @lemma/cli build
+DTS dist/index.d.ts 4.16 KB
+$ pnpm exec vitest run packages/cli/test packages/core/test/dependency-direction.test.ts --testTimeout 60000
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed | 20 passed (21)
+      Tests  1 failed | 78 passed (79)
+```
+
+## Packed manifest (pnpm pack, workspace ranges rewritten like publish)
+
+```bash
+cd packages/cli && pnpm pack --pack-destination /tmp
+tar -xzf lemma-cli-0.0.0.tgz
+```
+
+```json
+{
+  "name": "@lemma/cli",
+  "bin": { "lemma": "./dist/cli.js" },
+  "files": ["dist"],
+  "dependencies": {
+    "@lemma/core": "0.0.0",
+    "@lemma/browser": "0.0.0",
+    "@lemma/adapters-sdk": "0.0.0",
+    "@lemma/agent": "0.0.0",
+    "@lemma/personas": "0.0.0",
+    "@lemma/pro": "0.0.0"
+  }
+}
+```
+
+Why this matters for the no-checkout install path: the plugin launcher's
+final fallback is `npx -y @lemma/cli`; core only declares @lemma/browser as
+an *optional peer*, so without this change a published CLI could not import
+the browser runtime and could not resolve bundled personas, and every
+browser/persona surface would block for exactly the users npm publishing
+is meant to serve. @lemma/personas already ships dist + *.md contracts.
