@@ -1,0 +1,23 @@
+# LEM-268 acceptance evidence — accessibility rerun guidance + autocomplete-first remediation
+
+## Suites
+
+```
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+ ✓ packages/agent/test/templates.test.ts (5 tests) 20ms
+ ✓ packages/browser/test/browser-accessibility.test.ts (8 tests) 19ms
+ ✓ packages/adapters/claude-code/test/claude-code-plugin.test.ts (5 tests) 702ms
+   ✓ LEM-212 Claude Code plugin package > launches the resolved CLI with the MCP subcommand  570ms
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  18:13:46
+   Duration  3.58s (transform 1.85s, setup 0ms, collect 5.88s, tests 741ms, environment 1ms, prepare 1.16s)
+```
+
+## Regenerated accessibility command asset
+
+```
+9:- Include `--mobile-pack` in scoped re-runs of viewport-relevant checks (`browser.accessibility`, `browser.overflow`, `browser.focus_order`) so tablet and mobile viewports are measured, not just the default desktop viewport.
+30:   lemma browser <URL> --mobile-pack
+32:   from the target workspace in a **headed/visible browser** (never `--headless`, never `--no-browser`; requires Chrome/Chromium). `--mobile-pack` measures desktop (1440x900), tablet (768x1024), and mobile (390x844) so viewport-relevant results (`browser.accessibility`, `browser.overflow`, `browser.focus_order`) are not desktop-only. Record command, run ID, status, and evidence paths. If blocked/unavailable, report as a coverage gap.
+```

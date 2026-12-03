@@ -943,7 +943,7 @@ function evalAccessibility(view: BrowserPageView, navigation: BrowserNavigationR
       selector,
       "Inspect the input's autocomplete attribute and semantic type against its id, name, and label.",
       Strength.OBSERVED,
-      `Add autocomplete="${match.token}" (or type="${match.purpose}") so user agents can identify the input purpose.`,
+      `Add autocomplete="${match.token}" so user agents can identify the input purpose. Prefer autocomplete over changing the input type: type="${match.purpose}" also declares the purpose but can change browser validation and submit behaviour, so only take that path when the behaviour change is accepted.`,
       "Re-scan the rendered page and confirm the input declares its purpose.",
       ["a11y", "forms", "input-purpose"],
     );

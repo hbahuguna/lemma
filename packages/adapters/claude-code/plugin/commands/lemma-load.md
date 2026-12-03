@@ -6,6 +6,7 @@ Run a Lemma **load** assessment for: $ARGUMENTS
 
 ## Goal
 - Produce a useful, evidence-backed assessment for this intent. If a lemma command produces 0 checks/evidence or an unscored result, do **not** substitute your own analysis for the assessment: re-run with a corrected lemma command (for example a scoped `lemma browser <URL> --no-crawl --max-pages 1 --check <check-id>`), then record whatever lemma still cannot execute as an explicit lemma coverage gap with the exact unblock evidence.
+- Include `--mobile-pack` in scoped re-runs of viewport-relevant checks (`browser.accessibility`, `browser.overflow`, `browser.focus_order`) so tablet and mobile viewports are measured, not just the default desktop viewport.
 - Attribute every executed result to lemma: report check ids, statuses, and `.lemma/` evidence paths from the report JSON. Never present host-computed analysis (manual calculations, your own browsing, or your own DOM reading) as assessment coverage, and never describe work as "done by me instead of lemma" — such analysis may only be clearly-labeled supplementary context that never changes scenario results, findings, coverage, or confidence.
 - The investigate/model gate stays blocked without model access (`LEMMA_LLM_API_KEY` env var or `--driver` bridge); report it as a limitation with that unblock action and never substitute your own model calls for the gate.
 - No secrets/tokens/credentials. Coverage gaps (blocked/skipped/errored/unavailable/refused) never pass and never inflate confidence.

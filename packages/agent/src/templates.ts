@@ -98,6 +98,17 @@ function browserEvidenceStep(cli: string, label: string): string[] {
       "   - Run from the target workspace in a **headed/visible browser**; never add `--headless` or `--no-browser`. Record command, run ID, status, and evidence paths; unavailable/blocked checks are coverage gaps, never passes.",
     ];
   }
+  if (label === "accessibility") {
+    return [
+      "5. **Collect live/browser evidence when applicable** (for web/UI or runtime-observable concerns): run",
+      "   ```bash",
+      `   ${cli} browser <URL> --mobile-pack`,
+      "   ```",
+      "   from the target workspace in a **headed/visible browser** (never `--headless`, never `--no-browser`; requires Chrome/Chromium). `--mobile-pack` measures desktop (1440x900), tablet (768x1024), and mobile (390x844) so viewport-relevant results (`browser.accessibility`, `browser.overflow`, `browser.focus_order`) are not desktop-only. Record command, run ID, status, and evidence paths. If blocked/unavailable, report as a coverage gap.",
+      "   - For a non-root URL path (for example `/forgot_password`), keep the run page-scoped with `--no-crawl --max-pages 1` unless the user explicitly asks to crawl. Do not turn a path request into a root-surface crawl.",
+      "   - If a route captured badly — a `page_dom_not_ready` blocked outcome, or a report with empty title/body text while the page visibly renders — re-run that route with a longer `--timeout-ms` (for example `--timeout-ms 120000`) and a scoped `--check` before drawing conclusions. Never compute the page's properties yourself to fill in for a bad capture; report the bad capture as a gap if re-runs keep failing.",
+    ];
+  }
   return [
     "5. **Collect live/browser evidence when applicable** (for web/UI or runtime-observable concerns): run",
     "   ```bash",
@@ -247,6 +258,7 @@ export function renderCatalogCommandTemplate(
     "",
     "## Goal",
     `- Produce a useful, evidence-backed assessment for this intent. If a lemma command produces 0 checks/evidence or an unscored result, do **not** substitute your own analysis for the assessment: re-run with a corrected lemma command (for example a scoped \`${cli} browser <URL> --no-crawl --max-pages 1 --check <check-id>\`), then record whatever lemma still cannot execute as an explicit lemma coverage gap with the exact unblock evidence.`,
+    "- Include `--mobile-pack` in scoped re-runs of viewport-relevant checks (`browser.accessibility`, `browser.overflow`, `browser.focus_order`) so tablet and mobile viewports are measured, not just the default desktop viewport.",
     "- Attribute every executed result to lemma: report check ids, statuses, and `.lemma/` evidence paths from the report JSON. Never present host-computed analysis (manual calculations, your own browsing, or your own DOM reading) as assessment coverage, and never describe work as \"done by me instead of lemma\" — such analysis may only be clearly-labeled supplementary context that never changes scenario results, findings, coverage, or confidence.",
     "- The investigate/model gate stays blocked without model access (`LEMMA_LLM_API_KEY` env var or `--driver` bridge); report it as a limitation with that unblock action and never substitute your own model calls for the gate.",
     "- No secrets/tokens/credentials. Coverage gaps (blocked/skipped/errored/unavailable/refused) never pass and never inflate confidence.",
