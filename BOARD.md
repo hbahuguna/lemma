@@ -553,6 +553,9 @@ land first.
 | LEM-261 | Honor explicit `--check` filters in `lemma browser` with a typed error for unknown ids | P1 | 3 | LEM-053 | Done |
 | LEM-262 | Run the three-viewport mobile pack in the `lemma run` flow for accessibility/browser intents | P2 | 3 | LEM-219, LEM-220 | Backlog |
 | LEM-263 | Deterministic CDP page-readiness wait plus a `page_dom_not_ready` gate on DOM-dependent checks | P0 | 5 | LEM-050, LEM-051 | Done |
+| LEM-264 | Host attribution contract: no host-computed analysis as coverage, scoped re-run guidance, model-gate unblock note | P1 | 3 | LEM-106 | Done |
+| LEM-265 | Add reflow (320px), resize/zoom, and forced-colors visual robustness checks to the responsive pack | P2 | 5 | LEM-055, LEM-262 | Backlog |
+| LEM-266 | Assess the safe post-submit destination route (for example `/email_sent`) or record it as an explicit gap | P2 | 3 | LEM-058 | Backlog |
 
 ### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
 
@@ -4273,6 +4276,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL60 | 2026-12-03 | `browser.accessibility` enforces WCAG AA 1.3.5 and 1.4.11: an input's purpose is declared by its semantic `type` (`email`/`tel`/`url`) or its `autocomplete` token, and when neither declares it the purpose is inferred from id/name/label keywords so a `type="text"` field named "email" is flagged; control boundary samples below 3:1 are flagged. Accessible-name computation substitutes descendant `<img alt>` text, and landmark duplicates are per-landmark-type, so single unnamed `main`/`footer` pairs no longer produce findings. | The operator's /forgot_password rerun found zero real findings while the email field actually fails 1.3.5 (no `autocomplete="email"`/`type="email"`) and 1.4.11 (1.69:1 boundary); the previous type-only rule could not see the untyped field, and the unnamed-control/duplicate-landmark false positives masked signal. Inference is conservative: only free-text fields with unambiguous email/tel/url keywords are flagged, and any declaration suppresses the finding. | Revisit if inference needs more purposes or label sources; extend `purposeTests`/`purposeDeclaringTypes` with a regression fixture per token. Report noise from `browser.content` h1-count, repo-wide `static.accessibility`, forms-scenario security linking, and desktop-only run viewports is tracked as LEM-258..LEM-262. |
 | DL61 | 2026-12-03 | LEM-263: browser capture waits for a rendered DOM before evaluating the snapshot — a bounded poll (`document.readyState` interactive/complete AND observable title/text) replaces the racy `Page.loadEventFired` wait that could resolve on a stale event — and every capture records `snapshot.pageReadiness`. When a capture records `ready: false` and the DOM is empty (no title, text, links, inputs, images, or controls), DOM-dependent checks (`browser.load`, `content`, `links`, `accessibility`, `overflow`, `focus_order`) return a typed blocked outcome (`page_dom_not_ready`, unblock: longer `--timeout-ms`); they never evaluate an empty capture into findings or passes. Transport/runtime checks (`console`, `network`, `security`) stay evaluable, and views without the readiness marker evaluate as before (backward compatible). | The 11:12 accessibility run captured a mid-parse DOM (empty title/text/links while the later screenshot was fine): `browser.accessibility`, `links`, `overflow`, and `focus_order` empty-passed, hiding the real findings, and `browser.load`/`content` produced false findings; the operator reported it in 2 of the last 4 runs. A bad capture is a harness limitation, not a product defect, and must be a visible gap. | Revisit if a target legitimately renders an empty document; such pages now report blocked with the unblock note instead of an empty-state finding — acceptable because the operator re-run path makes the genuinely-blank case explicit. |
 | DL62 | 2026-12-03 | LEM-261: an explicit `--check`/`--checks` (or scope) filter in `lemma browser` runs exactly the requested implemented checks — including `browser.security`, `browser.accessibility`, `browser.overflow`, and `browser.focus_order`, which sit outside the default inspection set — and an unknown id is a typed `BrowserCheckFilterError` listing the valid ids. This supersedes the LEM-167 fallback that silently treated an invalid filter as unscoped; the regression test for the old fallback behavior was updated to the new contract in the same change. | `lemma browser <URL> --check browser.accessibility` silently ran the default six checks while the caller believed the accessibility check had executed, so the operator's rerun concluded lemma's accessibility checks "have not run". A silent fallback can fabricate believed coverage; a typed error is capability-honest. The default inspection set is unchanged (documented `/lemma-browser` regression contract); scoped reruns are the supported path for the a11y pack. | Revisit if the default `/lemma-browser` set should include the a11y/responsive pack — that changes every default run's scope and needs its own task with an updated default contract. |
+| DL63 | 2026-12-03 | LEM-264: the shared host command templates no longer tell agents to "perform direct analysis and collect evidence instead" when lemma produces no checks. Assessments must re-run with a corrected lemma command (for example a scoped `lemma browser <URL> --no-crawl --max-pages 1 --check <check-id>`), record whatever lemma still cannot execute as an explicit lemma coverage gap with unblock evidence, attribute every executed result to lemma by check id and evidence path, never present host-computed analysis (manual calculations, the agent's own browsing/DOM reading) as assessment coverage or as "done by me instead of lemma" (supplementary clearly-labeled context only, never changing scenario results, findings, coverage, or confidence), and report a blocked investigate/model gate with its unblock action (`LEMMA_LLM_API_KEY` or `--driver`) instead of substituting the host's own model calls. Browser evidence guidance also tells agents how to react to a `page_dom_not_ready` capture. | The operator's rerun report said "Contrast was calculated by me, not by Lemma" — the old template line instructed exactly that substitution, which broke attribution and could inflate perceived coverage. The engine now detects the contrast findings itself (LEM-257), and the host must not paper over engine gaps. | Revisit if a host surfaces a native capability (for example its own DOM reader) that should become a lemma check instead; the rule is then to add the check, not to allow host substitution. |
 
 ## Done
 
@@ -9618,3 +9622,44 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
     updated in the same change to assert the new typed-error contract, with a
     comment linking the intentional supersession (see DL62).
 - **Verification:** `inspection.test.ts` — **PASS** (11/11: default set, scoped `browser.accessibility` with evaluated outcome, typed error for unknown ids). Real headed run: `lemma browser <URL> --no-crawl --max-pages 1 --check browser.accessibility` → `scoped_checks: ["browser.accessibility"]`, both real WCAG findings detected on a ready capture; `--check browser.nope` → `{"ok":false,"error":{"type":"BrowserCheckFilterError","message":"Unknown browser check(s): browser.nope. Implemented checks: ..."}}`, exit 1. Evidence: `docs/parity/evidence/LEM-261-check-filter-test-output.txt`.
+
+### LEM-264 — Host attribution contract: no host-computed analysis as coverage
+
+- **Epic:** E3/E9 persona and adapter surface (report-driven hardening)
+- **Priority:** P1
+- **Points:** 3
+- **Depends on:** LEM-106
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `pnpm exec vitest run packages/adapters/claude-code/test/claude-code-plugin.test.ts packages/agent/test --testTimeout 30000`
+  plus regeneration of the checked-in Claude Code plugin assets. Claimed in
+  response to the operator's rerun report: "Contrast was calculated by me, not
+  by Lemma" and the request to stop hosts from presenting their own work as
+  the assessment.
+- **Description:** The shared command template told agents: "Do not rely on a
+  generic `lemma run ...` if it produces 0 checks/evidence; perform direct
+  analysis and collect evidence instead." That instruction produced exactly
+  the behavior the operator objected to — the host agent hand-computed
+  contrast and reported it in place of lemma's coverage, hiding the fact that
+  lemma's own capture had failed (empty DOM) and its checks had not really
+  run.
+- **Acceptance criteria:**
+  - [x] The template instructs: re-run with a corrected lemma command (for
+    example a scoped `lemma browser <URL> --no-crawl --max-pages 1 --check
+    <check-id>`), then record anything lemma still cannot execute as an
+    explicit lemma coverage gap with the exact unblock evidence.
+  - [x] The template forbids presenting host-computed analysis (manual
+    calculations, the agent's own browsing/DOM reading) as assessment
+    coverage, forbids "done by me instead of lemma" phrasing, and confines
+    host analysis to clearly-labeled supplementary context that never changes
+    scenario results, findings, coverage, or confidence.
+  - [x] The template states the investigate/model-gate unblock action
+    (`LEMMA_LLM_API_KEY` or `--driver`) and forbids substituting the host's
+    own model calls for the gate.
+  - [x] Browser evidence guidance tells agents how to react to a
+    `page_dom_not_ready` capture (re-run with longer `--timeout-ms` and a
+    scoped `--check`; report the bad capture as a gap if re-runs keep failing;
+    never fill in the page's properties themselves).
+  - [x] All 57 checked-in Claude Code command assets are regenerated from the
+    updated templates; the plugin asset honesty test passes.
+- **Verification:** `claude-code-plugin.test.ts` + full `packages/agent/test` — **PASS** (26 files, 105 tests). Regenerated assets verified to contain the new attribution rules (for example `lemma-accessibility.md`). OpenCode assets are install-time generated from the same shared templates, so the rebuilt `@lemma/agent` dist carries the fix; a project-local install refreshes with `lemma install opencode`. Evidence: `docs/parity/evidence/LEM-264-attribution-template-test-output.txt`.

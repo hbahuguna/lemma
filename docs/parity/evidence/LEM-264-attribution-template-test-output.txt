@@ -1,0 +1,24 @@
+# LEM-264 acceptance evidence — host attribution contract in shared templates
+
+## Suites (plugin asset honesty + full agent tests)
+
+```
+
+ Test Files  26 passed (26)
+      Tests  105 passed (105)
+   Start at  17:07:05
+   Duration  12.19s (transform 3.18s, setup 0ms, collect 51.94s, tests 40.04s, environment 19ms, prepare 10.99s)
+
+```
+
+## Regenerated assets
+
+```
+$ node packages/adapters/claude-code/scripts/generate-plugin.mjs   # after pnpm --filter @lemma/agent build
+Generated packages/adapters/claude-code/plugin and .claude-plugin/marketplace.json
+$ git status --short packages/adapters/claude-code | wc -l
+      57
+# all 57 command assets regenerated with the attribution rules;
+# sample from plugin/commands/lemma-accessibility.md:
+- Attribute every executed result to lemma: report check ids, statuses, and `.lemma/` evidence paths from the report JSON. Never present host-computed analysis (manual calculations, your own browsing,
+```
