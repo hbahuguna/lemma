@@ -141,8 +141,12 @@ status (including provisional/unverified host API surfaces) are documented in
   checks and emits one hash-only JSON summary; it never changes score, gate,
   findings, decisions, evidence, or memory
 - **Provenance-ready release workflows:** `.github/workflows/release-dry-run.yml`
-  and `.github/workflows/release.yml` (npm publish with provenance configured;
-  real registry publish requires credentials/org setup)
+  and `.github/workflows/release.yml` (npm publish, gated by the
+  `scripts/audit/packaging-deps.mjs` runtime-dependency guard). The packages
+  are live on npm as `@testradius/*@0.0.1` (org `testradius`, first publish
+  2026-12-03). Current versions ship without provenance attestations (classic
+  publish token); a granular access token or npm Trusted Publishing restores
+  them on the next release.
 - **PR automation:** `.github/workflows/pr.yml` with the composite action in
   `.github/actions/quality-harness/` to run lemma and maintain a single
   marker-based PR comment (`<!-- lemma-pr-comment -->`) in fork-safe contexts

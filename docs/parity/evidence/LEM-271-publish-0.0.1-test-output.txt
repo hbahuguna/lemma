@@ -1,0 +1,40 @@
+# LEM-271 acceptance evidence — npm publish 0.0.1 + packaging guard
+
+## Guard
+
+```
+packaging-deps: dist audit clean
+```
+
+## Release runs
+
+```
+0.0.0 first publish:  https://github.com/hbahuguna/lemma/actions/runs/47138673076 (success, all 13 packages)
+0.0.1 repair publish: https://github.com/hbahuguna/lemma/actions/runs/47142100524 (success, packaging guard green)
+```
+
+## Registry verification
+
+```
+@testradius/cli               0.0.1
+@testradius/core              0.0.1
+@testradius/pro               0.0.1
+@testradius/cloud             0.0.1
+@testradius/browser           0.0.1
+@testradius/personas          0.0.1
+@testradius/agent             0.0.1
+@testradius/adapters-sdk      0.0.1
+```
+
+## End-to-end no-checkout smoke (scratch dir, npx only)
+
+```
+$ npx -y @testradius/cli --help
+  → prints the full lemma command catalog (machine-first JSON)
+$ LEMMA_CHROME_PATH=... npx -y @testradius/cli browser https://the-internet.herokuapp.com/forgot_password \
+    --no-crawl --max-pages 1 --check browser.accessibility
+  → run browser-7f9e4599-4e9e-4121-b52c-13104ae3b9d4, completed,
+    findings: 1.4.11 boundary contrast 1.69:1 at #email;
+    1.3.5 undeclared email input purpose at #email
+  → proves @testradius/browser and @testradius/personas resolve from npm
+```

@@ -66,7 +66,8 @@ if [ -x "./node_modules/.bin/lemma" ]; then
   exec "./node_modules/.bin/lemma" "$@"
 fi
 
-# 3. Published package (available once npm publish is unblocked).
+# 3. Published package (@testradius/cli on npm; falls back for git-marketplace
+#    installs where the checkout has no build).
 if command -v npx >/dev/null 2>&1; then
   exec npx -y @testradius/cli "$@"
 fi

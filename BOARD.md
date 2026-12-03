@@ -560,6 +560,7 @@ land first.
 | LEM-268 | Accessibility rerun guidance (`--mobile-pack`) and autocomplete-first 1.3.5 remediation wording | P2 | 3 | LEM-264 | Done |
 | LEM-269 | Make the published `@lemma/cli` runtime-resolvable (browser + personas dependencies) | P1 | 3 | LEM-134 | Done |
 | LEM-270 | Rename the npm distribution scope to `@testradius/*` and publish to the owned org | P0 | 5 | LEM-269 | Done |
+| LEM-271 | Publish 0.0.1 with complete runtime dependency declarations and a packaging guard | P0 | 3 | LEM-270 | Done |
 
 ### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
 
@@ -4285,6 +4286,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL65 | 2026-12-03 | LEM-268 guidance corrections from the operator's review: (1) the WCAG 1.3.5 remediation leads with `autocomplete="<token>"` and explicitly cautions that `type="<purpose>"` also declares the purpose but can change browser validation and submit behaviour — a behavior-changing fix is never presented as an equal alternative, because a page's existing DOM/submit contract may be a public API; (2) the accessibility command template runs `lemma browser <URL> --mobile-pack` by default and every assessment template tells agents to include `--mobile-pack` in scoped re-runs of viewport-relevant checks (`browser.accessibility`, `browser.overflow`, `browser.focus_order`), so tablet and mobile are measured instead of desktop-only results; other static intents keep the generic browser step (existing bounds preserved). | The operator rejected `type="email"` as a fix for the-internet (CLAUDE.md treats the page DOM/behaviour as a public API) and the coverage report listed desktop-only measurement as an explicit gap with `--mobile-pack` as the unblock. Suggested remediations must respect target API contracts, and viewport-relevant evidence must not silently overstate desktop coverage. | Revisit the mobile-pack default if a host cannot support multiple viewports — a downgrade must be recorded as a coverage gap, never a pass (DL28/DL29 posture). |
 | DL66 | 2026-12-03 | LEM-269 publish posture: `@lemma/cli` declares `@lemma/browser` and `@lemma/personas` as dependencies so a published or `npx`-installed CLI resolves the browser runtime (`import("@lemma/browser")` in the run flow) and the bundled persona contracts (`req.resolve("@lemma/personas/package.json")`), which a pnpm workspace previously satisfied via symlinks and monorepo-relative fallbacks that do not exist in a plain npm layout. Core's posture is unchanged: `@lemma/browser`/`@lemma/cloud` remain *optional peers* of `@lemma/core` (DL35), and the air-gapped-core invariant holds because `@lemma/browser` itself has no Playwright or host-SDK tree (CDP-only, depends only on `@lemma/core`). | The launcher's final fallback (`npx -y @lemma/cli`) is the designed no-checkout install path behind the git-marketplace plugin install; without these dependencies the published CLI would block every browser check and lose personas exactly for the users npm publishing serves. The registry publish itself stays blocked on the npm org/token recorded in the Decision Log until the operator creates them. | Revisit if `@lemma/browser` ever gains a heavy runtime dependency — then move it back to an optional/peer posture and record the install tradeoff. |
 | DL67 | 2026-12-03 | LEM-270 / ADR 0009: the npm distribution scope is `@testradius/*` (the operator-owned npm org), renamed from `@lemma/*` across package names, dependency/peer fields, import and dynamic-import specifiers, resolution fallbacks, CI scripts, the example plugin, and pro-services. The product surface is unchanged: the binary stays `lemma`, commands stay `/lemma-*`, state stays `.lemma/`, the Claude Code plugin/marketplace name stays `lemma`. Historical records (board cards, earlier ADRs, parity evidence, manual plans) keep their original names as history; ADR 0009 carries the mapping and supersedes only ADR 0002's scope naming. The npm-credentials blocker is resolved (org `testradius`, `NPM_TOKEN` secret set, Release workflow dispatchable). | npm scopes are locked to org names; `@lemma/*` could never be published by the `testradius` org, and no `@lemma/*` version was ever published, so renaming carries no migration. One escaped-slash regex form (`@lemma\/`) survived the mechanical pass in dependency-direction guard tests — fixed and regression-covered — so the verification rule for future renames is to grep the bare identifier, not just `name/`. | Revisit only via a new ADR if the product name itself changes (bin/commands/state), which is a user-visible migration, not a packaging detail. |
+| DL68 | 2026-12-03 | LEM-271 publish record: all 13 `@testradius/*` packages are live on npm at `0.0.1` (first publish 0.0.0 via run 47138673076; repair publish 0.0.1 via run 47142100524). `@testradius/pro@0.0.0` shipped a broken runtime edge (cloud imported but only an optional peer — npm never installs optional peers), fixed in 0.0.1 by declaring cloud as a dependency; the immutable broken 0.0.0 remains but dist-tags point at 0.0.1. `scripts/audit/packaging-deps.mjs` now gates every release: each package's built dist must reference only declared `@testradius/*` dependencies (allowlist: core's DL35 optional peers, the claude-code launcher shell-string). Provenance attestations are not attached on current versions: the operator's publish token is classic, and npm requires a granular token or Trusted Publishing for provenance — restore path documented, applies from the next version. The registry's `0.0.0-stage` entries are npm first-publish staging artifacts, tagged to nothing. | First-publish verification exposed the optional-peer trap that workspace symlinks mask; the guard makes it a release blocker rather than a runtime surprise for npm consumers. | Restore provenance by replacing NPM_TOKEN with a granular token (read/write on @testradius) or configuring npm Trusted Publishing (repo `hbahuguna/lemma`, workflow `release.yml`); then bump and republish. Revoke unused classic tokens from 2026-12-03 (three were created). |
 
 ## Done
 
@@ -9818,3 +9820,36 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
     is marked resolved; the Release workflow is dispatchable (step-level
     `secrets` bug fixed in the same session) with `NPM_TOKEN` set.
 - **Verification:** Rename + build + suites as above; the release run and registry verification are recorded in the completion summary and `docs/parity/evidence/LEM-270-scope-rename-test-output.txt`. ADR 0009; DL67.
+
+### LEM-271 — Publish 0.0.1 with complete runtime dependency declarations and a packaging guard
+
+- **Epic:** E12 CI, packaging, release
+- **Priority:** P0
+- **Points:** 3
+- **Depends on:** LEM-270
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `node scripts/audit/packaging-deps.mjs` plus a Release-workflow dispatch and
+  an end-to-end `npx -y @testradius/cli` smoke test from a scratch directory.
+  Claimed because the first npm publish (0.0.0) shipped one broken runtime
+  edge: `npx -y @testradius/cli` died with
+  `ERR_MODULE_NOT_FOUND: @testradius/cloud` — `@testradius/pro@0.0.0` imported
+  cloud while declaring it only as an *optional peer*, and npm never installs
+  optional peers.
+- **Acceptance criteria:**
+  - [x] `@testradius/pro` declares `@testradius/cloud` as a real dependency
+    (peer block removed; DL21 direction preserved: cloud never depends on pro).
+  - [x] Every workspace package bumped to `0.0.1` (0.0.0 is immutable on the
+    registry; the broken pro@0.0.0 stays but dist-tags point at 0.0.1).
+  - [x] `scripts/audit/packaging-deps.mjs` audits every package's built
+    `dist/` for `@testradius/*` references not covered by `dependencies`,
+    with an exact documented allowlist (core's DL35 optional peers: browser,
+    pro; the claude-code launcher shell-string: cli); wired as a pre-publish
+    gate in `release.yml` and as `pnpm packaging:check`.
+  - [x] The Release workflow publishes with the guard green; the end-user path
+    verified end to end from a scratch directory with no checkout:
+    `npx -y @testradius/cli --help` prints the command catalog, and
+    `npx -y @testradius/cli browser <url> --no-crawl --max-pages 1 --check
+    browser.accessibility` opens headed Chrome and reports the two real
+    email-field WCAG findings — proving browser + personas resolve from npm.
+- **Verification:** Runs [47138673076](https://github.com/hbahuguna/lemma/actions/runs/47138673076) (0.0.0) and [47142100524](https://github.com/hbahuguna/lemma/actions/runs/47142100524) (0.0.1, guard green); registry verified (`npm view @testradius/cli` → 0.0.1; CDN propagation delayed initial 404s, resolved within minutes); npx smoke test from `/tmp` scratch dir reproduces the full assessment chain. Provenance attestations are NOT attached on either version: the operator's working publish token is a classic token, and npm attaches provenance only via granular tokens or Trusted Publishing (restore path recorded in `docs/claude-code-plugin.md`). Evidence: `docs/parity/evidence/LEM-271-publish-0.0.1-test-output.txt`.

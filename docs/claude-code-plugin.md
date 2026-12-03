@@ -147,7 +147,11 @@ claude plugin validate /path/to/lemma/packages/adapters/claude-code/plugin
 2. `<plugin>/../../../..` + `packages/cli/dist/cli.js` — a local checkout or a
    git-installed marketplace that still has the build.
 3. `./node_modules/.bin/lemma` — a project-local `@testradius/cli` install.
-4. `npx -y @testradius/cli` — the published package, once publishing is unblocked
+4. `npx -y @testradius/cli` — the published package (`@testradius/cli@0.0.1`, npm
+   org `testradius`; first publish 2026-12-03). Note: classic tokens cannot
+   attach provenance attestations, so the current versions ship without them;
+   a granular access token (or npm Trusted Publishing for
+   `hbahuguna/lemma` + `release.yml`) restores provenance on the next version.
    (see the npm credentials blocker in `BOARD.md`).
 
 To point at a specific build without modifying the plugin:
