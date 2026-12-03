@@ -76,7 +76,9 @@ or top-level help for current flags.
 Generate deterministic host integration assets for a supported host:
 
 ```bash
-node packages/cli/dist/cli.js install opencode --dir .
+# No global install needed: generated OpenCode assets resolve the CLI at runtime
+# (LEMMA_CLI_BIN → ./node_modules/.bin/lemma → npx -y @testradius/cli)
+npx -y @testradius/cli install opencode --dir .
 # hosts: opencode | claude-code | codex | antigravity | cursor
 ```
 

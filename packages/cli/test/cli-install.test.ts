@@ -1,4 +1,5 @@
-import { mkdtemp, readdir, readFile, rm, stat, symlink } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,6 +8,12 @@ import { DEFAULT_HOST_INSTALL_LAYOUTS, HOST_IDS } from "@testradius/adapters-sdk
 import { EXIT_CODES } from "@testradius/core";
 
 import { main, type CliIO } from "../src/index.js";
+
+function omitEnv(env: NodeJS.ProcessEnv, key: string): NodeJS.ProcessEnv {
+  const copy: NodeJS.ProcessEnv = { ...env };
+  delete copy[key];
+  return copy;
+}
 
 async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "lemma-install-"));
@@ -142,7 +149,7 @@ describe("LEM-107 install command", () => {
     });
   });
 
-  it("writes an executable CLI reference into installed commands when --cli is omitted", async () => {
+  it("resolves the CLI at runtime when --cli is omitted (no baked machine paths, LEM-272)", async () => {
     await withTempDir(async (dir) => {
       const { io, stdout } = makeIo();
       const code = await main(["install", "opencode", "--dir", dir], io);
@@ -152,13 +159,62 @@ describe("LEM-107 install command", () => {
       expect(browser).toContain("--mobile-pack");
       const match = browser.match(/^\s{2}(.+?) browser <URL>/m);
       expect(match).toBeTruthy();
-      const cliRef = (match?.[1] ?? "").trim();
-      expect(cliRef.length).toBeGreaterThan(0);
-      // Auto-detected reference must point at an executable entry point, not a bare `lemma` on PATH.
-      expect(cliRef).not.toBe("lemma");
-      expect(cliRef.startsWith('"') || cliRef.startsWith("'") ? cliRef.slice(1, -1) : cliRef.replace(/^node\s+/, "").replace(/^["']|["']$/g, "")).toContain(path.sep);
+      // Commands invoke the project-local launcher, never a machine-local path.
+      expect((match?.[1] ?? "").trim()).toBe(".opencode/bin/lemma");
+      expect(browser).not.toContain("/Users/");
       const launcher = await readFile(path.join(dir, ".opencode", "bin", "lemma"), "utf8");
-      expect(launcher).toContain(cliRef);
+      expect(launcher).toContain("#!/bin/sh");
+      expect(launcher).toContain('if [ -n "${LEMMA_CLI_BIN:-}" ]; then');
+      expect(launcher).toContain('exec node "$LEMMA_CLI_BIN" "$@"');
+      expect(launcher).toContain('exec "./node_modules/.bin/lemma" "$@"');
+      expect(launcher).toContain("exec npx -y @testradius/cli");
+      expect(launcher).not.toContain("/Users/");
+    });
+  });
+
+  it("launcher resolves LEMMA_CLI_BIN first, then the project-local CLI (LEM-272)", async () => {
+    await withTempDir(async (dir) => {
+      const { io } = makeIo();
+      const code = await main(["install", "opencode", "--dir", dir], io);
+      expect(code).toBe(EXIT_CODES.pass);
+      const launcher = path.join(dir, ".opencode", "bin", "lemma");
+
+      // 1. LEMMA_CLI_BIN pointing at a .js entry runs it with node.
+      const envStub = path.join(dir, "stub-cli.js");
+      await writeFile(envStub, 'console.log("ENV_STUB", process.argv.slice(2).join(" "))\n', "utf8");
+      const envRun = spawnSync(launcher, ["plan", "--help"], {
+        env: { ...omitEnv(process.env, "LEMMA_CLI_BIN"), LEMMA_CLI_BIN: envStub },
+      });
+      expect(envRun.status).toBe(0);
+      expect(String(envRun.stdout)).toContain("ENV_STUB plan --help");
+
+      // 2. Without LEMMA_CLI_BIN, a project-local ./node_modules/.bin/lemma wins.
+      const localBinDir = path.join(dir, "node_modules", ".bin");
+      await mkdir(localBinDir, { recursive: true });
+      const localStub = path.join(localBinDir, "lemma");
+      await writeFile(localStub, '#!/bin/sh\necho "LOCAL_STUB $@"\n', "utf8");
+      await chmod(localStub, 0o755);
+      const localRun = spawnSync(launcher, ["status"], {
+        cwd: dir,
+        env: omitEnv(process.env, "LEMMA_CLI_BIN"),
+      });
+      expect(localRun.status).toBe(0);
+      expect(String(localRun.stdout)).toContain("LOCAL_STUB status");
+      // The npx fallback stays a content-level contract (executed only when no
+      // override and no project-local CLI exist; running it here would hit the
+      // network and violate the deterministic-tests rule).
+    });
+  });
+
+  it("bakes a custom invocation when --cli is provided", async () => {
+    await withTempDir(async (dir) => {
+      const { io } = makeIo();
+      const code = await main(["install", "opencode", "--dir", dir, "--cli", "docker run --rm cli"], io);
+      expect(code).toBe(EXIT_CODES.pass);
+      const browser = await readFile(path.join(dir, ".opencode", "commands", "lemma-browser.md"), "utf8");
+      expect(browser).toContain("docker run --rm cli browser <URL>");
+      const launcher = await readFile(path.join(dir, ".opencode", "bin", "lemma"), "utf8");
+      expect(launcher).toContain('exec docker run --rm cli "$@"');
     });
   });
 

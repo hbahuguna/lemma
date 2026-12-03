@@ -1,0 +1,24 @@
+# LEM-272 acceptance evidence — OpenCode runtime-resolving launcher
+
+## Deterministic suite
+
+```
+ ✓ packages/cli/test/cli-install.test.ts (8 tests) 1275ms
+   ✓ LEM-107 install command > launcher resolves LEMMA_CLI_BIN first, then the project-local CLI (LEM-272)  835ms
+      Tests  8 passed (8)
+```
+
+## Live generation + resolution (scratch project, no --cli)
+
+```
+$ node packages/cli/dist/cli.js install opencode --dir <scratch>
+  → status: installed, written: 72
+  → .opencode/bin/lemma = LEMMA_CLI_BIN → ./node_modules/.bin/lemma → npx -y @testradius/cli
+  → command prompts embed: .opencode/bin/lemma plan --target …
+
+$ LEMMA_CLI_BIN=<checkout>/packages/cli/dist/cli.js ./.opencode/bin/lemma --help
+  → full command catalog via the local build (dev override)
+
+$ env -u LEMMA_CLI_BIN ./.opencode/bin/lemma --help
+  → full command catalog via npx -y @testradius/cli (zero-install fallback)
+```

@@ -1,6 +1,6 @@
 {
   "name": "@testradius/pro",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": false,
   "type": "module",
   "description": "Commercial, entitlement-gated Pro capabilities for lemma.",
