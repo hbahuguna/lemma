@@ -1113,7 +1113,7 @@ export const CHECK_CATALOG: readonly CheckDefinition[] = [
     intent:
       "Ensure keyboard and assistive-technology users can identify and operate the page.",
     expected:
-      "Images have alternatives, form controls have labels, controls have accessible names, and IDs are unique.",
+      "Images have alternatives, form controls have labels, controls have accessible names, IDs are unique, control boundaries meet 3:1 non-text contrast, and personal-data inputs declare their purpose (input type or autocomplete).",
     base_weight: 1.4,
     requires: "url",
     persona: "",

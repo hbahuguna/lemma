@@ -584,7 +584,24 @@ const BROWSER_SNAPSHOT_EXPRESSION = String.raw`(() => { try {
       if (["submit", "button", "reset"].includes(type)) return norm(el.getAttribute("value"));
       if (type === "image") return norm(el.getAttribute("alt")) || norm(el.getAttribute("value"));
     }
-    return norm(el.innerText || el.textContent);
+    // Content-based name must include descendant image alt text: an anchor or
+    // button wrapping only an icon <img> has empty raw textContent but a real
+    // accessible name from the image alt (accname substitution rule).
+    let text = "";
+    const walk = (node) => {
+      for (const child of Array.from(node.childNodes || [])) {
+        if (child.nodeType === 1) {
+          const tag = child.tagName;
+          if (tag === "IMG") { text += " " + norm(child.getAttribute("alt") || ""); continue; }
+          if (tag === "SCRIPT" || tag === "STYLE" || tag === "NOSCRIPT" || tag === "TEMPLATE") continue;
+          walk(child);
+        } else if (child.nodeType === 3) {
+          text += " " + norm(child.nodeValue || "");
+        }
+      }
+    };
+    walk(el);
+    return norm(text);
   };
   const isVisible = (el) => {
     if (!el || !el.getBoundingClientRect) return false;
@@ -624,13 +641,17 @@ const BROWSER_SNAPSHOT_EXPRESSION = String.raw`(() => { try {
   const inputs = Array.from(doc.querySelectorAll("input, select, textarea")).map((el) => {
     const id = el.getAttribute("id") || "";
     const type = String(el.getAttribute("type") || el.tagName.toLowerCase()).toLowerCase();
+    const label = labelText(el);
     return {
       selector: pathFor(el),
       id,
       name: el.getAttribute("name") || "",
       type,
       autocomplete: el.getAttribute("autocomplete") || "",
-      hasLabel: Boolean(labelText(el)),
+      // Label text feeds WCAG 1.3.5 input-purpose inference when the type
+      // does not declare the field's purpose (e.g. type="text" name="email").
+      label: label.slice(0, 80),
+      hasLabel: Boolean(label),
       required: el.hasAttribute("required")
     };
   });
@@ -715,9 +736,39 @@ const BROWSER_SNAPSHOT_EXPRESSION = String.raw`(() => { try {
     borderSamples.push({ selector: pathFor(el), fg, bg: backgroundColor(el.parentElement || el), width });
   }
   const landmarkSelector = "header, nav, main, footer, aside, [role=banner], [role=navigation], [role=main], [role=contentinfo], [role=complementary]";
-  const duplicateLandmarks = Array.from(doc.querySelectorAll(landmarkSelector)).filter((el) =>
-    !norm(el.getAttribute("aria-label")) && !norm(el.getAttribute("aria-labelledby"))
-  ).map((el) => pathFor(el)).slice(0, 20);
+  // A single unnamed landmark of each type is normal (one main, one footer).
+  // Only repeated landmarks of the SAME type without distinguishing labels
+  // are ambiguous for screen-reader landmark navigation.
+  const landmarkTypeOf = (el) => {
+    const role = norm(el.getAttribute("role"));
+    if (["banner", "navigation", "main", "contentinfo", "complementary"].includes(role)) return role;
+    const tag = el.tagName.toLowerCase();
+    if (tag === "header") return "banner";
+    if (tag === "nav") return "navigation";
+    if (tag === "main") return "main";
+    if (tag === "footer") return "contentinfo";
+    if (tag === "aside") return "complementary";
+    return "";
+  };
+  const landmarkGroups = new Map();
+  for (const el of Array.from(doc.querySelectorAll(landmarkSelector))) {
+    const type = landmarkTypeOf(el);
+    if (!type) continue;
+    const group = landmarkGroups.get(type) || { total: 0, unnamed: [] };
+    group.total += 1;
+    if (!norm(el.getAttribute("aria-label")) && !norm(el.getAttribute("aria-labelledby"))) {
+      group.unnamed.push(pathFor(el));
+    }
+    landmarkGroups.set(type, group);
+  }
+  const duplicateLandmarks = [];
+  for (const group of Array.from(landmarkGroups.values())) {
+    if (group.total < 2 || group.unnamed.length === 0) continue;
+    for (const path of group.unnamed) {
+      if (duplicateLandmarks.length >= 20) break;
+      duplicateLandmarks.push(path);
+    }
+  }
   const interactiveWithoutName = controls.filter((c) => !c.name).slice(0, 20).map((c) => ({ selector: c.selector }));
   return {
     title: String(doc.title || ""),

@@ -546,6 +546,12 @@ land first.
 | LEM-218 | Make `/lemma-help` an informational command catalog | P1 | 2 | LEM-217 | Done |
 | LEM-219 | Run desktop, tablet, and mobile viewports in `/lemma-browser` | P1 | 3 | LEM-218 | Done |
 | LEM-220 | Make OpenCode `/lemma-browser` use the three-viewport defaults | P0 | 2 | LEM-219 | Done |
+| LEM-257 | Detect real WCAG AA form-field failures (1.3.5 input purpose, 1.4.11 boundary contrast) and fix the name/landmark false positives that mask them | P1 | 5 | LEM-053, LEM-149 | Done |
+| LEM-258 | Stop failing `browser.content` on h1-count for h2-first pages with coherent heading structure | P2 | 3 | LEM-051 | Backlog |
+| LEM-259 | Scope `static.accessibility` markup findings to the assessed route for page-scoped URL targets | P2 | 3 | LEM-030, LEM-028 | Backlog |
+| LEM-260 | Keep the accessibility forms scenario from linking `browser.security` via hint-token collision | P2 | 2 | LEM-216 | Backlog |
+| LEM-261 | Honor explicit `--check` filters outside the default set in `lemma browser` and add the a11y pack to default inspection | P1 | 3 | LEM-053 | Backlog |
+| LEM-262 | Run the three-viewport mobile pack in the `lemma run` flow for accessibility/browser intents | P2 | 3 | LEM-219, LEM-220 | Backlog |
 
 ### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
 
@@ -4263,6 +4269,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL57 | 2026-11-30 | LEM-251 adds one additive `/lemma-memory` operational command to shared `@lemma/agent` host templates, all host packaging manifests, CLI installers, and generated plugin assets. It exposes only the read-only LEM-234 `status`, `show`, `verify`, and `diff` commands. | No append, promote, propose, retire, or sweep command is installed. The template carries no score, gate, finding, decision, evidence, or memory-write authority; it states the one-JSON-object contract, exit codes, and redaction requirements. Host manifests remain backward compatible because validation does not pin the operational name list. | Revisit when the command gains mutation, score/gate/finding/decision/evidence authority, raw paths, artifact content, or secret-bearing examples; each requires a new task and security review. |
 | DL58 | 2026-11-30 | LEM-252 adds a CI `confidence-bundle` job and a read-only `lemma.ci.confidence-bundle/v1` verifier. CI builds a frozen, seeded `lemma run` bundle in an isolated root, uploads it, and verifies it through existing `replay`, `verify-evidence`, `memory verify`, and `memory diff` CLI commands. | The verifier consumes only report metadata, manifest hashes, memory digests, and typed exit/result codes. Its one JSON summary emits hashes, reason codes, and logical field paths only; no raw absolute paths, artifact content, model prose, or secrets. It never writes state, sets score/gate/severity/finding/decision/evidence/suppression authority, resumes a run, changes `lemma.report/v1` or `lemma run` stdout, or adds a runtime dependency. Missing, malformed, tampered, and drifted inputs fail closed. The summary is a CI-only versioned contract validated in the verifier, not a new release asset. | Revisit when the verifier gains mutation, resume, score/gate/finding/decision/evidence authority, raw paths or artifact content, or when the bundle layout changes; each requires a new task and security review. |
 | DL59 | 2026-11-30 | LEM-253 publishes `docs/manual-testing-test-memory.md` as the operator plan for the shipped Test Memory surface: CLI reads, installed `/lemma-memory`, API-only ledgers/explanations, replay/CI verification, redaction/scope, tamper/drift, and manual-only browser/model/host flows. | The plan is documentation only. It separates deterministic local checks from capability-dependent checks with `Pass / Fail / Blocked / Degraded-as-expected`, uses synthetic secrets and throwaway roots, records paths and typed results rather than artifact content, and states that no mutation command or score/gate/finding/decision/evidence authority is added. No CLI, core, report, schema, adapter, or CI behavior changed. | Revisit when the manual surface or authority boundary changes, when host/model/browser flows become local deterministic checks, or when secret-handling rules change; each requires a new task and versioned/security review. |
+| DL60 | 2026-12-03 | `browser.accessibility` enforces WCAG AA 1.3.5 and 1.4.11: an input's purpose is declared by its semantic `type` (`email`/`tel`/`url`) or its `autocomplete` token, and when neither declares it the purpose is inferred from id/name/label keywords so a `type="text"` field named "email" is flagged; control boundary samples below 3:1 are flagged. Accessible-name computation substitutes descendant `<img alt>` text, and landmark duplicates are per-landmark-type, so single unnamed `main`/`footer` pairs no longer produce findings. | The operator's /forgot_password rerun found zero real findings while the email field actually fails 1.3.5 (no `autocomplete="email"`/`type="email"`) and 1.4.11 (1.69:1 boundary); the previous type-only rule could not see the untyped field, and the unnamed-control/duplicate-landmark false positives masked signal. Inference is conservative: only free-text fields with unambiguous email/tel/url keywords are flagged, and any declaration suppresses the finding. | Revisit if inference needs more purposes or label sources; extend `purposeTests`/`purposeDeclaringTypes` with a regression fixture per token. Report noise from `browser.content` h1-count, repo-wide `static.accessibility`, forms-scenario security linking, and desktop-only run viewports is tracked as LEM-258..LEM-262. |
 
 ## Done
 
@@ -9485,3 +9492,49 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   - [x] Both manager-session and agent-loop browser paths consume the same shared options helper; no host-specific duplicate viewport logic.
   - [x] Deterministic tests cover the slash-route defaults/overrides and the generated OpenCode command asset includes `--mobile-pack`.
 - **Verification:** Acceptance suite — **PASS** (8 files, 42 tests after adding the `--mobile-viewport` assertion). `pnpm build` — PASS. Targeted lint on new/changed small files — clean; `index.ts`/`manager-session.ts`/`slash-commands.ts` retain only pre-existing `any`/async-stub lint debt tracked in LEM-210/LEM-215. Pre-existing stale OpenCode adapter parity failures were reproduced on clean HEAD (descriptors expect `assay-browser` and 65 installed assets vs the current 69) and are not caused by this task. The user's local `/Users/skaparwan/github/Test-Radius/.opencode` assets were regenerated with the built CLI (`installed`, 69/69 files) and now contain `--mobile-pack`. Relevant broader regression (`packages/agent/test`, `packages/core/test/browser-command`, `packages/cli/test`, `packages/adapters/claude-code/test`) — **PASS** (39 files, 133 tests). Evidence `docs/parity/evidence/LEM-220-opencode-browser-viewports-test-output.txt`, `docs/parity/evidence/LEM-220-broader-regression-output.txt`, and `docs/parity/evidence/LEM-220-build-output.txt`. Decision log `DL29`; parity inventory and `docs/manual-test-plan-opencode.md` updated.
+
+### LEM-257 — Detect real WCAG AA form-field failures and fix the false positives that mask them
+
+- **Epic:** E24 Premium Cloud Parity / browser detection surface (report-driven hardening)
+- **Priority:** P1
+- **Points:** 5
+- **Depends on:** LEM-053, LEM-149
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `pnpm exec vitest run packages/browser/test/browser-accessibility.test.ts --testTimeout 30000`
+  plus one headed page-scoped real-site run against
+  `https://the-internet.herokuapp.com/forgot_password` from a throwaway root.
+  Claimed in response to the operator's `/forgot_password` rerun report: lemma
+  detected neither real email-field WCAG AA problem while surfacing two medium
+  false positives. (Uncommitted in-flight evaluator work for 1.3.5/1.4.11 in the
+  tree was completed as part of this card rather than duplicated.)
+- **Description:** The operator's report identified two real WCAG AA failures on
+  the-internet's `/forgot_password` email field that lemma did not detect: the
+  field collects the user's email without declaring its input purpose
+  (`type="text"`, no `autocomplete="email"` — WCAG 1.3.5) and its visible
+  boundary (`#c8c8be` on white, ≈1.69:1) fails non-text contrast (WCAG 1.4.11).
+  Meanwhile two medium findings were false positives: an "unnamed control" for
+  the GitHub fork nav link (its accessible name comes from a child `<img alt>`)
+  and a heading/landmark complaint path that listed single unnamed
+  `main`/`footer` landmarks as duplicates.
+- **Acceptance criteria:**
+  - [x] `browser.accessibility` flags a free-text input whose id/name/label
+    identifies personal data (email/tel/url) when neither its `type` nor its
+    `autocomplete` token declares the purpose (WCAG 1.3.5), with remediation
+    `autocomplete="<token>"` or `type="<purpose>"`.
+  - [x] A semantic `type` (`email`/`tel`/`url`) or a matching `autocomplete`
+    token suppresses the finding; non-personal text fields are never flagged.
+  - [x] `browser.accessibility` flags control boundary samples below 3:1
+    against the adjacent background (WCAG 1.4.11) with per-sample ratio,
+    threshold, and criterion metadata.
+  - [x] Accessible-name computation substitutes descendant `<img alt>` text so
+    icon-wrapping anchors/buttons are not reported as unnamed.
+  - [x] Landmark duplicate detection groups by landmark type; a single unnamed
+    `main`/`footer` pair produces no finding while repeated unnamed same-type
+    landmarks still do.
+  - [x] Deterministic regression tests cover the the-internet snapshot shape
+    (labeled `type="text"` email field, stone boundary, named controls) and
+    assert exactly the two real findings with zero false positives.
+  - [x] A real headed page-scoped run against the page detects both real
+    findings and produces no unnamed-control or landmark findings.
+- **Verification:** Deterministic suite — **PASS** (`packages/browser/test/browser-accessibility.test.ts`, 8/8, including the exact captured snapshot regression). `pnpm build` — PASS (new evaluator in dist). Pre-existing debt unchanged: `@lemma/browser` typecheck still shows only the 6 LEM-210 test-file errors, eslint still shows the 226 LEM-210/215 problems in `runtime.ts` (identical on stashed baseline; zero new from this diff); `browser-checks.test.ts` "preserves blocked degradation when runtime is unavailable" fails identically on clean HEAD (runtime is available on this machine) and is environment-flaky, not caused by this card. Real headed run from a throwaway root (`run-ab65906c08`, page-scoped `lemma run --intent "Lemma accessibility assessment" --command accessibility`): `browser.accessibility` failed with exactly `1 low-contrast control boundary(ies)` (1.69:1 at `#email`) and `1 personal-data input(s) without declared purpose` (`autocomplete="email"` missing at `#email`), `0 unnamed control(s)`, no landmark finding; snapshot records `label: "E-mail"` for `#email` and `Fork me on GitHub` for the nav link. Evidence: `docs/parity/evidence/LEM-257-wcag-form-field-detection-test-output.txt`. Remaining report noise (browser.content h1 rule, repo-wide static scan, forms-scenario security link, desktop-only run viewports, `lemma browser --check` filter fallback) captured as LEM-258..LEM-262.

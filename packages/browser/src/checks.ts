@@ -869,6 +869,89 @@ function evalAccessibility(view: BrowserPageView, navigation: BrowserNavigationR
     outcome.metadata.contrast = { sample_count: samples.length, violations };
   }
 
+  // WCAG 1.4.11 non-text contrast: control boundaries need 3:1 against adjacent areas.
+  const borderSamplesRaw = asArray(snapshot.borderSamples ?? snapshot.border_samples);
+  const borderViolations: Array<Record<string, unknown>> = [];
+  if (borderSamplesRaw.length > 0) {
+    for (const s of borderSamplesRaw.map(asRecord).slice(0, 200)) {
+      const fg = asString(s.fg ?? s.foreground);
+      const bg = asString(s.bg ?? s.background);
+      const selector = asString(s.selector) || "control boundary";
+      const ratio = contrastRatio(fg, bg);
+      if (ratio == null || ratio >= 3) continue;
+      borderViolations.push({ selector, ratio, fg, bg, threshold: 3, wcag_level: "AA", wcag_criterion: "1.4.11" });
+      outcome.addFinding(
+        `Control boundary contrast ${ratio}:1 fails WCAG AA (3:1 non-text)`,
+        Severity.MEDIUM,
+        "accessibility",
+        "A low-vision user may not be able to distinguish the control from its background.",
+        selector,
+        "Inspect the rendered border color against the adjacent background color.",
+        Strength.OBSERVED,
+        "Increase the control boundary (border/outline) color to at least 3:1 against adjacent areas (WCAG AA 1.4.11).",
+        "Recompute the rendered boundary contrast and confirm at least 3:1.",
+        ["a11y", "contrast", "contrast-non-text"],
+      );
+    }
+    outcome.metadata.non_text_contrast = {
+      sample_count: borderSamplesRaw.length,
+      violations: borderViolations,
+      threshold: 3,
+      wcag_criterion: "1.4.11",
+    };
+  }
+
+  // WCAG 1.3.5 input purpose: personal-data inputs must declare their purpose.
+  // The purpose is declared by the semantic input type (type="email"/"tel"/"url")
+  // or by the autocomplete token. When neither declares it, infer the purpose
+  // from the id/name/label keywords: a type="text" field named "email" still
+  // collects the user's email address (observed on the-internet /forgot_password).
+  const purposeDeclaringTypes: Record<string, string> = { email: "email", tel: "tel", url: "url" };
+  const purposeTests: Array<{ purpose: string; token: string; test: RegExp }> = [
+    { purpose: "email", token: "email", test: /e[\s_-]?mail|(^|[^a-z0-9])mail([^a-z0-9]|$)/i },
+    { purpose: "tel", token: "tel", test: /(^|[^a-z0-9])tel([^a-z0-9]|$)|telephone|phone|mobile/i },
+    { purpose: "url", token: "url", test: /web[\s_-]?(site|address)|homepage|(^|[^a-z0-9])url([^a-z0-9]|$)/i },
+  ];
+  const purposeViolations: Array<Record<string, unknown>> = [];
+  for (const item of asArray(snapshot.inputs).map(asRecord)) {
+    const type = asString(item.type).toLowerCase();
+    if (purposeDeclaringTypes[type]) continue; // the semantic type already identifies the purpose
+    if (!["text", "input"].includes(type)) continue; // only free-text fields can hide a personal-data purpose
+    const declared = asString(item.autocomplete).trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+    const identity = `${asString(item.id)} ${asString(item.name)} ${asString(item.label)}`;
+    const match = purposeTests.find((p) => p.test.test(identity));
+    if (!match) continue;
+    if (declared.includes(match.token)) continue;
+    const selector = asString(item.selector) || `${match.purpose} input`;
+    purposeViolations.push({
+      selector,
+      type,
+      id: asString(item.id),
+      name: asString(item.name),
+      label: asString(item.label),
+      expected_token: match.token,
+      autocomplete: asString(item.autocomplete),
+      declared_via: "none",
+      wcag_level: "AA",
+      wcag_criterion: "1.3.5",
+    });
+    outcome.addFinding(
+      `text input appears to collect ${match.purpose} data without declaring its purpose (WCAG 1.3.5)`,
+      Severity.MEDIUM,
+      "accessibility",
+      "Assistive technology and browsers cannot autofill or personalize the field for users who rely on it.",
+      selector,
+      "Inspect the input's autocomplete attribute and semantic type against its id, name, and label.",
+      Strength.OBSERVED,
+      `Add autocomplete="${match.token}" (or type="${match.purpose}") so user agents can identify the input purpose.`,
+      "Re-scan the rendered page and confirm the input declares its purpose.",
+      ["a11y", "forms", "input-purpose"],
+    );
+  }
+  if (purposeViolations.length > 0) {
+    outcome.metadata.input_purpose = { violations: purposeViolations, wcag_criterion: "1.3.5" };
+  }
+
   // LEM-149: screen-reader hints (contract violations only; no fabricated output)
   const srHintsRaw = snapshot.screenReaderHints ?? snapshot.screen_reader_hints;
   const sr = srHintsRaw && typeof srHintsRaw === "object" && !Array.isArray(srHintsRaw) ? (srHintsRaw as Record<string, unknown>) : null;
@@ -934,7 +1017,7 @@ function evalAccessibility(view: BrowserPageView, navigation: BrowserNavigationR
   if (screenshotRef && !outcome.evidence.includes(screenshotRef)) outcome.evidence.push(screenshotRef);
   if (a11yJsonRef && !outcome.evidence.includes(a11yJsonRef)) outcome.evidence.push(a11yJsonRef);
 
-  outcome.actual = `${images.length} image(s) without alt; ${unlabeled.length} unlabeled control(s); ${unnamed.length} unnamed control(s); ${duplicateIds.length} duplicate id(s).`;
+  outcome.actual = `${images.length} image(s) without alt; ${unlabeled.length} unlabeled control(s); ${unnamed.length} unnamed control(s); ${duplicateIds.length} duplicate id(s); ${borderViolations.length} low-contrast control boundary(ies); ${purposeViolations.length} personal-data input(s) without declared purpose.`;
   const manualReviewItems = [...new Set(manualReview)].sort();
   outcome.metadata.manual_review_required = true; // backward-compatible flag
   outcome.metadata.manual_review_required_items = manualReviewItems;

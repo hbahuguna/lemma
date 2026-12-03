@@ -66,7 +66,7 @@ describe("LEM-053 browser.accessibility evaluator", () => {
     const outcome = evaluateBrowserCheck("browser.accessibility", accessibleView());
     expect(outcome.status).toBe(CheckStatus.PASSED);
     expect(outcome.findings).toEqual([]);
-    expect(outcome.actual).toBe("0 image(s) without alt; 0 unlabeled control(s); 0 unnamed control(s); 0 duplicate id(s).");
+    expect(outcome.actual).toBe("0 image(s) without alt; 0 unlabeled control(s); 0 unnamed control(s); 0 duplicate id(s); 0 low-contrast control boundary(ies); 0 personal-data input(s) without declared purpose.");
     expect(outcome.metadata.manual_review_required).toBe(true);
     expect(outcome.evidence).toContain(evidenceRefs.snapshot);
   });
@@ -123,6 +123,130 @@ describe("LEM-053 browser.accessibility evaluator", () => {
     expect(finding?.location).not.toContain("input#hid");
   });
 
+  it("flags low-contrast control boundaries (WCAG 1.4.11 non-text contrast)", () => {
+    const outcome = evaluateBrowserCheck(
+      "browser.accessibility",
+      accessibleView({
+        snapshot: {
+          ...accessibleView().snapshot,
+          borderSamples: [
+            { selector: "input#email", fg: "rgb(204, 204, 204)", bg: "rgb(255, 255, 255)", width: 1 },
+            { selector: "input#stone", fg: "rgb(200, 200, 190)", bg: "rgb(255, 255, 255)", width: 1 },
+            { selector: "input#strong", fg: "rgb(105, 105, 105)", bg: "rgb(255, 255, 255)", width: 1 },
+          ],
+        },
+      }),
+    );
+    expect(outcome.status).toBe(CheckStatus.FAILED);
+    const findings = outcome.findings.filter((f) => f.title.includes("Control boundary contrast"));
+    expect(findings).toHaveLength(2);
+    expect(findings[0]?.title).toContain("1.61:1 fails WCAG AA (3:1 non-text)");
+    expect(findings[1]?.title).toContain("1.69:1 fails WCAG AA (3:1 non-text)");
+    expect(findings.every((f) => f.severity === Severity.MEDIUM)).toBe(true);
+    expect(findings.every((f) => f.tags.join(",") === "a11y,contrast,contrast-non-text")).toBe(true);
+    expect(findings[0]?.location).toContain("input#email");
+    expect(findings[1]?.location).toContain("input#stone");
+    expect(findings.every((f) => !f.location.includes("input#strong"))).toBe(true);
+    const contrast = outcome.metadata.non_text_contrast as
+      | { sample_count: number; violations: Array<Record<string, unknown>> }
+      | undefined;
+    expect(contrast?.sample_count).toBe(3);
+    expect(contrast?.violations).toHaveLength(2);
+    expect(contrast?.violations[0]?.threshold).toBe(3);
+    expect(outcome.actual).toContain("2 low-contrast control boundary(ies)");
+  });
+
+  it("detects the real the-internet /forgot_password email-field findings (WCAG 1.3.5 + 1.4.11)", () => {
+    // Snapshot captured from https://the-internet.herokuapp.com/forgot_password
+    // (run run-630d5f5ad6): one labeled type="text" email input, stone-colored
+    // field boundary, every control named (GitHub fork link via img alt).
+    const outcome = evaluateBrowserCheck(
+      "browser.accessibility",
+      accessibleView({
+        snapshot: {
+          ...accessibleView().snapshot,
+          h2s: ["Forgot Password"],
+          inputs: [
+            { selector: "#email", id: "email", name: "email", type: "text", autocomplete: "", label: "E-mail", hasLabel: true, required: false },
+          ],
+          controls: [
+            { selector: "html > body > a:nth-of-type(1)", tag: "a", role: "", name: "Skip to content", tabindex: "" },
+            { selector: "body > div:nth-of-type(2) > nav > a", tag: "a", role: "", name: "Fork me on GitHub", tabindex: "" },
+            { selector: "#email", tag: "input", role: "", name: "E-mail", tabindex: "" },
+            { selector: "#form_submit", tag: "button", role: "", name: "Retrieve password", tabindex: "" },
+          ],
+          borderSamples: [
+            { selector: "#email", fg: "rgb(200, 200, 190)", bg: "rgb(255, 255, 255)", width: 1 },
+            { selector: "#form_submit", fg: "rgb(25, 35, 25)", bg: "rgb(255, 255, 255)", width: 1 },
+          ],
+          screenReaderHints: { duplicateLandmarks: [], interactiveWithoutName: [], contradictoryNames: [], manualReviewRequired: [] },
+        },
+      }),
+    );
+    expect(outcome.status).toBe(CheckStatus.FAILED);
+    const purpose = outcome.findings.find((f) => f.title.includes("collect email data"));
+    expect(purpose?.location).toBe("#email");
+    expect(purpose?.remediation).toContain('autocomplete="email"');
+    const boundary = outcome.findings.find((f) => f.title.includes("Control boundary contrast"));
+    expect(boundary?.title).toContain("1.69:1");
+    expect(boundary?.location).toBe("#email");
+    expect(outcome.findings).toHaveLength(2);
+    expect(outcome.findings.some((f) => f.title.includes("unnamed"))).toBe(false);
+    expect(outcome.actual).toBe("0 image(s) without alt; 0 unlabeled control(s); 0 unnamed control(s); 0 duplicate id(s); 1 low-contrast control boundary(ies); 1 personal-data input(s) without declared purpose.");
+  });
+
+  it("flags undeclared personal-data text inputs and honors type/autocomplete declarations (WCAG 1.3.5)", () => {
+    const flagged = evaluateBrowserCheck(
+      "browser.accessibility",
+      accessibleView({
+        snapshot: {
+          ...accessibleView().snapshot,
+          inputs: [
+            { selector: "#email", id: "email", name: "email", type: "text", autocomplete: "", label: "E-mail", hasLabel: true },
+            { selector: "#contact-phone", name: "contact_phone", type: "text", autocomplete: "off", label: "Phone number", hasLabel: true },
+            { selector: "#homepage", name: "homepage_url", type: "input", autocomplete: "", hasLabel: false },
+            { selector: "#typed-email", type: "email", hasLabel: true, autocomplete: "" },
+            { selector: "#token-email", name: "email", type: "text", autocomplete: "section-account email", hasLabel: true },
+            { selector: "#site", type: "url", hasLabel: true },
+            { selector: "#name", type: "text", hasLabel: true },
+            { selector: "#search", name: "search", type: "text", hasLabel: true },
+          ],
+        },
+      }),
+    );
+    expect(flagged.status).toBe(CheckStatus.FAILED);
+    const emailFinding = flagged.findings.find((f) => f.title.includes("collect email data"));
+    expect(emailFinding?.severity).toBe(Severity.MEDIUM);
+    expect(emailFinding?.tags).toEqual(["a11y", "forms", "input-purpose"]);
+    expect(emailFinding?.location).toBe("#email");
+    expect(emailFinding?.remediation).toContain('autocomplete="email"');
+    expect(emailFinding?.remediation).toContain('type="email"');
+    const telFinding = flagged.findings.find((f) => f.title.includes("collect tel data"));
+    expect(telFinding?.location).toBe("#contact-phone");
+    const urlFinding = flagged.findings.find((f) => f.title.includes("collect url data"));
+    expect(urlFinding?.location).toBe("#homepage");
+    const purpose = flagged.metadata.input_purpose as { violations: Array<Record<string, unknown>> } | undefined;
+    expect(purpose?.violations).toHaveLength(3);
+    expect(purpose?.violations[0]?.wcag_criterion).toBe("1.3.5");
+    expect(flagged.actual).toContain("3 personal-data input(s) without declared purpose");
+
+    const clean = evaluateBrowserCheck(
+      "browser.accessibility",
+      accessibleView({
+        snapshot: {
+          ...accessibleView().snapshot,
+          inputs: [
+            { selector: "#email", type: "email", hasLabel: true, autocomplete: "" },
+            { selector: "#email-token", type: "text", hasLabel: true, autocomplete: "email" },
+            { selector: "#name", type: "text", hasLabel: true },
+          ],
+        },
+      }),
+    );
+    expect(clean.findings.some((f) => f.title.includes("declaring its purpose"))).toBe(false);
+    expect(clean.metadata.input_purpose).toBeUndefined();
+  });
+
   it("flags unnamed interactive controls, duplicate ids, positive tabindex, and missing lang", () => {
     const outcome = evaluateBrowserCheck(
       "browser.accessibility",
@@ -145,7 +269,7 @@ describe("LEM-053 browser.accessibility evaluator", () => {
     expect(outcome.findings.some((f) => f.title === "3 duplicate element id(s) were found" && f.location === "main, cta, cta")).toBe(true);
     expect(outcome.findings.some((f) => f.title === "Positive tabindex values change the natural focus order" && f.tags.join(",") === "a11y,keyboard")).toBe(true);
     expect(outcome.findings.some((f) => f.title === "The document language is not declared" && f.tags.join(",") === "a11y,language")).toBe(true);
-    expect(outcome.actual).toBe("0 image(s) without alt; 0 unlabeled control(s); 2 unnamed control(s); 3 duplicate id(s).");
+    expect(outcome.actual).toBe("0 image(s) without alt; 0 unlabeled control(s); 2 unnamed control(s); 3 duplicate id(s); 0 low-contrast control boundary(ies); 0 personal-data input(s) without declared purpose.");
     expect(outcome.metadata.manual_review_required).toBe(true);
   });
 });

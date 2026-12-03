@@ -1,0 +1,71 @@
+# LEM-257 acceptance evidence — WCAG AA form-field detection (1.3.5 input purpose, 1.4.11 boundary contrast)
+
+## Deterministic evaluator regression
+
+```
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+ ✓ packages/browser/test/browser-accessibility.test.ts (8 tests) 18ms
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  16:38:17
+   Duration  3.47s (transform 1.40s, setup 0ms, collect 1.88s, tests 18ms, environment 0ms, prepare 430ms)
+```
+
+## Baseline debt (unchanged by this task)
+
+```
+packages/browser typecheck: 6 pre-existing errors (playwright-era test files, LEM-210):
+  test/browser-evidence-linkage.test.ts(76,29): error TS2307: Cannot find module 'playwright' or its corresponding type declarations.
+  test/browser-smoke-leg.test.ts(64,29): error TS2307: Cannot find module 'playwright' or its corresponding type declarations.
+  test/inspection/inspection.test.ts(62,7): error TS2322: Type '{ type: string; text: string; url: string; }' is not assignable to type 'never'.
+  test/interactions-deep.test.ts(205,54): error TS2339: Property 'some' does not exist on type '{}'.
+  test/interactions-deep.test.ts(205,60): error TS7006: Parameter 'f' implicitly has an 'any' type.
+  test/vibium/vibium.test.ts(34,22): error TS2379: Argument of type '{ args: string[]; cwd: string | undefined; }' is not assignable to parameter of type '{ args: string[]; cwd?: string; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+eslint on changed files: 226 pre-existing problems, all in packages/browser/src/runtime.ts (LEM-210/LEM-215);
+identical count on stashed baseline; zero new problems from this diff.
+```
+
+## Real headed acceptance run (the-internet /forgot_password, the page from the operator's report)
+
+```bash
+# Page-scoped accessibility assessment, mirroring the plugin flow
+cd /private/var/folders/6v/tfg439pn4zz20w5hyvgcm69c0000gq/T/opencode/lem257-the-internet
+LEMMA_CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  node /Users/skaparwan/github/lemma/packages/cli/dist/cli.js run \
+  --target https://the-internet.herokuapp.com/forgot_password \
+  --intent "Lemma accessibility assessment" --command accessibility --root .
+```
+
+Result (run-ab65906c08, completed, decision hold — honest: the findings are real):
+
+```json
+{
+  "check": "browser.accessibility => failed",
+  "actual_landing": "landing=failed (0 image(s) without alt; 0 unlabeled control(s); 0 unnamed control(s); 0 duplicate id(s); 1 low-contrast control boundary(ies); 1 personal-data input(s) without declared purpose.)",
+  "findings": [
+    {
+      "severity": "medium",
+      "title": "text input appears to collect email data without declaring its purpose (WCAG 1.3.5)",
+      "location": "#email",
+      "wcag_remediation": "Add autocomplete=\"email\" (or type=\"email\") so user agents can identify the input purpose."
+    },
+    {
+      "severity": "medium",
+      "title": "Control boundary contrast 1.69:1 fails WCAG AA (3:1 non-text)",
+      "location": "#email, #example-filter",
+      "wcag_remediation": "Increase the control boundary (border/outline) color to at least 3:1 against adjacent areas (WCAG AA 1.4.11)."
+    }
+  ]
+}
+```
+
+- Both real WCAG AA problems from the operator's report on the email field are detected.
+- The two prior medium false positives are gone: 0 unnamed control(s) (the GitHub
+  fork nav link is now named via its child img alt) and no duplicate-landmark
+  finding (single main/footer landmarks are no longer listed as duplicates).
+- The snapshot now records the email input's label text: {"selector":"#email",
+  "id":"email","name":"email","type":"text","autocomplete":"","label":"E-mail",
+  "hasLabel":true,"required":false}.
+- Remaining report noise (browser.content h1-count rule, static.accessibility
+  repo-wide scan, forms-scenario browser.security link, desktop-only run
+  viewports) is captured as LEM-258..LEM-262 and unchanged by this task.
