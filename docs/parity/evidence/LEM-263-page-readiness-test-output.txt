@@ -1,0 +1,52 @@
+# LEM-263 acceptance evidence — CDP page-readiness wait + page_dom_not_ready gate
+
+## Deterministic suites
+
+```
+ RUN  v3.2.7 /Users/skaparwan/github/lemma
+ ✓ packages/browser/test/browser-mobile-pack.test.ts (6 tests) 13ms
+ ✓ packages/browser/test/accessibility-dynamic/accessibility-dynamic.test.ts (5 tests) 18ms
+ ✓ packages/browser/test/browser-readiness.test.ts (7 tests) 16ms
+ ✓ packages/browser/test/browser-accessibility.test.ts (8 tests) 21ms
+ Test Files  4 passed (4)
+      Tests  26 passed (26)
+   Start at  17:06:39
+   Duration  4.06s (transform 1.87s, setup 0ms, collect 9.93s, tests 69ms, environment 1ms, prepare 2.40s)
+```
+
+## Known pre-existing failure (unchanged, environment-dependent)
+
+```
+browser-checks.test.ts "preserves blocked degradation when runtime is unavailable" fails
+identically on clean HEAD (Chrome is available on this machine, so the runtime-unavailable
+expectation does not hold locally) — reproduced on the stashed baseline before LEM-257.
+```
+
+## Real headed verification (the-internet /forgot_password, the page from the operator's report)
+
+```bash
+LEMMA_CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  node packages/cli/dist/cli.js run --target https://the-internet.herokuapp.com/forgot_password \
+  --intent "Lemma accessibility assessment" --command accessibility --root <throwaway-root>
+```
+
+Result (run-53344010fc, completed, decision hold):
+
+```json
+{
+  "browser.accessibility": "failed — 1 low-contrast control boundary(ies); 1 personal-data input(s) without declared purpose",
+  "findings": [
+    "medium | text input appears to collect email data without declaring its purpose (WCAG 1.3.5) | #email",
+    "medium | Control boundary contrast 1.69:1 fails WCAG AA (3:1 non-text) | #email, #example-filter"
+  ],
+  "evidence_snapshot_pageReadiness": { "ready": true, "ready_state": "complete", "waited_ms": 2 },
+  "landing_capture": { "title": "The Internet", "bodyTextLength": 101, "inputs": 1 }
+}
+```
+
+The race from run-167d5f3154 (mid-parse DOM: empty title/text/links while the
+screenshot was fine, producing empty passes from browser.accessibility/links/
+overflow/focus_order and false no-title/no-content findings from load/content)
+can no longer produce findings or passes: the snapshot waits for a rendered
+DOM, and a capture that still records ready:false with an empty DOM blocks
+DOM-dependent checks with a typed page_dom_not_ready blocker.

@@ -552,6 +552,7 @@ land first.
 | LEM-260 | Keep the accessibility forms scenario from linking `browser.security` via hint-token collision | P2 | 2 | LEM-216 | Backlog |
 | LEM-261 | Honor explicit `--check` filters outside the default set in `lemma browser` and add the a11y pack to default inspection | P1 | 3 | LEM-053 | Backlog |
 | LEM-262 | Run the three-viewport mobile pack in the `lemma run` flow for accessibility/browser intents | P2 | 3 | LEM-219, LEM-220 | Backlog |
+| LEM-263 | Deterministic CDP page-readiness wait plus a `page_dom_not_ready` gate on DOM-dependent checks | P0 | 5 | LEM-050, LEM-051 | Done |
 
 ### E25: Deterministic Checkpoint Orchestration (proposed, post-parity)
 
@@ -4270,6 +4271,7 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
 | DL58 | 2026-11-30 | LEM-252 adds a CI `confidence-bundle` job and a read-only `lemma.ci.confidence-bundle/v1` verifier. CI builds a frozen, seeded `lemma run` bundle in an isolated root, uploads it, and verifies it through existing `replay`, `verify-evidence`, `memory verify`, and `memory diff` CLI commands. | The verifier consumes only report metadata, manifest hashes, memory digests, and typed exit/result codes. Its one JSON summary emits hashes, reason codes, and logical field paths only; no raw absolute paths, artifact content, model prose, or secrets. It never writes state, sets score/gate/severity/finding/decision/evidence/suppression authority, resumes a run, changes `lemma.report/v1` or `lemma run` stdout, or adds a runtime dependency. Missing, malformed, tampered, and drifted inputs fail closed. The summary is a CI-only versioned contract validated in the verifier, not a new release asset. | Revisit when the verifier gains mutation, resume, score/gate/finding/decision/evidence authority, raw paths or artifact content, or when the bundle layout changes; each requires a new task and security review. |
 | DL59 | 2026-11-30 | LEM-253 publishes `docs/manual-testing-test-memory.md` as the operator plan for the shipped Test Memory surface: CLI reads, installed `/lemma-memory`, API-only ledgers/explanations, replay/CI verification, redaction/scope, tamper/drift, and manual-only browser/model/host flows. | The plan is documentation only. It separates deterministic local checks from capability-dependent checks with `Pass / Fail / Blocked / Degraded-as-expected`, uses synthetic secrets and throwaway roots, records paths and typed results rather than artifact content, and states that no mutation command or score/gate/finding/decision/evidence authority is added. No CLI, core, report, schema, adapter, or CI behavior changed. | Revisit when the manual surface or authority boundary changes, when host/model/browser flows become local deterministic checks, or when secret-handling rules change; each requires a new task and versioned/security review. |
 | DL60 | 2026-12-03 | `browser.accessibility` enforces WCAG AA 1.3.5 and 1.4.11: an input's purpose is declared by its semantic `type` (`email`/`tel`/`url`) or its `autocomplete` token, and when neither declares it the purpose is inferred from id/name/label keywords so a `type="text"` field named "email" is flagged; control boundary samples below 3:1 are flagged. Accessible-name computation substitutes descendant `<img alt>` text, and landmark duplicates are per-landmark-type, so single unnamed `main`/`footer` pairs no longer produce findings. | The operator's /forgot_password rerun found zero real findings while the email field actually fails 1.3.5 (no `autocomplete="email"`/`type="email"`) and 1.4.11 (1.69:1 boundary); the previous type-only rule could not see the untyped field, and the unnamed-control/duplicate-landmark false positives masked signal. Inference is conservative: only free-text fields with unambiguous email/tel/url keywords are flagged, and any declaration suppresses the finding. | Revisit if inference needs more purposes or label sources; extend `purposeTests`/`purposeDeclaringTypes` with a regression fixture per token. Report noise from `browser.content` h1-count, repo-wide `static.accessibility`, forms-scenario security linking, and desktop-only run viewports is tracked as LEM-258..LEM-262. |
+| DL61 | 2026-12-03 | LEM-263: browser capture waits for a rendered DOM before evaluating the snapshot — a bounded poll (`document.readyState` interactive/complete AND observable title/text) replaces the racy `Page.loadEventFired` wait that could resolve on a stale event — and every capture records `snapshot.pageReadiness`. When a capture records `ready: false` and the DOM is empty (no title, text, links, inputs, images, or controls), DOM-dependent checks (`browser.load`, `content`, `links`, `accessibility`, `overflow`, `focus_order`) return a typed blocked outcome (`page_dom_not_ready`, unblock: longer `--timeout-ms`); they never evaluate an empty capture into findings or passes. Transport/runtime checks (`console`, `network`, `security`) stay evaluable, and views without the readiness marker evaluate as before (backward compatible). | The 11:12 accessibility run captured a mid-parse DOM (empty title/text/links while the later screenshot was fine): `browser.accessibility`, `links`, `overflow`, and `focus_order` empty-passed, hiding the real findings, and `browser.load`/`content` produced false findings; the operator reported it in 2 of the last 4 runs. A bad capture is a harness limitation, not a product defect, and must be a visible gap. | Revisit if a target legitimately renders an empty document; such pages now report blocked with the unblock note instead of an empty-state finding — acceptable because the operator re-run path makes the genuinely-blank case explicit. |
 
 ## Done
 
@@ -9538,3 +9540,48 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   - [x] A real headed page-scoped run against the page detects both real
     findings and produces no unnamed-control or landmark findings.
 - **Verification:** Deterministic suite — **PASS** (`packages/browser/test/browser-accessibility.test.ts`, 8/8, including the exact captured snapshot regression). `pnpm build` — PASS (new evaluator in dist). Pre-existing debt unchanged: `@lemma/browser` typecheck still shows only the 6 LEM-210 test-file errors, eslint still shows the 226 LEM-210/215 problems in `runtime.ts` (identical on stashed baseline; zero new from this diff); `browser-checks.test.ts` "preserves blocked degradation when runtime is unavailable" fails identically on clean HEAD (runtime is available on this machine) and is environment-flaky, not caused by this card. Real headed run from a throwaway root (`run-ab65906c08`, page-scoped `lemma run --intent "Lemma accessibility assessment" --command accessibility`): `browser.accessibility` failed with exactly `1 low-contrast control boundary(ies)` (1.69:1 at `#email`) and `1 personal-data input(s) without declared purpose` (`autocomplete="email"` missing at `#email`), `0 unnamed control(s)`, no landmark finding; snapshot records `label: "E-mail"` for `#email` and `Fork me on GitHub` for the nav link. Evidence: `docs/parity/evidence/LEM-257-wcag-form-field-detection-test-output.txt`. Remaining report noise (browser.content h1 rule, repo-wide static scan, forms-scenario security link, desktop-only run viewports, `lemma browser --check` filter fallback) captured as LEM-258..LEM-262.
+
+### LEM-263 — Deterministic CDP page-readiness wait plus a `page_dom_not_ready` gate
+
+- **Epic:** E24 browser detection surface (report-driven hardening)
+- **Priority:** P0
+- **Points:** 5
+- **Depends on:** LEM-050, LEM-051
+- **Status:** Done
+- **Claimed:** 2026-12-03 — acceptance test:
+  `pnpm exec vitest run packages/browser/test/browser-readiness.test.ts packages/browser/test/browser-checks.test.ts packages/browser/test/browser-mobile-pack.test.ts packages/browser/test/inspection --testTimeout 60000`
+  plus one headed real-site page-scoped run against
+  `https://the-internet.herokuapp.com/forgot_password`. Claimed in response to
+  the operator's Claude Code rerun report: "The DOM snapshot is sometimes taken
+  before the page is ready: empty title, text and links, while the screenshot
+  is fine. That produces false findings and empty passes. It has happened in 2
+  of the last 4 runs."
+- **Description:** `run-167d5f3154` captured a mid-parse DOM on /forgot_password
+  (empty title/body/links/inputs/controls, `lang: "en"` already parsed) while
+  the screenshot taken seconds later looked fine. Root cause: the
+  `Page.loadEventFired` wait in `captureOnePageCdp` can resolve on a stale
+  event (for example the initial blank page's load), and the snapshot
+  expression then evaluates immediately. Consequences: `browser.accessibility`,
+  `links`, `overflow`, and `focus_order` empty-passed (hiding the real
+  findings), and `browser.load`/`content` produced false no-title/no-content
+  findings.
+- **Acceptance criteria:**
+  - [x] Before evaluating the snapshot expression, the capture polls a tiny
+    readiness expression until `document.readyState` is interactive/complete AND
+    observable content exists (title or body text), bounded by
+    `min(timeoutMs, 15000)` with 200ms intervals; the readiness result is
+    recorded on the snapshot evidence as `pageReadiness`
+    (`ready`, `ready_state`, `waited_ms`).
+  - [x] When a capture records `pageReadiness.ready === false` and the DOM is
+    empty (no title, no visible text, no links/inputs/images/controls),
+    DOM-dependent checks (`browser.load`, `browser.content`, `browser.links`,
+    `browser.accessibility`, `browser.overflow`, `browser.focus_order`) return
+    a typed BLOCKED outcome (`page_dom_not_ready`, `blocked_by:
+    page_readiness`) with the observed readyState and a re-run unblock note —
+    never findings and never a pass.
+  - [x] `browser.console`, `browser.network`, and `browser.security` remain
+    evaluable on the same capture (their evidence is real).
+  - [x] Views without the readiness marker (legacy evidence, injected
+    observations, existing fixtures) evaluate exactly as before — backward
+    compatible; navigation-failure blocking still fires first.
+- **Verification:** Deterministic suite — **PASS** (`browser-readiness.test.ts` 7/7 including the exact run-167d5f3154 snapshot shape; mobile-pack, accessibility, dynamic-a11y, inspection suites green; `browser-checks.test.ts` shows only the pre-existing environment-flaky "preserves blocked degradation" failure, reproduced identically on clean HEAD). `pnpm build` — PASS. Real headed run `run-53344010fc` (page-scoped accessibility assessment): landing captured populated with `pageReadiness: {"ready":true,"ready_state":"complete","waited_ms":2}` in the evidence snapshot, both real WCAG findings present, no empty passes. Scoped `lemma browser --check browser.accessibility` run `browser-bc1f2cd7` also captured ready. Evidence: `docs/parity/evidence/LEM-263-page-readiness-test-output.txt`.

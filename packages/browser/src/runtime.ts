@@ -801,6 +801,61 @@ const FOCUS_DESCRIPTOR_EXPRESSION = String.raw`(() => { try {
   return active.tagName ? active.tagName.toLowerCase() : "";
 } catch (e) { return ""; } })()`;
 
+const PAGE_READY_EXPRESSION = String.raw`(() => { try {
+  const doc = document;
+  const text = String((doc.body && (doc.body.innerText || doc.body.textContent)) || "").trim();
+  return JSON.stringify({ ready: String(doc.readyState || ""), title: String(doc.title || ""), textLen: text.length });
+} catch (e) { return ""; } })()`;
+
+export interface PageReadiness {
+  ready: boolean;
+  readyState: string;
+  title: string;
+  textLen: number;
+  waitedMs: number;
+}
+
+/**
+ * LEM-263: the `Page.loadEventFired` wait can resolve on a stale event (for
+ * example the initial blank page's load), which captured a mid-parse DOM —
+ * empty title, text, and links — while the later screenshot looked fine, and
+ * produced false findings and empty passes. Poll bounded until the document is
+ * interactive/complete AND has observable content, so the snapshot expression
+ * runs against a rendered page.
+ */
+async function waitForPageReady(
+  session: CdpBrowserSession,
+  sid: string | undefined,
+  budgetMs: number,
+): Promise<PageReadiness> {
+  const deadline = Date.now() + budgetMs;
+  let observed: { ready: string; title: string; textLen: number } = { ready: "", title: "", textLen: 0 };
+  for (;;) {
+    try {
+      const res = await session.call("Runtime.evaluate", { expression: PAGE_READY_EXPRESSION, returnByValue: true }, sid);
+      const raw = res?.result?.value;
+      if (typeof raw === "string" && raw.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(raw) as { ready?: unknown; title?: unknown; textLen?: unknown };
+          observed = {
+            ready: typeof parsed.ready === "string" ? parsed.ready : "",
+            title: typeof parsed.title === "string" ? parsed.title : "",
+            textLen: Number(parsed.textLen) || 0,
+          };
+        } catch {}
+      }
+    } catch {}
+    const state = observed.ready;
+    const hasContent = observed.title.length > 0 || observed.textLen > 0;
+    if ((state === "complete" || state === "interactive") && hasContent) {
+      return { ready: true, readyState: state, title: observed.title, textLen: observed.textLen, waitedMs: budgetMs - Math.max(0, deadline - Date.now()) };
+    }
+    if (Date.now() >= deadline) break;
+    await new Promise<void>((resolve) => setTimeout(resolve, 200));
+  }
+  return { ready: false, readyState: observed.ready, title: observed.title, textLen: observed.textLen, waitedMs: budgetMs };
+}
+
 async function collectFocusTraversal(
   session: CdpBrowserSession,
   sid: string | undefined,
@@ -975,6 +1030,15 @@ async function captureOnePageCdp(
     } catch {}
     if (!navigation.finalUrl) navigation.finalUrl = url;
 
+    // LEM-263: wait for a rendered DOM before evaluating the snapshot so a
+    // mid-parse capture can never produce false findings or empty passes.
+    let pageReadiness: PageReadiness | null = null;
+    try {
+      if (!navigation.error) {
+        pageReadiness = await waitForPageReady(session, sid, Math.min(timeoutMs, 15000));
+      }
+    } catch {}
+
     let snapshot: Record<string, unknown> = {};
     try {
       if (!navigation.error) {
@@ -990,6 +1054,14 @@ async function captureOnePageCdp(
         }
       }
     } catch {}
+
+    if (pageReadiness) {
+      snapshot.pageReadiness = {
+        ready: pageReadiness.ready,
+        ready_state: pageReadiness.readyState,
+        waited_ms: pageReadiness.waitedMs,
+      };
+    }
 
     const prefix = label === "landing" ? "" : `${label}-`;
     const shotName = label === "landing" ? "landing-page" : `${label}-page`;

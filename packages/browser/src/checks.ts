@@ -1193,6 +1193,60 @@ export function navigationFailedOutcome(
   });
 }
 
+/**
+ * LEM-263: checks whose contract is DOM-dependent are blocked when the captured
+ * DOM is empty (no title, no visible text, no links/inputs/images/controls).
+ * Such a capture raced the page load and must never produce findings (the
+ * empty page is not the product) or passes (nothing was actually verified).
+ */
+const PAGE_DOM_DEPENDENT_CHECKS = new Set([
+  "browser.load",
+  "browser.content",
+  "browser.links",
+  "browser.accessibility",
+  "browser.overflow",
+  "browser.focus_order",
+]);
+
+function pageDomNotReady(view: BrowserPageView): boolean {
+  const snap = asRecord(view.snapshot);
+  const readiness = asRecord(snap.pageReadiness ?? snap.page_readiness);
+  // Only a capture that explicitly recorded `ready: false` can be gated;
+  // legacy views and injected observations without the marker evaluate as given.
+  if (readiness.ready !== false) return false;
+  const title = asString(snap.title).trim();
+  const textLen = asNumber(snap.bodyTextLength ?? snap.body_text_length, 0);
+  const domSignals =
+    asArray(snap.links).length +
+    asArray(snap.inputs).length +
+    asArray(snap.images).length +
+    asArray(snap.controls).length;
+  return title === "" && textLen <= 0 && domSignals === 0;
+}
+
+function pageNotReadyOutcome(checkId: string, view: BrowserPageView): CheckOutcome {
+  const navigation = view.navigation;
+  const readiness = asRecord(asRecord(view.snapshot).pageReadiness ?? asRecord(view.snapshot).page_readiness);
+  const state = asString(readiness.ready_state ?? readiness.readyState);
+  const statusNote = navigation.status !== undefined && navigation.status !== null ? `HTTP ${navigation.status} was received, but the page DOM was never ready` : "The page DOM was never ready";
+  const boundary = `${statusNote}: no title, no visible text, and no links, inputs, images, or controls were present at capture time${state ? ` (document readyState: ${state})` : ""}.`;
+  return new CheckOutcome({
+    status: CheckStatus.BLOCKED,
+    actual: boundary,
+    evidence: [view.evidenceRefs?.snapshot ?? "", view.evidenceRefs?.navigation ?? ""].filter(Boolean),
+    metadata: { limitation: "page_dom_not_ready", blocked_by: "page_readiness" },
+    blocker: {
+      attempted_action: checkId,
+      boundary,
+      unblock_evidence: [
+        "Re-run with a longer --timeout-ms; if the page renders content in a real browser, report a capture-timing bug with the run evidence.",
+      ],
+      covered_elsewhere: false,
+      covered_by: [],
+    },
+  });
+}
+
 export function evaluateBrowserCheck(
   checkId: string,
   viewInput: BrowserPageView | Record<string, unknown>,
@@ -1217,6 +1271,11 @@ export function evaluateBrowserCheck(
         covered_by: [],
       },
     });
+  }
+
+  // LEM-263: DOM-dependent checks are blocked when the captured DOM is empty.
+  if (PAGE_DOM_DEPENDENT_CHECKS.has(checkId) && pageDomNotReady(view)) {
+    return pageNotReadyOutcome(checkId, view);
   }
 
   try {
