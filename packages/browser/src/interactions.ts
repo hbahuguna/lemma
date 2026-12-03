@@ -31,6 +31,8 @@ export interface CdpInteractionPageOptions {
 export interface DiscoverInteractionPlanOptions {
   /** True when the caller is already iterating across multiple crawled/source routes. */
   multiTargetRun?: boolean;
+  /** CARBON-style feature/flow focus text; limits source features and live controls. */
+  featureFocus?: string;
 }
 
 class CdpLocator {
@@ -540,6 +542,10 @@ function syntheticValueForField(label: string, typeHint = "", placeholder = ""):
   if (t === "tel" || /\b(?:phone|mobile|tel)\b/.test(combined)) return "+15550109999";
   if (t === "number" || /\b(?:count|qty|quantity|amount|seats|developers)\b/.test(combined)) return "12";
   if (t === "date") return "2026-06-15";
+  if (t === "time") return "14:30";
+  if (t === "datetime-local" || t === "datetime") return "2026-06-15T14:30";
+  if (t === "month") return "2026-06";
+  if (t === "week") return "2026-W25";
   if (/\b(?:search|query|filter|find)\b/.test(combined)) return "architecture";
   if (/\bfirst.?name\b/.test(combined)) return "Alex";
   if (/\b(?:last.?name|surname)\b/.test(combined)) return "Rivera";
@@ -555,6 +561,45 @@ function syntheticValueForField(label: string, typeHint = "", placeholder = ""):
 
 function normalizeMatchText(s: string): string {
   return s.replace(/\*/g, "").replace(/\s*\(optional\)\s*/gi, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+const FOCUS_STOPWORDS = new Set([
+  "a", "an", "and", "app", "application", "are", "as", "at", "be", "by", "can", "check", "do",
+  "choose", "does", "down", "drop", "dropdown", "feature", "features", "flow", "flows", "for", "from",
+  "in", "into", "is", "it", "local", "localhost", "make", "my", "new", "of", "on", "option", "options",
+  "or", "our", "page", "pages", "pick", "please", "preview", "run", "select", "should", "site", "test",
+  "tests", "testing", "that", "the", "this", "to", "url", "use", "user", "users", "using", "via",
+  "verify", "with", "your",
+]);
+
+function focusTermsFrom(text: string | undefined): string[] {
+  return Array.from(new Set(
+    String(text || "")
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((term) => term.length > 1 && !FOCUS_STOPWORDS.has(term)),
+  ));
+}
+
+function featureMatchesFocus(feature: SourceFeature, terms: readonly string[]): boolean {
+  if (terms.length === 0) return true;
+  const haystack = normalizeMatchText([
+    feature.label,
+    feature.selector_hint,
+    feature.route_hint,
+    ...(feature.routes ?? []),
+    feature.placeholder,
+    feature.option_hint,
+    feature.input_type,
+    feature.source?.path,
+  ].filter(Boolean).join(" "));
+  return terms.some((term) => haystack.includes(term));
+}
+
+function textMatchesFocus(text: string, terms: readonly string[]): boolean {
+  if (terms.length === 0) return true;
+  const haystack = normalizeMatchText(text);
+  return terms.some((term) => haystack.includes(term));
 }
 
 export async function discoverInteractionPlan(
@@ -684,17 +729,43 @@ export async function discoverInteractionPlan(
       label: labelFor(el),
       placeholder: el.getAttribute('placeholder') || '',
       required: Boolean(el.required || el.hasAttribute('required')),
+      readonly: Boolean(el.readOnly || el.hasAttribute('readonly')),
       selector: selFor(el),
     }));
+    const optionLabelsFor = (el) => {
+      if (el.tagName === 'SELECT') {
+        return Array.from(el.options || [])
+          .filter((o) => !o.disabled && o.value !== '')
+          .slice(0, 10)
+          .map((o) => (o.text || o.value || '').trim())
+          .filter(Boolean);
+      }
+      const controlledIds = (el.getAttribute('aria-controls') || '')
+        .concat(' ', el.getAttribute('aria-owns') || '')
+        .split(/\\s+/)
+        .filter(Boolean);
+      let roots = controlledIds.map((id) => document.getElementById(id)).filter(Boolean);
+      if (roots.length === 0 && el.parentElement) roots = [el.parentElement];
+      const seen = new Set();
+      const labels = [];
+      for (const root of roots) {
+        for (const option of Array.from(root.querySelectorAll('[role="option"], [data-radix-collection-item]'))) {
+          if (option.getAttribute('aria-disabled') === 'true' || option.hasAttribute('disabled')) continue;
+          const text = (option.textContent || option.getAttribute('data-value') || '').trim().replace(/\\s+/g, ' ');
+          if (!text || seen.has(text)) continue;
+          seen.add(text);
+          labels.push(text);
+        }
+      }
+      return labels.slice(0, 10);
+    };
     const selects = selectEls.filter((el) => el.tagName !== 'INPUT').slice(0, 10).map((el, i) => ({
       tag: el.tagName.toLowerCase(),
       name: el.getAttribute('name') || '',
       id: el.id || '',
       label: labelFor(el),
       selector: uniqueSel(el, el.tagName === 'SELECT' ? 'select' : '[role="combobox"]', i),
-      options: el.tagName === 'SELECT'
-        ? Array.from(el.options || []).filter((o) => !o.disabled && o.value !== '').slice(0, 6).map((o) => (o.text || o.value || '').trim())
-        : [],
+      options: optionLabelsFor(el),
     }));
     const forms = Array.from(document.querySelectorAll('form')).filter(isVisible).slice(0, 10).map((f) => ({
       action: f.getAttribute('action') || '',
@@ -743,6 +814,13 @@ export async function discoverInteractionPlan(
   // a pricing toggle labelled "Pay monthly / Pay annually" must still run.
   const destructive = /\b(?:delete|remove|destroy|pay now|make payment|complete purchase|purchase now|confirm order|checkout|subscribe now|cancel account|close account|log\s*out|sign\s*out)\b/i;
   const externalOauth = /\b(?:continue with github|sign up with github|continue with google|sign up with google|continue with sso|sign in with sso)\b/i;
+  const focusTerms = focusTermsFrom(planOptions.featureFocus);
+  const focusEnabled = focusTerms.length > 0;
+  const focusFilteredFeatures = focusEnabled
+    ? features.filter((feature) => featureMatchesFocus(feature, focusTerms))
+    : features;
+  let focusMatchedControls = 0;
+  let focusMatchedRoutes = 0;
 
   const pushUnique = (
     step: Omit<StepAction, "step_number" | "options" | "raw_instruction"> & { options?: Record<string, unknown>; raw_instruction?: string },
@@ -768,7 +846,7 @@ export async function discoverInteractionPlan(
   // When running standalone on a single URL (not part of a multi-route crawl),
   // probe concrete public source routes and return to `pageUrl` before exercising `pageUrl`'s controls.
   if (!planOptions.multiTargetRun) {
-    const sourceRoutes = features
+    const sourceRoutes = focusFilteredFeatures
       .filter((f) => f.kind === "route" && !f.auth_required && !/^\/api\//i.test(f.label) && !/[:*${]/.test(f.label))
       .slice(0, 6);
     let navigatedAway = false;
@@ -786,6 +864,7 @@ export async function discoverInteractionPlan(
           `route:${dest}`,
         )
       ) {
+        if (focusEnabled) focusMatchedRoutes += 1;
         push({ name: `Screenshot after source route: ${f.label}`, action: "screenshot", target: "", value: "" });
         navigatedAway = true;
       }
@@ -806,7 +885,8 @@ export async function discoverInteractionPlan(
     if (routesMatch) return true;
     return !f.route_hint && (!f.routes || f.routes.length === 0);
   };
-  const candidateFeatures = features.filter(routeApplies);
+  const candidateFeatures = focusFilteredFeatures.filter(routeApplies);
+  const focusMatchedFeatureCount = focusEnabled ? candidateFeatures.length : 0;
   const byKind = (kind: SourceFeature["kind"]) => candidateFeatures.filter((f) => f.kind === kind);
   // A source feature may only pair with a live control through an exact selector
   // or exact accessible label. Loose substring/positional matches caused steps
@@ -814,6 +894,14 @@ export async function discoverInteractionPlan(
   const matchesFeature = (f: SourceFeature, selector: string, label: string): boolean =>
     Boolean(f.selector_hint && selector && f.selector_hint === selector) ||
     Boolean(f.label && label && normalizeMatchText(f.label) === normalizeMatchText(label));
+  const controlFocusRelevant = (matched: SourceFeature | undefined, ...values: Array<string | undefined>): boolean => {
+    if (!focusEnabled) return true;
+    if (matched && featureMatchesFocus(matched, focusTerms)) return true;
+    return textMatchesFocus(values.filter(Boolean).join(" "), focusTerms);
+  };
+  const markFocusControl = (): void => {
+    if (focusEnabled) focusMatchedControls += 1;
+  };
 
   // Track which live DOM items were already paired with a source feature so we never double-click/double-fill.
   const usedToggles = new Set<number>();
@@ -856,6 +944,8 @@ export async function discoverInteractionPlan(
       const sel = safeStr(lt?.selector) || text;
       if (!sel || destructive.test(text)) continue;
       const matched = srcToggles.find((f) => !dedupe.has(`feature:${f.id}`) && matchesFeature(f, sel, text));
+      if (!controlFocusRelevant(matched, text, sel)) continue;
+      markFocusControl();
       const scope = matched ? `feature:${matched.id}` : lt?.inChrome ? `global-toggle:${normalizeMatchText(text)}` : `${routePath}|toggle:${sel}`;
       const stepName = matched
         ? `Source toggle: ${matched.label} (${matched.source.path}:${matched.source.line})`
@@ -884,6 +974,8 @@ export async function discoverInteractionPlan(
       const sel = safeStr(ls?.selector) || '[role="slider"], input[type="range"]';
       const text = safeStr(ls?.text) || "Slider";
       const matched = srcSliders.find((f) => !dedupe.has(`feature:${f.id}`));
+      if (!controlFocusRelevant(matched, text, sel)) continue;
+      markFocusControl();
       const scope = matched ? `feature:${matched.id}` : `${routePath}|slider:${sel}`;
       const stepName = matched
         ? `Source slider: ${matched.label} (${matched.source.path}:${matched.source.line})`
@@ -912,6 +1004,8 @@ export async function discoverInteractionPlan(
       const sel = safeStr(tab?.selector) || text;
       if (!sel) continue;
       const matched = srcTabs.find((f) => !dedupe.has(`feature:${f.id}`) && matchesFeature(f, sel, text));
+      if (!controlFocusRelevant(matched, text, sel)) continue;
+      markFocusControl();
       const scope = matched ? `feature:${matched.id}` : `${routePath}|tab:${text || sel}`;
       const stepName = matched
         ? `Source tab: ${matched.label} (${matched.source.path}:${matched.source.line})`
@@ -945,6 +1039,8 @@ export async function discoverInteractionPlan(
       const templateMatch = srcAccordions.find(
         (f) => !dedupe.has(`feature:${f.id}`) && f.label !== "Accordion section" && matchesFeature(f, sel, text),
       );
+      if (!controlFocusRelevant(templateMatch, text, sel)) continue;
+      markFocusControl();
       const scope = templateMatch ? `feature:${templateMatch.id}` : `${routePath}|accordion:${normalizeMatchText(text || sel)}`;
       const stepName = templateMatch
         ? `Source accordion: ${(text || templateMatch.label).slice(0, 48)} (${templateMatch.source.path}:${templateMatch.source.line})`
@@ -984,7 +1080,21 @@ export async function discoverInteractionPlan(
     // clicking submit BEFORE filling the required field exercises client-side validation safely without firing external webhooks.
     const hasRequiredInput = liveInputs.some((inp) => inp?.required === true);
     const submitBtn = liveButtons.find((b) => b?.isSubmit && !destructive.test(safeStr(b?.text)) && !externalOauth.test(safeStr(b?.text)));
-    if (hasRequiredInput && submitBtn) {
+    const requiredInputFocus = liveInputs.some((inp) =>
+      textMatchesFocus([
+        safeStr(inp?.label),
+        safeStr(inp?.selector),
+        safeStr(inp?.placeholder),
+        safeStr(inp?.name),
+        safeStr(inp?.id),
+        safeStr(inp?.type),
+      ].filter(Boolean).join(" "), focusTerms),
+    );
+    const submitFocus = submitBtn
+      ? textMatchesFocus([safeStr(submitBtn.selector), safeStr(submitBtn.text)].filter(Boolean).join(" "), focusTerms)
+      : false;
+    if (hasRequiredInput && submitBtn && (!focusEnabled || requiredInputFocus || submitFocus)) {
+      markFocusControl();
       const btnTarget = safeStr(submitBtn.selector) || safeStr(submitBtn.text);
       if (btnTarget) {
         pushUnique(
@@ -1006,8 +1116,12 @@ export async function discoverInteractionPlan(
       const sel = safeStr(ls?.selector) || safeStr(ls?.name) || safeStr(ls?.id);
       const label = safeStr(ls?.label) || sel;
       if (!sel) continue;
+      const options = asArray<string>(ls?.options).map((option) => safeStr(option)).filter(Boolean);
+      const matchingFocusOption = focusEnabled ? options.find((option) => textMatchesFocus(option, focusTerms)) : "";
       const matched = srcSelects.find((f) => !dedupe.has(`feature:${f.id}`) && matchesFeature(f, sel, label));
-      const opt = matched?.option_hint || safeStr(asArray<string>(ls?.options)[0]) || "";
+      if (!controlFocusRelevant(matched, label, sel, options.join(" "))) continue;
+      markFocusControl();
+      const opt = matchingFocusOption || matched?.option_hint || options[0] || "";
       const scope = matched ? `feature:${matched.id}` : `${routePath}|select:${sel}`;
       const stepName = matched
         ? `Source select: ${matched.label} (${matched.source.path}:${matched.source.line})`
@@ -1026,6 +1140,7 @@ export async function discoverInteractionPlan(
       const label = safeStr(inp?.label) || safeStr(inp?.placeholder) || safeStr(inp?.name) || safeStr(inp?.id);
       const target = sel || label;
       if (!target) continue;
+      if (inp?.readonly) continue;
       const matched = srcInputs.find(
         (f) =>
           matchesFeature(f, sel, label) ||
@@ -1034,6 +1149,8 @@ export async function discoverInteractionPlan(
       // Shared layout forms (e.g. EarlyAccessForm in Layout.tsx) are deduped globally via `feature:<id>`;
       // page-specific forms (e.g. Careers application form on `/careers`) execute on their route.
       if (matched && matched.shared_layout && dedupe.has(`feature:${matched.id}`)) continue;
+      if (!controlFocusRelevant(matched, label, target, safeStr(inp?.placeholder), safeStr(inp?.name), safeStr(inp?.id), safeStr(inp?.type))) continue;
+      markFocusControl();
       const scope = matched
         ? matched.shared_layout || !matched.route_hint
           ? `feature:${matched.id}`
@@ -1105,6 +1222,8 @@ export async function discoverInteractionPlan(
       const matched = srcButtons.find((f) => matchesFeature(f, sel, text));
       if (b?.inChrome && dedupe.has(`global-btn:${normalizeMatchText(text || target)}`)) continue;
       if (matched && matched.shared_layout && dedupe.has(`feature:${matched.id}`)) continue;
+      if (!controlFocusRelevant(matched, text, target)) continue;
+      markFocusControl();
 
       const scope = b?.inChrome
         ? `global-btn:${normalizeMatchText(text || target)}`
@@ -1276,9 +1395,10 @@ export async function discoverInteractionPlan(
       if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:") || href.startsWith("javascript:")) return false;
       try {
         const u = new URL(href, pageUrl);
-        return !baseOrigin || u.origin === baseOrigin;
+        const sameOrigin = !baseOrigin || u.origin === baseOrigin;
+        return sameOrigin && controlFocusRelevant(undefined, safeStr(l?.text), href);
       } catch {
-        return href.startsWith("/");
+        return href.startsWith("/") && controlFocusRelevant(undefined, safeStr(l?.text), href);
       }
     });
     let navClicks = 0;
@@ -1296,6 +1416,7 @@ export async function discoverInteractionPlan(
         continue;
       }
       if (pushUnique({ name: `Navigate via link: ${(text || abs).slice(0, 40)}`, action: "goto", target: abs, value: "" }, `route:${abs}`)) {
+        markFocusControl();
         push({ name: "Screenshot after navigation", action: "screenshot", target: "", value: "" });
         push({ name: "Return to base page", action: "goto", target: pageUrl, value: "" });
         navClicks++;
@@ -1313,8 +1434,11 @@ export async function discoverInteractionPlan(
 
   push({ name: `Final state screenshot (${routePath})`, action: "screenshot", target: "", value: "" });
 
+  const featureFocus = String(planOptions.featureFocus || "").trim();
+  const focusUnmatched = focusEnabled && focusMatchedFeatureCount === 0 && focusMatchedControls === 0 && focusMatchedRoutes === 0;
+  const focusLabel = focusEnabled ? ` [focus: ${featureFocus}]` : "";
   return {
-    title: `${features.length ? "Source-backed" : "Auto"} interaction regression (${routePath}): ${safeStr(discovery?.title) || pageUrl}`,
+    title: `${features.length ? "Source-backed" : "Auto"} interaction regression (${routePath})${focusLabel}: ${safeStr(discovery?.title) || pageUrl}`,
     steps,
     source: features.length ? "source-backed+cdp-auto" : "auto-discovered",
     model: "cdp-auto",
@@ -1326,6 +1450,16 @@ export async function discoverInteractionPlan(
       source_features_uncovered: sourceFeatureCoverage.uncovered,
       skipped_source_features: skippedSourceFeatures,
       covered_by_crawl: coveredByCrawl,
+      ...(focusEnabled
+        ? {
+            feature_focus: featureFocus,
+            focus_terms: focusTerms,
+            focus_matched_source_features: focusMatchedFeatureCount,
+            focus_matched_live_controls: focusMatchedControls,
+            focus_matched_source_routes: focusMatchedRoutes,
+            focus_unmatched: focusUnmatched,
+          }
+        : {}),
     },
   };
 }
@@ -1338,6 +1472,7 @@ export async function runAutomaticInteractions(opts: {
   timeoutMs?: number;
   label?: string;
   features?: SourceFeature[];
+  featureFocus?: string;
   dedupe?: Set<string>;
   multiTargetRun?: boolean;
 }): Promise<ScenarioExecutionResult & { plan: ScenarioPlan }> {
@@ -1351,6 +1486,7 @@ export async function runAutomaticInteractions(opts: {
   await page.refreshUrl().catch(() => {});
   const plan = await discoverInteractionPlan(page, opts.baseUrl, opts.features ?? [], opts.dedupe ?? new Set<string>(), {
     ...(opts.multiTargetRun !== undefined ? { multiTargetRun: opts.multiTargetRun } : {}),
+    ...(opts.featureFocus ? { featureFocus: opts.featureFocus } : {}),
   });
   const exec = await executeScenarioPlan(page, plan, opts.evidence, {
     ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),

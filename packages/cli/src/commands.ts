@@ -2003,6 +2003,97 @@ export const planCommand: CliCommandHandler = async (argv) => {
   };
 };
 
+export function compactBrowserInspectionResult(result: Record<string, unknown>): Record<string, unknown> {
+  const observations = Array.isArray(result.observations)
+    ? result.observations.filter(isRecord)
+    : [];
+  const interactionSteps = observations
+    .filter((observation) => String(observation.check_id ?? observation.id ?? "") === "browser.steps")
+    .map((observation) => {
+      const metadata = isRecord(observation.metadata) ? observation.metadata : {};
+      return {
+        viewport: metadata.viewport ?? null,
+        status: observation.status ?? "unknown",
+        actual: observation.actual ?? "",
+        ...(isRecord(metadata.coverage) ? { coverage: metadata.coverage } : {}),
+        ...(metadata.focus_unmatched === true ? { focus_unmatched: true } : {}),
+      };
+    });
+  const checks = observations.map((observation) => {
+    const actual = typeof observation.actual === "string" ? observation.actual : "";
+    return {
+      id: observation.check_id ?? observation.id ?? "",
+      status: observation.status ?? "unknown",
+      actual: actual.length > 4000 ? `${actual.slice(0, 4000)}…` : actual,
+      ...(typeof observation.skip_reason === "string" && observation.skip_reason
+        ? { skip_reason: observation.skip_reason }
+        : {}),
+      ...(Array.isArray(observation.finding_ids) ? { finding_ids: observation.finding_ids } : {}),
+    };
+  });
+  const findings = observations.flatMap((observation) =>
+    Array.isArray(observation.findings) ? observation.findings.filter(isRecord) : [],
+  );
+  const viewports = Array.isArray(result.viewports)
+    ? result.viewports.filter(isRecord).map((viewport) => ({
+        label: viewport.label ?? null,
+        width: viewport.width ?? null,
+        height: viewport.height ?? null,
+        status: viewport.status ?? null,
+        observation_count: viewport.observation_count ?? 0,
+        run_id: viewport.run_id ?? null,
+        evidence_dir: viewport.evidence_dir ?? null,
+      }))
+    : undefined;
+  const evidenceDir = typeof result.evidence_dir === "string" ? result.evidence_dir : "";
+  const reportPath = evidenceDir
+    ? `${evidenceDir}${evidenceDir.endsWith("/browser") ? "" : "/browser"}/inspection.json`
+    : "";
+  return {
+    schema_version: result.schema_version ?? "lemma.browser_inspection/v1",
+    run_id: result.run_id ?? null,
+    target: result.target ?? null,
+    status: result.status ?? "unknown",
+    blocked: result.blocked === true,
+    ...(isRecord(result.blocker) ? { blocker: result.blocker } : {}),
+    scoped_checks: result.scoped_checks ?? [],
+    summary: result.summary ?? {},
+    evidence_dir: evidenceDir,
+    ...(result.evidence_manifest !== undefined ? { evidence_manifest: result.evidence_manifest } : {}),
+    ...(reportPath ? { report_path: reportPath } : {}),
+    test_plan: result.test_plan ?? null,
+    deterministic: result.deterministic ?? { fix_prompts: "check-derived" },
+    ...(viewports ? { viewports } : {}),
+    checks,
+    interaction_steps: interactionSteps,
+    findings,
+    note: "Compact stdout; full observations and per-step evidence are in report_path.",
+  };
+}
+
+function targetHasPagePath(target: string): boolean {
+  const value = (target || "").trim();
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    return new URL(value).pathname.replace(/\/+$/, "") !== "";
+  } catch {
+    return false;
+  }
+}
+
+export function resolveBrowserScope(
+  target: string,
+  featureFocus: string,
+  explicitCrawl: boolean,
+  explicitNoCrawl: boolean,
+  maxPagesRaw?: string,
+): { crawl: boolean; maxPages: number } {
+  const pageScoped = targetHasPagePath(target);
+  const crawl = explicitCrawl ? true : explicitNoCrawl ? false : !featureFocus && !pageScoped;
+  const maxPages = maxPagesRaw !== undefined ? toInt(maxPagesRaw, "--max-pages") : crawl ? 10 : 1;
+  return { crawl, maxPages };
+}
+
 export const browserCommand: CliCommandHandler = async (argv) => {
   const { flags, positionals } = parseArgs(argv);
   const root = path.resolve(getString(flags, "root") ?? process.cwd());
@@ -2013,9 +2104,15 @@ export const browserCommand: CliCommandHandler = async (argv) => {
   const checks = getStringArray(flags, "check", "checks");
   const scopePages = getStringArray(flags, "scope-page", "scope-pages", "page", "pages");
   const noBrowser = getBool(flags, "no-browser");
-  const crawl = !getBool(flags, "no-crawl", "noCrawl");
+  const featureFocus = (getString(flags, "feature", "flow", "focus") ?? "").trim();
   const maxPagesStr = getString(flags, "max-pages", "maxPages");
-  const maxPages = maxPagesStr !== undefined ? toInt(maxPagesStr, "--max-pages") : 10;
+  const { crawl, maxPages } = resolveBrowserScope(
+    targetRaw,
+    featureFocus,
+    getBool(flags, "crawl"),
+    getBool(flags, "no-crawl", "noCrawl"),
+    maxPagesStr,
+  );
   const timeoutMsStr = getString(flags, "timeout-ms", "timeoutMs");
   const timeoutMs = timeoutMsStr !== undefined ? toInt(timeoutMsStr, "--timeout-ms") : 60_000;
   const sourceRaw = getString(flags, "source", "source-dir", "sourceDir");
@@ -2035,6 +2132,7 @@ export const browserCommand: CliCommandHandler = async (argv) => {
     ...(mobileViewport ? { mobileViewport } : {}),
     ...(mobile && !noMobile ? { mobile: true } : {}),
     ...(mobilePack && !noMobile && !viewport ? { mobilePack: true } : {}),
+    ...(featureFocus ? { featureFocus } : {}),
     sourceDir,
     ...(getBool(flags, "no-source-scan", "noSourceScan") ? { scanSource: false } : {}),
     // /lemma-browser and `lemma browser` always run in a headed/visible browser.
@@ -2049,7 +2147,7 @@ export const browserCommand: CliCommandHandler = async (argv) => {
     root,
     options: browserOptions,
   } as any);
-  return { stdoutJson: result };
+  return { stdoutJson: getBool(flags, "summary", "compact") ? compactBrowserInspectionResult(result as unknown as Record<string, unknown>) : result };
 };
 
 

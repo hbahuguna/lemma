@@ -27,6 +27,7 @@ export {
   lemmaInvocation,
   browserInvocation,
   browserViewportOptions,
+  browserFeatureFocus,
   demoInvocation,
   extractUrl,
   isUrl,

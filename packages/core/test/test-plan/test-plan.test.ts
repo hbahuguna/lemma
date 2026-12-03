@@ -98,6 +98,56 @@ describe("LEM-216 deterministic intent-specific test plan", () => {
     expect(security.scenarios.some((s) => s.title.includes("destructive") && s.automation === "coverage-gap")).toBe(true);
   });
 
+  it("links scenario hints by exact ids or whole words and never through scope-only no-ops", () => {
+    const target = normalizeTarget({ kind: "url", raw: "https://example.test", resolved: "https://example.test", source: "" });
+    const checks = [
+      makeCheck("static.ci", CheckStatus.PASSED, {
+        title: "Continuous integration runs the test signal",
+        intent: "Keep evidence fresh on every change instead of relying on one local run.",
+      }),
+      makeCheck("static.dependencies", CheckStatus.PASSED, {
+        title: "Dependencies and environment files are locked and clean",
+        intent: "Prevent unrepeatable builds and accidental environment disclosure.",
+      }),
+      makeCheck("static.accessibility", CheckStatus.FAILED, {
+        title: "Source markup avoids obvious accessibility barriers",
+        intent: "Catch barriers before a browser run, especially missing text alternatives and labels.",
+      }),
+      makeCheck("static.category.security", CheckStatus.PASSED, {
+        title: "Security category assessment scope is recorded",
+        intent: "Record deterministic scope for the security category assessment (documented no-op/rationale where no deeper automated check is owned).",
+      }),
+      makeCheck("browser.security", CheckStatus.PASSED, {
+        title: "Transport, headers, cookies, and forms use safe defaults",
+        intent: "Reduce session theft, mixed-content injection, and clickjacking exposure.",
+      }),
+    ];
+    const plan = buildTestPlan({ intent: "Lemma security assessment", target, checks, command: "security" });
+    const byTitle = (needle: string) => plan.scenarios.find((scenario) => scenario.title.includes(needle));
+
+    const dependencies = byTitle("dependency and CI");
+    expect(dependencies?.check_ids).toEqual(expect.arrayContaining(["static.dependencies", "static.ci"]));
+    expect(dependencies?.check_ids).not.toContain("static.accessibility");
+
+    const transport = byTitle("transport");
+    expect(transport?.check_ids).toEqual(expect.arrayContaining(["browser.security"]));
+    expect(transport?.check_ids).not.toContain("static.category.security");
+
+    const authorization = byTitle("authorization");
+    expect(authorization?.check_ids).not.toContain("static.category.security");
+
+    const evidence = byTitle("evidence and redaction");
+    expect(evidence?.check_ids).not.toContain("static.ci");
+
+    const noBrowser = buildTestPlan({
+      intent: "Lemma security assessment",
+      target,
+      checks: checks.filter((check) => check.id !== "browser.security"),
+      command: "security",
+    });
+    expect(noBrowser.scenarios.find((scenario) => scenario.title.includes("transport"))?.check_ids).toEqual([]);
+  });
+
   it("links checks and never upgrades blocked, skipped, errored, or unlinked scenarios to passes", () => {
     const target = normalizeTarget({ kind: "repo", raw: ".", resolved: ".", source: "" });
     const plan = buildTestPlan({ intent: "Lemma security assessment", target, command: "security" });

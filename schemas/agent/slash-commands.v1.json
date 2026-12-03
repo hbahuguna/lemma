@@ -362,6 +362,11 @@
           "name": "checks",
           "required": false,
           "description": "Optional comma-separated check subset."
+        },
+        {
+          "name": "feature",
+          "required": false,
+          "description": "Optional CARBON-style feature/flow focus text (or --feature/--flow/--focus); scopes interactions to matching source features and live controls."
         }
       ],
       "errors": [

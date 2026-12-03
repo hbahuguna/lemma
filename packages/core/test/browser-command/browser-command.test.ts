@@ -65,6 +65,21 @@ describe("LEM-167 browser inspection command (core)", () => {
     });
   });
 
+  it("records a feature/flow focus in the deterministic test plan", async () => {
+    await withTempDir(async (root) => {
+      const result = await runBrowserInspection({
+        target: "https://example.com/checkout",
+        checks: ["browser.load"],
+        runId: "run-browser-core-focus",
+        root,
+        options: { noBrowser: true, featureFocus: "empty cart flow" } as any,
+      } as any);
+
+      expect(result.test_plan.intent).toBe("Lemma browser assessment: empty cart flow");
+      expect(result.test_plan.scope_notes.some((note) => note.includes("Feature/flow focus requested: empty cart flow"))).toBe(true);
+    });
+  });
+
   it("mobile-pack records desktop, tablet, and mobile viewport runs in one report", async () => {
     await withTempDir(async (root) => {
       const result = await runBrowserInspection({

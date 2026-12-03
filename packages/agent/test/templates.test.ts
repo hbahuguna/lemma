@@ -22,6 +22,18 @@ describe("LEM-106 shared prompt/skill/command templates", () => {
     expect(browser?.markdown).toContain("lemma plan --target <URL>");
     expect(browser?.markdown).toContain("--command browser");
     expect(browser?.markdown).toContain("test_plan");
+    expect(browser?.markdown).toContain("Feature/flow focus");
+    expect(browser?.markdown).toContain('--feature "<text>"');
+    expect(browser?.markdown).toContain("--feature \"<feature/flow>\"");
+    expect(browser?.markdown).toContain("--summary");
+    expect(browser?.markdown).toContain("--summary` keeps stdout small");
+    expect(browser?.markdown).toContain("Focused request: free text follows the URL");
+    expect(browser?.markdown).toContain("Single-page request: URL has a non-root path and no focus text");
+    expect(browser?.markdown).toContain("Only run the full-surface command for a root URL with no focus text and no `--crawl`");
+    expect(browser?.markdown).toContain("If the URL has a non-root path, that page is the scope");
+    expect(browser?.markdown).toContain("Do not crawl, do not run the full-surface mission");
+    expect(browser?.markdown).toContain("focus_unmatched");
+    expect(browser?.markdown).toContain("/lemma-browser http://localhost:3000/checkout empty cart flow");
     expect(browser?.markdown).toContain("Step 1");
     expect(browser?.markdown).toContain("Step 2");
     expect(browser?.markdown).not.toContain("Context gathering");

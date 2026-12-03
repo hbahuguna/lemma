@@ -275,12 +275,18 @@ export async function runBrowserInspection(params: RunBrowserInspectionParams): 
   const evidence = new EvidenceStore(root, runId);
   await evidence.init();
 
+  const featureFocus = typeof params.options?.featureFocus === "string" ? params.options.featureFocus.trim() : "";
   // Created in the Test Planning phase, before any browser runtime is started.
   const testPlan = buildTestPlan({
-    intent: "Lemma browser assessment",
+    intent: featureFocus ? `Lemma browser assessment: ${featureFocus}` : "Lemma browser assessment",
     target,
     inventory: (params.options?.sourceDir ? { root: String(params.options.sourceDir) } : {}) as Record<string, unknown>,
     command: "browser",
+    ...(featureFocus
+      ? { scopeNotes: [
+          `Feature/flow focus requested: ${featureFocus}. Interactions are scoped to matching source features and live controls; an unmatched focus is a coverage gap, not a pass.`,
+        ] }
+      : {}),
   });
 
   const profiles = viewportProfilesFromOptions(params.options ?? {});

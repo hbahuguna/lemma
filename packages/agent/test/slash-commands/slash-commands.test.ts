@@ -101,6 +101,47 @@ describe("LEM-154 slash command router", () => {
     expect(noMobile.browser_options).not.toHaveProperty("mobile");
   });
 
+  it("browser slash route scopes bare path URLs to that page", () => {
+    const pathScoped = routeSlashCommand(
+      "/lemma-browser https://example.test/forgot_password",
+    ).decision as unknown as Record<string, unknown>;
+    expect(pathScoped.browser_target).toBe("https://example.test/forgot_password");
+    expect(pathScoped.browser_options).toMatchObject({
+      crawl: false,
+      maxPages: 1,
+    });
+
+    const crawled = routeSlashCommand(
+      "/lemma-browser https://example.test/forgot_password --crawl",
+    ).decision as unknown as Record<string, unknown>;
+    expect(crawled.browser_options).toMatchObject({
+      crawl: true,
+      maxPages: 80,
+    });
+  });
+
+  it("browser slash route accepts CARBON-style trailing feature/flow focus", () => {
+    const focused = routeSlashCommand(
+      "/lemma-browser https://example.test/checkout empty cart flow",
+    ).decision as unknown as Record<string, unknown>;
+    expect(focused.kind).toBe("known");
+    expect(focused.browser_target).toBe("https://example.test/checkout");
+    expect(focused.browser_options).toMatchObject({
+      crawl: false,
+      maxPages: 1,
+      featureFocus: "empty cart flow",
+    });
+
+    const crawled = routeSlashCommand(
+      "/lemma-browser https://example.test/checkout --crawl checkout flow",
+    ).decision as unknown as Record<string, unknown>;
+    expect(crawled.browser_options).toMatchObject({
+      crawl: true,
+      maxPages: 80,
+      featureFocus: "checkout flow",
+    });
+  });
+
   it("returns typed unknown-command response with helpful hints and never silent/fabricated execution", () => {
     const res = routeSlashCommand("/lemma-does-not-exist --flag");
     expect(res.decision.kind).toBe("unknown");

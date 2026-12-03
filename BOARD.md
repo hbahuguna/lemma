@@ -599,6 +599,7 @@ remain in Backlog until promoted.
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Done |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Done |
+| LEM-256 | Correct host memory command root examples | P2 | 2 | LEM-251 | Backlog |
 
 ### E27: Dependency Boundary Conformance
 
@@ -4148,6 +4149,21 @@ explicit; they remain `Backlog` until their dependencies are `Done`.
   - [x] README, ADR 0008, the parity inventory, and the board evidence link the manual plan; `pnpm parity:check` passes.
 - **Verification:** acceptance link/structure/content checks PASS; `pnpm parity:check` PASS (281 assets). Manual smoke of all pasteable local commands passed; evidence-manifest tamper and invalid memory NDJSON both failed closed. Evidence: `docs/parity/evidence/LEM-253-test-memory-manual-plan-test-output.txt`. Decision Log `DL59`.
 - **Evidence:** `docs/manual-testing-test-memory.md`, `README.md`, `docs/adr/0008-test-memory.md`, `docs/architecture.md`, `docs/cli-and-agent.md`, `docs/parity/assay-feature-inventory.md`, `docs/parity/evidence/LEM-253-test-memory-manual-plan-test-output.txt`.
+
+### LEM-256 — Correct host memory command root examples
+
+- **Epic:** E31 Host and CI Surface
+- **Priority:** P2
+- **Points:** 2
+- **Depends on:** LEM-251
+- **Status:** Backlog
+- **Description:** Manual testing in Claude Code found that the shared `lemma-memory` operational template prints `--root .lemma`, but `lemma memory status|show|verify|diff` treats `--root` as the checkout root and appends `.lemma/memory/` itself. The example therefore looks under `.lemma/.lemma/memory/`. Correct the generated host assets, plugin assets, help/skill text, and manual plan so the root is the checkout (`.`) or an explicit checkout path. Add a regression assertion that no installed `lemma-memory` asset contains `memory ... --root .lemma`.
+- **Acceptance Criteria:**
+  - [ ] Shared template and all generated host/plugin assets use `--root .` (or `<checkout-root>`) for `lemma memory` examples.
+  - [ ] Regression test fails on `--root .lemma` in any installed `lemma-memory` asset.
+  - [ ] Manual OpenCode/Claude Code plan documents that `--root` is the checkout root.
+  - [ ] No memory command, score/gate/finding/decision/evidence authority, or CLI behavior changes beyond example text.
+- **Evidence:** pending.
 
 ### LEM-254 — Align dependency-direction test with optional dynamic peer imports and remove core→pro dynamic imports
 

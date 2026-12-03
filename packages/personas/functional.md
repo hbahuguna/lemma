@@ -27,6 +27,7 @@ checks:
   - static.more_category
   - static.inventory
   - static.tests
+  - static.test_integrity
   - static.ci
   - static.dependencies
   - browser.load

@@ -67,6 +67,8 @@ export interface BrowserRuntimeOptions {
   activeInteractions?: boolean;
   active_interactions?: boolean;
   sourceFeatures?: SourceFeature[];
+  /** CARBON-style feature/flow focus; limits interactions to matching source features/live controls. */
+  featureFocus?: string;
   interactionDedupe?: Set<string>;
   /** Repository root to scan for testable features (defaults to cwd). */
   sourceDir?: string;
@@ -531,6 +533,308 @@ class FlatCdp {
   close() { try { this.ws.close(); } catch {} }
 }
 
+
+const BROWSER_SNAPSHOT_EXPRESSION = String.raw`(() => { try {
+  const doc = document;
+  const norm = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+  const pathFor = (el) => {
+    if (!el || !el.tagName) return "";
+    if (el.id) return "#" + el.id;
+    const parts = [];
+    let node = el;
+    while (node && node.nodeType === 1 && parts.length < 4) {
+      let part = node.tagName.toLowerCase();
+      const parent = node.parentElement;
+      if (parent) {
+        const siblings = Array.from(parent.children).filter((x) => x.tagName === node.tagName);
+        if (siblings.length > 1) part += ":nth-of-type(" + (siblings.indexOf(node) + 1) + ")";
+      }
+      parts.unshift(part);
+      node = parent;
+    }
+    return parts.join(" > ");
+  };
+  const idText = (ids) => ids.map((id) => {
+    const el = doc.getElementById(id);
+    return el ? norm(el.textContent || el.innerText) : "";
+  }).filter(Boolean).join(" ");
+  const labelText = (el) => {
+    const aria = norm(el.getAttribute && el.getAttribute("aria-label"));
+    if (aria) return aria;
+    const by = norm(el.getAttribute && el.getAttribute("aria-labelledby"));
+    if (by) { const t = idText(by.split(/\s+/)); if (t) return t; }
+    const wrap = el.closest && el.closest("label");
+    if (wrap) { const t = norm(wrap.textContent || wrap.innerText); if (t) return t; }
+    const id = el.getAttribute && el.getAttribute("id");
+    if (id) {
+      const labels = Array.from(doc.querySelectorAll("label"));
+      const lab = labels.find((l) => l.htmlFor === id);
+      if (lab) { const t = norm(lab.textContent || lab.innerText); if (t) return t; }
+    }
+    return "";
+  };
+  const accessibleName = (el) => {
+    const labelled = labelText(el);
+    if (labelled) return labelled;
+    const title = norm(el.getAttribute && el.getAttribute("title"));
+    if (title) return title;
+    if (el.tagName === "IMG") return norm(el.getAttribute("alt"));
+    if (el.tagName === "INPUT") {
+      const type = norm(el.getAttribute("type")).toLowerCase();
+      if (["submit", "button", "reset"].includes(type)) return norm(el.getAttribute("value"));
+      if (type === "image") return norm(el.getAttribute("alt")) || norm(el.getAttribute("value"));
+    }
+    return norm(el.innerText || el.textContent);
+  };
+  const isVisible = (el) => {
+    if (!el || !el.getBoundingClientRect) return false;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  };
+  const focusableSelector = "a[href], button, input, select, textarea, [tabindex], [role=button], [role=link], [role=checkbox], [role=switch], [role=tab], [role=menuitem]";
+  const focusables = Array.from(doc.querySelectorAll(focusableSelector)).filter((el) => {
+    if (el.disabled) return false;
+    if (el.getAttribute("type") === "hidden") return false;
+    if (el.closest && el.closest("[inert]")) return false;
+    const ti = el.getAttribute("tabindex");
+    if (ti != null && Number(ti) < 0) return false;
+    return isVisible(el);
+  });
+  const descriptor = (el) => {
+    if (!el || el === doc.body || el === doc.documentElement) return "";
+    const name = accessibleName(el).slice(0, 80);
+    return pathFor(el) + (name ? " [" + name + "]" : "");
+  };
+  try { window.__lemmaFocusDescriptor = descriptor; } catch (e) {}
+  const links = Array.from(doc.querySelectorAll("a")).map((a) => ({
+    selector: pathFor(a),
+    href: String(a.getAttribute("href") || ""),
+    target: String(a.getAttribute("target") || ""),
+    rel: String(a.getAttribute("rel") || ""),
+    download: a.hasAttribute("download")
+  }));
+  const images = Array.from(doc.querySelectorAll("img")).map((img) => ({
+    selector: pathFor(img),
+    src: String(img.currentSrc || img.getAttribute("src") || ""),
+    altPresent: img.hasAttribute("alt"),
+    alt: String(img.getAttribute("alt") || "")
+  }));
+  const inputs = Array.from(doc.querySelectorAll("input, select, textarea")).map((el) => {
+    const id = el.getAttribute("id") || "";
+    const type = String(el.getAttribute("type") || el.tagName.toLowerCase()).toLowerCase();
+    return {
+      selector: pathFor(el),
+      id,
+      name: el.getAttribute("name") || "",
+      type,
+      autocomplete: el.getAttribute("autocomplete") || "",
+      hasLabel: Boolean(labelText(el)),
+      required: el.hasAttribute("required")
+    };
+  });
+  const controlSelector = "a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link], [role=checkbox], [role=switch], [role=tab], [role=menuitem]";
+  const controls = Array.from(doc.querySelectorAll(controlSelector)).map((el) => ({
+    selector: pathFor(el),
+    tag: el.tagName.toLowerCase(),
+    role: el.getAttribute("role") || "",
+    name: accessibleName(el).slice(0, 160),
+    tabindex: el.getAttribute("tabindex") || ""
+  }));
+  const idCounts = new Map();
+  for (const el of Array.from(doc.querySelectorAll("[id]"))) {
+    if (!el.id) continue;
+    idCounts.set(el.id, (idCounts.get(el.id) || 0) + 1);
+  }
+  const duplicateIds = Array.from(idCounts.entries()).filter((entry) => entry[1] > 1).map((entry) => entry[0]);
+  const positiveTabindex = Array.from(doc.querySelectorAll("[tabindex]")).filter((el) => {
+    const n = Number(el.getAttribute("tabindex"));
+    return Number.isFinite(n) && n > 0;
+  }).length;
+  const viewportWidth = Number(window.innerWidth) || Number(doc.documentElement.clientWidth) || 0;
+  const viewportHeight = Number(window.innerHeight) || Number(doc.documentElement.clientHeight) || 0;
+  const documentScrollWidth = Math.max(Number(doc.documentElement.scrollWidth) || 0, doc.body ? Number(doc.body.scrollWidth) || 0 : 0);
+  const overflowingElements = Array.from(doc.querySelectorAll("body *")).filter((el) => {
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && (r.right > viewportWidth + 1 || r.left < -1);
+  }).slice(0, 20).map((el) => {
+    const r = el.getBoundingClientRect();
+    return { selector: pathFor(el), right: Math.round(r.right), width: Math.round(r.width) };
+  });
+  const transparent = (c) => !c || c === "transparent" || /rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(c);
+  const backgroundColor = (el) => {
+    let node = el;
+    while (node && node.nodeType === 1) {
+      const c = getComputedStyle(node).backgroundColor;
+      if (!transparent(c)) return c;
+      node = node.parentElement;
+    }
+    return "rgb(255, 255, 255)";
+  };
+  const textElements = new Map();
+  if (doc.body) {
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    let node = walker.nextNode();
+    while (node) {
+      const text = norm(node.nodeValue);
+      const parent = node.parentElement;
+      if (text.length >= 2 && parent && !["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) {
+        const prior = textElements.get(parent) || "";
+        textElements.set(parent, (prior + " " + text).trim().slice(0, 300));
+      }
+      node = walker.nextNode();
+    }
+  }
+  const contrastSamples = [];
+  for (const entry of Array.from(textElements.entries())) {
+    if (contrastSamples.length >= 120) break;
+    const el = entry[0];
+    const text = entry[1];
+    if (!isVisible(el)) continue;
+    const style = getComputedStyle(el);
+    contrastSamples.push({
+      selector: pathFor(el),
+      text: text.slice(0, 120),
+      fg: style.color,
+      bg: backgroundColor(el),
+      fontSize: parseFloat(style.fontSize) || 16,
+      fontWeight: parseFloat(style.fontWeight) || 400
+    });
+  }
+  const borderSamples = [];
+  for (const el of Array.from(doc.querySelectorAll("input:not([type=hidden]), select, textarea, button")).slice(0, 80)) {
+    if (!isVisible(el)) continue;
+    const style = getComputedStyle(el);
+    const width = parseFloat(style.borderTopWidth || "0") || 0;
+    if (width <= 0 || style.borderTopStyle === "none") continue;
+    const fg = style.borderTopColor;
+    if (transparent(fg)) continue;
+    borderSamples.push({ selector: pathFor(el), fg, bg: backgroundColor(el.parentElement || el), width });
+  }
+  const landmarkSelector = "header, nav, main, footer, aside, [role=banner], [role=navigation], [role=main], [role=contentinfo], [role=complementary]";
+  const duplicateLandmarks = Array.from(doc.querySelectorAll(landmarkSelector)).filter((el) =>
+    !norm(el.getAttribute("aria-label")) && !norm(el.getAttribute("aria-labelledby"))
+  ).map((el) => pathFor(el)).slice(0, 20);
+  const interactiveWithoutName = controls.filter((c) => !c.name).slice(0, 20).map((c) => ({ selector: c.selector }));
+  return {
+    title: String(doc.title || ""),
+    bodyTextLength: String((doc.body && (doc.body.innerText || doc.body.textContent)) || "").trim().length,
+    h1s: Array.from(doc.querySelectorAll("h1")).map((n) => norm(n.innerText || n.textContent)).filter(Boolean),
+    h2s: Array.from(doc.querySelectorAll("h2")).map((n) => norm(n.innerText || n.textContent)).filter(Boolean),
+    lang: String(doc.documentElement.getAttribute("lang") || ""),
+    links,
+    images,
+    inputs,
+    controls,
+    duplicateIds,
+    positiveTabindex,
+    viewportWidth,
+    viewportHeight,
+    documentScrollWidth,
+    overflowingElements,
+    contrastSamples,
+    borderSamples,
+    screenReaderHints: { duplicateLandmarks, interactiveWithoutName, contradictoryNames: [], manualReviewRequired: [] },
+    domFocusOrder: focusables.map(descriptor),
+    focusableCount: focusables.length
+  };
+} catch (e) { return {}; } })()`;
+
+const FOCUS_DESCRIPTOR_EXPRESSION = String.raw`(() => { try {
+  const active = document.activeElement;
+  if (!active || active === document.body || active === document.documentElement) return "";
+  if (typeof window.__lemmaFocusDescriptor === "function") return window.__lemmaFocusDescriptor(active);
+  return active.tagName ? active.tagName.toLowerCase() : "";
+} catch (e) { return ""; } })()`;
+
+async function collectFocusTraversal(
+  session: CdpBrowserSession,
+  sid: string | undefined,
+  snapshot: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const domSequence = Array.isArray(snapshot.domFocusOrder)
+    ? snapshot.domFocusOrder.map((value) => String(value)).filter(Boolean)
+    : [];
+  const focusableCount = Math.max(0, Math.trunc(Number(snapshot.focusableCount) || domSequence.length || 0));
+  const max = Math.min(50, focusableCount);
+  if (max === 0) {
+    return { max: 0, observed: [], domSequence, unreachable: [], traps: [], loopDetected: false, truncated: false };
+  }
+  try {
+    await session.call(
+      "Runtime.evaluate",
+      {
+        expression: String.raw`(() => { try {
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          const body = document.body;
+          if (body) {
+            const prior = body.getAttribute("tabindex");
+            body.setAttribute("tabindex", "-1");
+            body.focus();
+            if (prior == null) body.removeAttribute("tabindex");
+            else body.setAttribute("tabindex", prior);
+          }
+          return true;
+        } catch (e) { return false; } })()`,
+        returnByValue: true,
+      },
+      sid,
+    );
+  } catch {}
+  const observed: string[] = [];
+  const traps: string[] = [];
+  let stagnant = 0;
+  while (observed.length < max) {
+    const before = observed.length;
+    try {
+      await session.call(
+        "Input.dispatchKeyEvent",
+        { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
+        sid,
+      );
+      await session.call(
+        "Input.dispatchKeyEvent",
+        { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
+        sid,
+      );
+      const res = await session.call("Runtime.evaluate", { expression: FOCUS_DESCRIPTOR_EXPRESSION, returnByValue: true }, sid);
+      const current = typeof res?.result?.value === "string" ? res.result.value : "";
+      if (current) {
+        if (observed[observed.length - 1] === current) {
+          stagnant += 1;
+        } else {
+          observed.push(current);
+          stagnant = 0;
+        }
+      } else {
+        stagnant += 1;
+      }
+      if (stagnant >= 2) {
+        if (current) traps.push(current);
+        break;
+      }
+      if (observed.length === before && stagnant === 0) break;
+    } catch {
+      break;
+    }
+  }
+  const expected = domSequence.slice(0, max);
+  const observedSet = new Set(observed);
+  const unreachable = expected.filter((item) => !observedSet.has(item));
+  return {
+    max,
+    observed,
+    domSequence: expected,
+    unreachable,
+    traps,
+    loopDetected: false,
+    truncated: focusableCount > max,
+  };
+}
+
 async function captureOnePageCdp(
   url: string,
   options: BrowserRuntimeOptions | undefined,
@@ -623,9 +927,16 @@ async function captureOnePageCdp(
     let snapshot: Record<string, unknown> = {};
     try {
       if (!navigation.error) {
-        const expr = `(() => { try { const doc = document; const bodyText = doc?.body?.innerText ?? doc?.body?.textContent ?? ""; const h1s = Array.from(doc?.querySelectorAll?.('h1') ?? []).map(n => String(n?.innerText ?? n?.textContent ?? '').trim()).filter(t => t.length>0); const links = Array.from(doc?.querySelectorAll?.('a') ?? []).map((a,i)=>({selector: 'a:nth-of-type('+(i+1)+')', href: String(a?.getAttribute?.('href') ?? ''), target: String(a?.getAttribute?.('target') ?? ''), rel: String(a?.getAttribute?.('rel') ?? ''), download: a?.hasAttribute?.('download') ? true : false })); return { title: String(doc?.title ?? ''), bodyTextLength: String(bodyText).trim().length, h1s, links }; } catch(e){ return {}; } })()`;
-        const res = await session.call("Runtime.evaluate", { expression: expr, returnByValue: true }, sid);
+        const res = await session.call("Runtime.evaluate", { expression: BROWSER_SNAPSHOT_EXPRESSION, returnByValue: true }, sid);
         if (res?.result?.value && typeof res.result.value === "object") snapshot = res.result.value as Record<string, unknown>;
+        if (Object.keys(snapshot).length > 0) {
+          const focusTraversal = await collectFocusTraversal(session, sid, snapshot);
+          snapshot.focusTraversal = focusTraversal;
+          const observed = Array.isArray(focusTraversal.observed) ? focusTraversal.observed : [];
+          const domSequence = Array.isArray(focusTraversal.domSequence) ? focusTraversal.domSequence : [];
+          snapshot.focusOrderMatchesDom =
+            observed.length === domSequence.length && observed.every((value, index) => value === domSequence[index]);
+        }
       }
     } catch {}
 
@@ -800,6 +1111,7 @@ async function runCdpAutomaticSteps(url: string, options: BrowserRuntimeOptions 
       timeoutMs: Math.min(timeoutMs, 30000),
       label,
       ...(options?.sourceFeatures?.length ? { features: options.sourceFeatures } : {}),
+      ...(options?.featureFocus ? { featureFocus: options.featureFocus } : {}),
       ...(options?.interactionDedupe ? { dedupe: options.interactionDedupe } : {}),
       ...(options?.multiTargetRun !== undefined ? { multiTargetRun: options.multiTargetRun } : {}),
     });
@@ -810,6 +1122,14 @@ async function runCdpAutomaticSteps(url: string, options: BrowserRuntimeOptions 
     const outcome = toScenarioOutcome(exec);
     if (exec.plan?.coverage && typeof exec.plan.coverage === "object") {
       outcome.metadata = { ...(outcome.metadata ?? {}), coverage: exec.plan.coverage };
+    }
+    const focusUnmatched = exec.plan?.coverage?.focus_unmatched === true;
+    if (focusUnmatched) {
+      const focus = typeof exec.plan.coverage?.feature_focus === "string" ? exec.plan.coverage.feature_focus : (options?.featureFocus ?? "");
+      outcome.status = CheckStatus.SKIPPED;
+      outcome.actual = `Feature/flow focus ${JSON.stringify(focus)} matched no source feature or live control on ${url}; no focused interactions were executed.`;
+      outcome.findings = [];
+      outcome.metadata = { ...(outcome.metadata ?? {}), focus_unmatched: true, feature_focus: focus };
     }
     return outcome;
   } catch (e) {

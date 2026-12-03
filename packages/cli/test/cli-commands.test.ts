@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { EXIT_CODES } from "@lemma/core";
 
 import { main, type CliIO } from "../src/index.js";
-import { legacyBrowserRunArgs } from "../src/commands.js";
+import { legacyBrowserRunArgs, resolveBrowserScope } from "../src/commands.js";
 
 async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
   const dir = await mkdtemp(path.join(os.tmpdir(), "lemma-cli-"));
@@ -40,6 +40,33 @@ function asObj(v: unknown): Record<string, unknown> {
 }
 
 describe("LEM-084 core CLI commands", () => {
+  it("scopes bare browser runs to a concrete path unless crawling is explicit", () => {
+    expect(resolveBrowserScope("https://example.test/forgot_password", "", false, false)).toEqual({
+      crawl: false,
+      maxPages: 1,
+    });
+    expect(resolveBrowserScope("https://example.test", "", false, false)).toEqual({
+      crawl: true,
+      maxPages: 10,
+    });
+    expect(resolveBrowserScope("https://example.test/forgot_password", "", true, false)).toEqual({
+      crawl: true,
+      maxPages: 10,
+    });
+    expect(resolveBrowserScope("https://example.test", "", false, true)).toEqual({
+      crawl: false,
+      maxPages: 1,
+    });
+    expect(resolveBrowserScope("https://example.test/forgot_password", "reset flow", false, false)).toEqual({
+      crawl: false,
+      maxPages: 1,
+    });
+    expect(resolveBrowserScope("https://example.test/forgot_password", "", false, false, "4")).toEqual({
+      crawl: false,
+      maxPages: 4,
+    });
+  });
+
   it("normalizes legacy browser-intent `run` flags to a real browser invocation", () => {
     // Exact shape emitted by older /lemma-browser implementations.
     expect(
@@ -85,6 +112,53 @@ describe("LEM-084 core CLI commands", () => {
         new Set(["desktop", "tablet", "mobile"]),
       );
       expect((payload.test_plan as Record<string, unknown>).summary).toBeTruthy();
+    });
+  });
+
+  it("browser --summary omits heavy observations but keeps the report path and plan", async () => {
+    await withTempDir(async (root) => {
+      const { io, stdout } = makeIo();
+      const code = await main([
+        "browser",
+        "https://example.test/checkout",
+        "--root", root,
+        "--run-id", "cli-browser-summary",
+        "--no-browser",
+        "--mobile-pack",
+        "--summary",
+      ], io);
+      expect(code).toBe(EXIT_CODES.pass);
+      const payload = asObj(parseSingleJson(stdout));
+      expect(payload.run_id).toBe("cli-browser-summary");
+      expect(payload).not.toHaveProperty("observations");
+      expect(payload).not.toHaveProperty("runs");
+      expect(payload.report_path).toBe(".lemma/evidence/cli-browser-summary/browser/inspection.json");
+      expect(payload.test_plan).toBeTruthy();
+      const viewports = payload.viewports as Array<Record<string, unknown>>;
+      expect(viewports.map((v) => v.label)).toEqual(["desktop", "tablet", "mobile"]);
+      expect(viewports.every((v) => !("runs" in v))).toBe(true);
+      expect(Array.isArray(payload.checks)).toBe(true);
+      expect((payload.checks as unknown[]).length).toBeGreaterThan(0);
+      expect(Array.isArray(payload.interaction_steps)).toBe(true);
+    });
+  });
+
+  it("browser --feature carries a CARBON-style feature/flow focus into the plan", async () => {
+    await withTempDir(async (root) => {
+      const { io, stdout } = makeIo();
+      const code = await main([
+        "browser",
+        "https://example.test/checkout",
+        "--root", root,
+        "--run-id", "cli-browser-focus",
+        "--no-browser",
+        "--feature", "empty cart flow",
+      ], io);
+      expect(code).toBe(EXIT_CODES.pass);
+      const payload = asObj(parseSingleJson(stdout));
+      const plan = asObj(payload.test_plan);
+      expect(plan.intent).toBe("Lemma browser assessment: empty cart flow");
+      expect((plan.scope_notes as string[]).some((note) => note.includes("Feature/flow focus requested: empty cart flow"))).toBe(true);
     });
   });
 

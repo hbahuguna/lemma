@@ -120,6 +120,7 @@ Backlog: none — LEM-230–LEM-253 are Done.
 | LEM-251 | Install memory read commands in host command templates | P2 | 3 | LEM-234 | Done |
 | LEM-252 | Add CI confidence-bundle verification | P1 | 3 | LEM-232, LEM-234 | Done |
 | LEM-253 | Manual test plan and docs for Test Memory | P2 | 3 | LEM-250, LEM-251, LEM-252 | Done |
+| LEM-256 | Correct host memory command root examples | P2 | 2 | LEM-251 | Backlog |
 
 ---
 
@@ -531,6 +532,12 @@ Detailed now because they form the first executable path. Only LEM-229 is
   - [x] States no mutation, score/gate/finding/decision/evidence authority and synthetic-secrets-only rule.
   - [x] README, ADR 0008, parity inventory, and board link the plan; `pnpm parity:check` passes.
 - **Evidence:** `docs/parity/evidence/LEM-253-test-memory-manual-plan-test-output.txt` (acceptance link/structure/content checks PASS; parity:check PASS; manual smoke and tamper/drift smoke PASS). Decision Log `DL59`.
+
+### LEM-256 — Correct host memory command root examples
+
+- **Status:** Backlog
+- **Depends on:** LEM-251
+- **Description:** Discovered during manual Claude Code testing. The shared `lemma-memory` template uses `--root .lemma`, but memory commands treat `--root` as the checkout root and append `.lemma/memory/` themselves. Correct shared/host/plugin/generated examples to `--root .` or `<checkout-root>` and add a regression assertion forbidding `memory ... --root .lemma` in installed memory assets. Documentation/text only; no memory authority or CLI behavior change.
 
 ## Definition of Done for Every Card
 

@@ -27,6 +27,7 @@ Run a Lemma **confidence-init** assessment for: $ARGUMENTS
    lemma browser <URL>
    ```
    from the target workspace in a **headed/visible browser** (never `--headless`, never `--no-browser`; requires Chrome/Chromium). Record command, run ID, status, and evidence paths. If blocked/unavailable, report as a coverage gap.
+   - For a non-root URL path (for example `/forgot_password`), keep the run page-scoped with `--no-crawl --max-pages 1` unless the user explicitly asks to crawl. Do not turn a path request into a root-surface crawl.
 6. **Inspect project source/config/artifacts** relevant to **confidence-init**: use available tools to read and search code, configs, tests, CI, docs, and existing `.lemma/` reports/evidence. Ground observations in cited files/paths (and lines/snippets where useful).
 7. **Assess and report**: show the plan first, then a per-scenario result table from the final JSON `test_plan`, followed by findings/issues (severity, impact, location/evidence, recommendation, verification), positive signals, and explicit coverage gaps/limitations. Tailor analysis to the **confidence-init** intent based on what can be observed.
 8. **Optional CLI status** (if prior runs exist):

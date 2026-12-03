@@ -99,6 +99,8 @@ export interface BuildTestPlanParams {
   checks?: readonly Check[];
   risks?: readonly Risk[];
   command?: string;
+  /** Additive scope notes (for example a feature/flow focus). */
+  scopeNotes?: readonly string[];
 }
 
 interface ScenarioTemplate {
@@ -327,7 +329,7 @@ function securityProfile(): ProfileTemplate {
         preconditions: ["A URL target is available."],
         steps: ["Inspect response headers and final URL.", "Collect browser security observations.", "Do not bypass TLS or validation errors."],
         expected_result: "Runtime security signals are evidenced or listed as gaps.",
-        automation: "automated", check_hints: ["browser.security", "security", "ssrf"],
+        automation: "automated", check_hints: ["browser.security", "ssrf"],
       },
       {
         suffix: "dependencies", title: "Inspect dependency and CI configuration", category: "supply-chain", priority: "P1",
@@ -335,7 +337,7 @@ function securityProfile(): ProfileTemplate {
         preconditions: ["Manifest/lockfile/CI files are available."],
         steps: ["Read manifests and lockfiles for unsafe scripts or pinned sources.", "Inspect CI for secret handling and root scoping.", "Record unavailable package intelligence as a gap."],
         expected_result: "Findings cite configuration files; unavailable analysis is a gap.",
-        automation: "assisted", check_hints: ["dependency", "manifest", "ci", "lockfile"],
+        automation: "assisted", check_hints: ["static.dependencies", "static.ci", "manifest", "lockfile"],
       },
       {
         suffix: "privacy", title: "Review privacy and data exposure", category: "privacy", priority: "P1",
@@ -676,12 +678,35 @@ function sourceFacts(inventory: Record<string, unknown>): TestPlanSourceFacts {
   };
 }
 
+function hintWords(text: string): string[] {
+  return text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function isScopeOnlyCheck(check: Check): boolean {
+  return /assessment scope is recorded$/i.test(check.title.trim());
+}
+
+function tokenMatchesHint(token: string, hint: string): boolean {
+  if (token === hint) return true;
+  if (hint.length < 4) return false;
+  if (token === `${hint}s` || token === `${hint}es`) return true;
+  if (hint.endsWith("y") && token === `${hint.slice(0, -1)}ies`) return true;
+  if (hint.endsWith("s") && token === hint.slice(0, -1)) return true;
+  return false;
+}
+
+function hintMatchesCheck(hint: string, check: Check, words: readonly string[]): boolean {
+  if (hint.includes(".")) return check.id.toLowerCase() === hint;
+  if (isScopeOnlyCheck(check)) return false;
+  return words.some((word) => tokenMatchesHint(word, hint));
+}
+
 function linkChecksByHints(hints: readonly string[], checks: readonly Check[]): string[] {
-  const lowered = hints.map((h) => h.toLowerCase());
+  const lowered = hints.map((h) => h.trim().toLowerCase()).filter(Boolean);
   return checks
     .filter((check) => {
-      const haystack = `${check.id} ${check.title} ${check.intent}`.toLowerCase();
-      return lowered.some((hint) => haystack.includes(hint));
+      const words = hintWords(`${check.id} ${check.title}`);
+      return lowered.some((hint) => hintMatchesCheck(hint, check, words));
     })
     .slice(0, 4)
     .map((check) => check.id);
@@ -728,6 +753,10 @@ export function buildTestPlan(params: BuildTestPlanParams): TestPlan {
     result: null,
   }));
   const scopeNotes = [...template.scope_notes];
+  for (const note of params.scopeNotes ?? []) {
+    const text = asString(note).trim();
+    if (text) scopeNotes.push(text);
+  }
   if (facts.source_files > 0) scopeNotes.push(`Source inventory: ${facts.source_files} source file(s), ${facts.test_files} test file(s).`);
   if (facts.markup_files > 0) scopeNotes.push("Markup was discovered; UI assertions are included where the intent supports them.");
   if (risks.length > 0) scopeNotes.push(`${risks.length} risk(s) from Risk Analysis inform scenario priority.`);

@@ -1327,7 +1327,8 @@ export function planChecks(input: PlanChecksInput): Check[] {
 
     if (!selected.has(owner)) continue;
     if (!isApplicable(definition, inventory, target, noBrowser, intent, scenario)) continue;
-    if (!mobile && (definition.id === "browser.overflow" || definition.id === "browser.focus_order")) {
+    const accessibilityIntent = /\b(accessibility|a11y|wcag|keyboard|focus|responsive|visual|mobile|ui|ux|usability)\b/i.test(intent || "");
+    if (!mobile && !accessibilityIntent && (definition.id === "browser.overflow" || definition.id === "browser.focus_order")) {
       continue;
     }
 
