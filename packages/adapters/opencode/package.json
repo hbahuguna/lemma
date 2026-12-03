@@ -1,6 +1,6 @@
 {
   "name": "@testradius/adapters-opencode",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": false,
   "type": "module",
   "description": "OpenCode host adapter.",

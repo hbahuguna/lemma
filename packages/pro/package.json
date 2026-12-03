@@ -1,6 +1,6 @@
 {
   "name": "@testradius/pro",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": false,
   "type": "module",
   "description": "Commercial, entitlement-gated Pro capabilities for lemma.",
@@ -65,15 +65,8 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@testradius/cloud": "workspace:*",
     "@testradius/core": "workspace:*"
-  },
-  "peerDependencies": {
-    "@testradius/cloud": "workspace:*"
-  },
-  "peerDependenciesMeta": {
-    "@testradius/cloud": {
-      "optional": true
-    }
   },
   "engines": {
     "node": ">=20"

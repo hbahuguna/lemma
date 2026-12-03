@@ -36,6 +36,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
+      - name: Packaging dependency guard (LEM-271)
+        run: node scripts/audit/packaging-deps.mjs
       - name: Publish packages with provenance
         if: env.HAS_NPM_TOKEN == 'true'
         env:

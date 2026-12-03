@@ -1,6 +1,6 @@
 {
   "name": "@testradius/browser",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": false,
   "type": "module",
   "description": "Optional Chrome DevTools Protocol (CDP)-backed browser inspection/runtime layer.",
